@@ -1,34 +1,41 @@
-# Output Browser
+<p align="center">
+  <img src="assets/readme/hero-dec.jpg" alt="Output Browser's start page: the address row, search and favourites" width="100%">
+</p>
 
-Output Browser is a calm web browser for Linux. It is Firefox underneath, so
-sites, extensions, sync and security fixes come from Mozilla. On top sits a
-smaller frame of its own: one slim row, a tab strip that folds away, and a
-start page that keeps your saved sites in order. It runs on its own and does
-more on the [Shuffle](https://shuffleplasma.com) desktop, where each window is
-a Card and each Space can follow a Workspace.
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Output Browser" width="490"></picture></h1>
+
+A calm web browser for Linux. It is Firefox underneath, so sites, extensions,
+sync and security fixes come from Mozilla. On top sits a smaller frame of its
+own: one slim row, a tab strip that folds away, and a start page that keeps your
+saved sites in order.
+
+<p>
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-install-dark.png"><img src="assets/readme/pill-install-light.png" alt="Install" width="88"></picture></a>
+  <a href="#controls"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
+  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-docs-dark.png"><img src="assets/readme/pill-docs-light.png" alt="Docs" width="80"></picture></a>
+  <a href="https://shuffleplasma.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-shuffle-dark.png"><img src="assets/readme/pill-shuffle-light.png" alt="Shuffle for Plasma" width="189"></picture></a>
+</p>
+
+For any Linux desktop with your distribution's Firefox. Free and open source.
 
 ## What you get
 
-- **One slim row.** Back, forward, reload, the address, the star, the tab
-  button with its count, the menu. The tab strip folds down under the row from
-  the tab button and folds away again.
-- **Groups.** Tabs that belong together sit behind one coloured name pill. Tap
-  the pill to fold the group to the pill alone; tap again to open it. A group
-  can be saved to a Shelf and opened again later, all at once.
-- **Pinned tabs** stay as small icons at the start of the row. A tab making
-  sound shows a speaker in place of its icon.
-- **Spaces.** Each Space keeps its own Favorites and Shelves. Switch Space from
-  the pill at the top of the start page.
-- **A start page that is your library.** Favorites in one row, then Shelves:
-  cards holding groups and folders. Everything imported lands in *Not sorted
-  yet* until you place it. *Find a saved site* searches all of it.
-- **Nothing pushed at you.** No news feed, no sponsored tiles, no assistant
-  panel.
-- **Everything Firefox has**: extensions from addons.mozilla.org, the Firefox
-  account for sync, the password manager, tracking protection, the PDF viewer,
-  on-device translation, picture-in-picture.
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="assets/readme/features/groups-dec.png" alt="Groups in Output Browser"><br><b>Groups</b><br>Tabs that belong together sit behind one coloured name pill. Tap the pill to fold the group; a group can be saved to a Shelf and opened again later.</td>
+    <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>A start page that is your library</b><br>Favorites in one row, then Shelves holding groups and folders. Find a saved site searches all of it.</td>
+    <td width="50%" valign="top"><b>Spaces</b><br>Each Space keeps its own Favorites and Shelves.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Nothing pushed at you</b><br>No news feed, no sponsored tiles, no assistant panel.</td>
+    <td width="50%" valign="top"><b>Everything Firefox has</b><br>Extensions, sync, the password manager, tracking protection, the PDF viewer, translation and picture-in-picture.</td>
+  </tr>
+</table>
 
-On the Shuffle desktop, also:
+On the [Shuffle](https://shuffleplasma.com) desktop, also:
 
 - each browser window is a Card, and its media shows in the media island;
 - **Space follows Workspace**: give a Space to a Workspace (in the browser's
@@ -53,6 +60,18 @@ Firefox's own keyboard shortcuts all work.
 
 ## Install
 
+**Quick start** with your distribution's Firefox installed:
+
+```bash
+git clone https://github.com/Good-Input-Co/output-browser.git
+cd output-browser && bash install.sh
+```
+
+Output Browser is then in your app launcher. Every step, explained, is below.
+
+<details>
+<summary>Step by step</summary>
+
 ### 1. What you need
 
 - Linux on a 64-bit PC.
@@ -64,7 +83,7 @@ Firefox's own keyboard shortcuts all work.
 ### 2. Download
 
 ```
-git clone https://github.com/carlsonjm/output-browser.git
+git clone https://github.com/Good-Input-Co/output-browser.git
 cd output-browser
 ```
 
@@ -101,6 +120,8 @@ bash uninstall.sh          # keeps your profile
 bash uninstall.sh --all    # removes the profile too
 ```
 
+</details>
+
 ## For developers
 
 How the pieces fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md);
@@ -108,13 +129,23 @@ How the pieces fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md);
 before an install: it checks every script parses. It needs `node` and
 `python3`.
 
-## Used in Shuffle
+## Part of the Good Input family
 
-Shuffle installs Output Browser as its web browser and adds the desktop side
-of Space follows Workspace to its Settings. The browser never needs Shuffle;
-without it, those parts simply aren't there.
+Output Browser never needs Shuffle. Shuffle installs it as its web browser and
+adds the desktop side of Space follows Workspace to its Settings; without
+Shuffle, those parts simply aren't there.
+
+<p align="center">
+<a href="https://github.com/Good-Input-Co/kadunce"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-kadunce-dark.png"><img src="assets/readme/dock-kadunce-light.png" alt="Kadunce" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/tettegouche"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-tettegouche-dark.png"><img src="assets/readme/dock-tettegouche-light.png" alt="Tettegouche" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/temperance"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-temperance-dark.png"><img src="assets/readme/dock-temperance-light.png" alt="Temperance" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/gooseberry"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-gooseberry-dark.png"><img src="assets/readme/dock-gooseberry-light.png" alt="Gooseberry" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/split-rock"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-split-rock-dark.png"><img src="assets/readme/dock-split-rock-light.png" alt="Split Rock" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/shuffle-keyboard"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-shuffle-keyboard-dark.png"><img src="assets/readme/dock-shuffle-keyboard-light.png" alt="Shuffle Keyboard" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/output-browser"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-output-dark.png"><img src="assets/readme/dock-output-light.png" alt="Output Browser" width="112"></picture></a>
+</p>
+
+## Help and bugs
+
+Report a bug in this repository's [Issues](../../issues).
 
 ## Licence
 
 GPL-2.0-or-later; see `LICENSE`. Firefox carries its own licence (MPL-2.0).
 Output Browser is not made or endorsed by Mozilla.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/good-input-white.png"><img src="assets/readme/good-input-ink.png" alt="Good Input" width="140"></picture><br><i>Good software starts with good input.</i></p>

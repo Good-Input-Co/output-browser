@@ -28,5 +28,8 @@
 - Tests use throwaway tabs, groups and Spaces, never a person's own.
 - Never touch `~/.local/share/output-browser`, an earlier engine's data.
 - Code comments explain code behaviour or reasoning only.
-- The working branch is the default branch: every push is live. Never rewrite
-  pushed history.
+- Changes reach `main` through a pull request. Never rewrite pushed history.
+
+## Git history
+
+Commits and pull requests carry no AI-assistant credit lines or footers.
