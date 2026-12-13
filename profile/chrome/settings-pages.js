@@ -1009,7 +1009,7 @@
       row("Output help", "Guides for Output's own parts, on the Output website", pill("Open", () => S().openTab("https://goodinput.co/output"))),
       row("Shuffle help", "If you use Output on Shuffle: guides for the whole desktop", pill("Open", () => S().openTab("https://shuffleplasma.com/help"))),
       row("Report a problem", "Copies this browser's details, then opens a new report on Output's public page, ready to paste them in",
-        pill("Report…", async () => { copy(await details()); S().openTab("https://github.com/carlsonjm/output-browser/issues/new"); })),
+        pill("Report…", async () => { copy(await details()); S().openTab("https://github.com/Good-Input-Co/output-browser/issues/new"); })),
       row("Questions about Firefox", "Mozilla's support site, for anything underneath Output", pill("Open", () => S().openTab("https://support.mozilla.org/products/firefox"))));
     L.append(h3("Get help"), gh);
 
