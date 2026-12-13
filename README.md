@@ -64,7 +64,7 @@ Firefox's own keyboard shortcuts all work.
 ### 2. Download
 
 ```
-git clone https://github.com/carlsonjm/output-browser.git
+git clone https://github.com/Good-Input-Co/output-browser.git
 cd output-browser
 ```
 
