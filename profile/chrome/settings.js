@@ -98,6 +98,23 @@
   const text = (t, s, pref, def, more) => ({ t, s, kind: "text", pref, def, ...more });
   const colour = (t, s, pref, def, more) => ({ t, s, kind: "colour", pref, def, ...more });
 
+  // ---- What Output clears when it closes. Firefox's per-kind values default
+  // to on and only count while its master switch is on, so a kind reads on
+  // only when both are; turning one on with the master off first turns the
+  // others off, so nothing else is cleared by surprise; the master is on
+  // exactly while some kind is.
+  const CLOSE_KINDS = ["browsingHistoryAndDownloads", "cookiesAndStorage", "cache", "formdata", "siteSettings"];
+  const closeRow = kind => ({
+    watch: ["privacy.sanitize.sanitizeOnShutdown", ...CLOSE_KINDS.map(k => "privacy.clearOnShutdown_v2." + k)],
+    get: () => get("privacy.sanitize.sanitizeOnShutdown", false) && get("privacy.clearOnShutdown_v2." + kind, false),
+    set: v => {
+      if (v && !get("privacy.sanitize.sanitizeOnShutdown", false))
+        for (const k of CLOSE_KINDS) if (k !== kind) set("privacy.clearOnShutdown_v2." + k, false);
+      set("privacy.clearOnShutdown_v2." + kind, v);
+      set("privacy.sanitize.sanitizeOnShutdown", CLOSE_KINDS.some(k => get("privacy.clearOnShutdown_v2." + k, false)));
+    },
+  });
+
   // ---- Values that need more than a setting.
   async function shell() {
     for (const url of ["moz-src:///browser/components/shell/ShellService.sys.mjs", "resource:///modules/ShellService.sys.mjs"]) {
@@ -199,7 +216,7 @@
         seg("Tab row", "Under the address, or folded until the tab button is tapped", "outputbrowser.tabs.shown", false, [["Shown", true], ["Folded", false]]),
         sw("Hide the tab row while scrolling", "Slides away as you read down a page, back when you scroll up", "outputbrowser.tabs.hideOnScroll", false),
         sw("Tab list button", "A ⌄ at the left of the row: every open tab, with search", "outputbrowser.tabs.listButton", true),
-        sw("Tabs take their page's colour", "The open tab matches the top of its page", "outputbrowser.tabs.pageColour", true),
+        sw("Tabs take their page's color", "The open tab matches the top of its page", "outputbrowser.tabs.pageColour", true),
         sw("Loading ring", "A ring around a tab's icon while its page loads", "outputbrowser.tabs.loadRing", true)]],
     ], [
       ["Top row", [
@@ -273,17 +290,17 @@
       ["Output's look", [
         seg("Theme", "The frame, menus, and Firefox's own pages and boxes", "outputbrowser.look.theme", "dark",
           [["Dark", "dark"], ["Light", "light"], ["System", "system"]], { tag: "New" }),
-        { t: "Highlight colour", s: "Selected items, switches and focus rings everywhere, Firefox's pages included. Pick a suggestion or any colour.",
+        { t: "Highlight color", s: "Selected items, switches and focus rings everywhere, Firefox's pages included. Pick a suggestion or any color.",
           kind: "accent", pref: "outputbrowser.look.accent", def: "#f8f8ff", tag: "New" },
         seg("Toolbar size", "Touch gives every button more room", "browser.uidensity", 0, [["Compact", 1], ["Normal", 0], ["Touch", 2]], { tag: "New" })]],
       ["Websites", [
-        seg("Sites' own dark or light look", "Many sites come in a dark and a light version: this picks which one they show you. Sites keep their own colours; your highlight colour is for Output and Firefox's pages.", "layout.css.prefers-color-scheme.content-override", 2,
+        seg("Sites' own dark or light look", "Many sites come in a dark and a light version: this picks which one they show you. Sites keep their own colors; your highlight color is for Output and Firefox's pages.", "layout.css.prefers-color-scheme.content-override", 2,
           [["Follow theme", 2], ["Dark", 0], ["Light", 1]]),
-        colour("Text", "Used when your own colours replace the page's", "browser.display.foreground_color", "#000000"),
+        colour("Text", "Used when your own colors replace the page's", "browser.display.foreground_color", "#000000"),
         colour("Background", "", "browser.display.background_color", "#ffffff"),
         colour("Links", "", "browser.anchor_color", "#0000ee"),
         colour("Visited links", "", "browser.visited_color", "#551a8b"),
-        sw("Use the system's colours", "In place of the four above", "browser.display.use_system_colors", false)]],
+        sw("Use the system's colors", "In place of the four above", "browser.display.use_system_colors", false)]],
     ], [
       ["Text", [
         pick("Font size", "", "font.size.variable." + grp, 16, SIZES),
@@ -353,14 +370,12 @@
           await SiteDataManager.updateSites();
           return size(await SiteDataManager.getTotalUsage());
         } }),
-        sw("Delete cookies and site data when Output closes", "", "privacy.sanitize.sanitizeOnShutdown", false, {
-          set: v => { set("privacy.sanitize.sanitizeOnShutdown", v); set("privacy.clearOnShutdown_v2.cookiesAndStorage", v); } })]],
+        sw("Delete cookies and site data when Output closes", "", null, false, closeRow("cookiesAndStorage"))]],
       ["History", [
         sw("Remember browsing and download history", "", "places.history.enabled", true),
         sw("Remember search and form history", "", "browser.formfill.enable", true),
         sw("Always use private browsing", "Takes effect when Output starts again", "browser.privatebrowsing.autostart", false),
-        sw("Clear history when Output closes", "", "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false, {
-          set: v => { set("privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", v); if (v) set("privacy.sanitize.sanitizeOnShutdown", true); } }),
+        sw("Clear history when Output closes", "", null, false, closeRow("browsingHistoryAndDownloads")),
         btn("Clear data", "Same as Clear data under ⋯", "Clear…", () => win().obSheet?.open("clear"))]],
     ], [
       ["Security", [
@@ -382,7 +397,7 @@
         sw("Send crash reports automatically", "", "browser.crashReports.unsubmittedCheck.autoSubmit2", false),
         sw("Technical and interaction data", "How Firefox is used. The two below need it.", "datareporting.healthreport.uploadEnabled", true, { tag: "New" }),
         sw("Studies", "Firefox may try out features", "app.shield.optoutstudies.enabled", true, { dep: "datareporting.healthreport.uploadEnabled", depName: "Technical and interaction data" }),
-        sw("Personalised extension recommendations", "", "browser.discovery.enabled", true, { dep: "datareporting.healthreport.uploadEnabled", depName: "Technical and interaction data" })]],
+        sw("Personalized extension recommendations", "", "browser.discovery.enabled", true, { dep: "datareporting.healthreport.uploadEnabled", depName: "Technical and interaction data" })]],
     ]] },
 
     { id: "perm", t: "Site permissions", s: "What sites may use, for all sites and for each one.", page: "permissions" },
@@ -455,18 +470,18 @@
         go("Downloaded languages", "For translating without a connection", "trlangs")]],
     ]] },
 
-    { id: "a11y", t: "Accessibility", s: "Reading, colours and moving around without a mouse.", cols: [[
+    { id: "a11y", t: "Accessibility", s: "Reading, colors and moving around without a mouse.", cols: [[
       ["Reading", [
         pick("Smallest text size", "Pages can't go below this", "font.minimum-size." + grp, 0, [["None", 0], ...SIZES]),
         sw("Always underline links", "", "layout.css.always_underline_links", false, { tag: "New" }),
-        pick("Use your own colours over the page's", "Your colours are set under Appearance", "browser.display.document_color_use", 0,
+        pick("Use your own colors over the page's", "Your colors are set under Appearance", "browser.display.document_color_use", 0,
           [["Only with high contrast", 0], ["Never", 1], ["Always", 2]]),
         sw("Prevent pages from reloading or moving on by themselves", "", "accessibility.blockautorefresh", false)]],
     ], [
       ["Moving around", [
         sw("Always use the cursor keys to move within pages", "Press F7 to switch", "accessibility.browsewithcaret", false),
         sw("Search for text when you start typing", "", "accessibility.typeaheadfind", false),
-        seg("Reduce motion", "Fewer animations in Output and on pages that honour it", "ui.prefersReducedMotion", -1, [["System", -1], ["On", 1], ["Off", 0]], {
+        seg("Reduce motion", "Fewer animations in Output and on pages that honor it", "ui.prefersReducedMotion", -1, [["System", -1], ["On", 1], ["Off", 0]], {
           get: () => prefs.prefHasUserValue("ui.prefersReducedMotion") ? get("ui.prefersReducedMotion", -1) : -1,
           set: v => set("ui.prefersReducedMotion", v === -1 ? null : v) }),
         sw("Scrollbars hide until you scroll", "", "widget.gtk.overlay-scrollbars.enabled", true, { show: () => has("widget.gtk.overlay-scrollbars.enabled") })]],
@@ -545,7 +560,12 @@
     const off = (name && locked(name)) || parentOff;
     if (off) row.setAttribute("disabled", "");
     if (r.dep || r.depOff) row.classList.add("child");
-    if (parentOff && !(name && locked(name))) { sub(row).textContent = "Off while " + (r.depName || "the setting above") + " is off"; sub(row).hidden = false; }
+    if (parentOff && !(name && locked(name))) {
+      sub(row).textContent = r.depOff && get(r.depOff, false)
+        ? "Set for you while " + (r.depName || "the setting above") + " is on"
+        : "Off while " + (r.depName || "the setting above") + " is off";
+      sub(row).hidden = false;
+    }
     if (name && locked(name)) sub(row).textContent = "Set by this computer's administrator";
     const c = el("div", "ctl");
     switch (r.kind) {
@@ -641,8 +661,8 @@
           d.append(b);
         }
         const any = button("dot any", [svg(I.plus)], () => OBS.picker(row, now, v => { write(v); draw(); }));
-        any.setAttribute("aria-label", "Any colour");
-        any.title = "Any colour";
+        any.setAttribute("aria-label", "Any color");
+        any.title = "Any color";
         if (!known) { any.setAttribute("on", ""); any.style.setProperty("--mine", now); any.classList.add("mine"); }
         d.append(any);
         c.append(d);
