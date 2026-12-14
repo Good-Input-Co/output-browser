@@ -656,14 +656,14 @@
     /closeTab$/, /closeTabOptions/,
   ];
   let tabMenuLogged = false;
-  // A tab in a group: save it to a shelf. Once saved, the
-  // row says where it is kept.
+  // A tab in a group: save the group to favorites or a shelf. Once saved,
+  // the row says so.
   function stackRow(menu) {
     let m = doc.getElementById("ob-stack-save");
     if (!m) {
       m = doc.createXULElement("menu");
       m.id = "ob-stack-save";
-      m.setAttribute("label", "Save group to a shelf");
+      m.setAttribute("label", "Save group to");
       const pop = doc.createXULElement("menupopup");
       m.appendChild(pop);
       menu.appendChild(m);
@@ -680,6 +680,8 @@
           pop.appendChild(i);
           return i;
         };
+        item("Favorites", () => window.obBookmarks.saveToFavorites(group).catch(err => log("stack: " + err)));
+        pop.appendChild(doc.createXULElement("menuseparator"));
         for (const sh of data?.spaces || [])
           item(sh.t, () => window.obBookmarks.saveStack(group, sh.g).catch(err => log("stack: " + err)));
         if ((data?.spaces || []).length) pop.appendChild(doc.createXULElement("menuseparator"));
@@ -694,8 +696,10 @@
     m._group = group;
     const saved = group && window.obBookmarks?.openMap?.()[group.id];
     m.toggleAttribute("disabled", !!saved);
-    m.setAttribute("label", saved ? "Saved as a group on a shelf" : "Save group to a shelf");
+    m.setAttribute("label", saved ? "Group is saved" : "Save group to");
     m.toggleAttribute("ob-show", !!group);
+    // Firefox 162 drops tab menu rows it doesn't know; put this one back.
+    window.obPlaceTabMenuItem?.(m, "#context_pinTab");
   }
   function shapeTabMenu(menu) {
     stackRow(menu);

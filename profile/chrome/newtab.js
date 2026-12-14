@@ -171,11 +171,21 @@
   function drawBar() {
     const bar = $("bar");
     bar.textContent = "";
+    const saved = new Set(data.stacks || []);
     for (const n of data.bar || []) {
       const folder = Array.isArray(n.k);
-      const a = el(folder ? "button" : "a", "chip");
-      const name = n.t || host(n.u);
-      if (folder) html(a, ICON.folder);
+      // A group saved to favorites opens as a group in one tap. It looks like
+      // a folded group in the tab row: first page's icon, coloured edges.
+      const first = folder && saved.has(n.g) && n.k.find(x => x.u);
+      const a = el(folder ? "button" : "a", "chip" + (first ? " stack" : ""));
+      const name = first ? n.t + ", " + n.k.filter(x => x.u).length + " tabs" : n.t || host(n.u);
+      if (first) {
+        if (n.c) a.style.setProperty("--sc", n.c);
+        const i = el("img");
+        i.onerror = () => { i.replaceWith(document.createTextNode((first.t || host(first.u)).trim().charAt(0).toUpperCase() || "•")); };
+        i.src = "page-icon:" + first.u;
+        a.append(i);
+      } else if (folder) html(a, ICON.folder);
       else {
         a.href = n.u;
         a.textContent = (name.trim()[0] || "•").toUpperCase();
@@ -194,7 +204,8 @@
         if (held) { e.preventDefault(); held = false; return; }
         hideTip();
         e.preventDefault(); e.stopPropagation();
-        if (folder) pop(a, p => folderMenu(p, n));
+        if (first) act({ c: "openAll", g: n.g });
+        else if (folder) pop(a, p => folderMenu(p, n));
         else open(n.u, e);
       });
       bar.append(a);
