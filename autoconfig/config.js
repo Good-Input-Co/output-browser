@@ -10,6 +10,10 @@ defaultPref("toolkit.telemetry.archive.enabled", false);
 // distance, apart from studies; Output keeps what a person sees in its own
 // hands. A person can still turn them back on in about:config.
 defaultPref("nimbus.rollouts.enabled", false);
+// Protected video (DRM) plays from the start, as streaming sites expect. A
+// build without Mozilla's own branding has it off. Firefox's settings page can
+// turn it off again.
+defaultPref("media.eme.enabled", true);
 // Tell websites not to sell or share your data (Global Privacy Control).
 defaultPref("privacy.globalprivacycontrol.enabled", true);
 // Firefox's AI chatbot and Smart window stay off: they live in Firefox's
