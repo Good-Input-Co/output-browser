@@ -319,7 +319,7 @@ function render(){
     const fold=v.length>CAP&&!find?`<div class="addrow full" data-full="${esc(s.g)}">${fullSet.has(s.g)?"Show fewer":"Show all "+v.length}</div>`:"";
     const body=((un?v.slice(0,lim).map(item).join(""):shelfBody(s,lim))+fold)||(find?'<div class="none">Nothing here matches</div>':'<div class="none">Drag sites, folders or groups here</div>');
     const add=un?"":adding===s.g?addRow():`<div class="addrow" data-add="${esc(s.g)}">+ Add a site or folder</div>`;
-    return `<div class="space${un?"":" shelf"}" id="sp-${esc(s.g)}" data-to="${esc(s.g)}" style="--c:${esc(s.c)}"><div class="sh"${un||renaming===s.g?"":' draggable="true" title="Drag to move this shelf"'}><i></i>${head}<button class="more${pop&&pop.kind==="space"&&pop.g===s.g?" on":""}" data-more="${esc(s.g)}" aria-label="More for ${esc(s.t)}">⋯</button></div>${un&&!find?'<div class="note">Everything imported lands here. Drag things onto a shelf, or make a shelf from a folder with ⋯.</div>':""}${body}${add}</div>`;
+    return `<div class="space${un?"":" shelf"}" id="sp-${esc(s.g)}" data-to="${esc(s.g)}" style="--c:${esc(s.c)}"><div class="sh"${un||renaming===s.g?"":' draggable="true" title="Drag to move this shelf"'}><i></i>${head}<button class="more${pop&&pop.kind==="space"&&pop.g===s.g?" on":""}" data-more="${esc(s.g)}" aria-label="More for ${esc(s.t)}">⋯</button></div>${un&&!find?'<div class="note">Everything imported lands here. Drag things onto a shelf, or make a shelf from a folder’s ⋯ menu.</div>':""}${body}${add}</div>`;
   }).join("")}</div>
 `;
   pack();

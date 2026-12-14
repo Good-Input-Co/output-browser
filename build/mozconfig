@@ -1,0 +1,18 @@
+# Output Browser's build of Firefox: release settings, Output's name and
+# marks, and protected video (Widevine, which Firefox downloads by itself, never
+# part of the package). Crash reports and Firefox's own updater are left out.
+#
+# The app's base name stays Firefox. about:support, the user agent and
+# addons.mozilla.org all follow it; see README.md.
+ac_add_options --enable-application=browser
+ac_add_options --with-branding=browser/branding/output
+ac_add_options --with-app-name=output-browser
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --enable-eme=widevine
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-tests
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-output
+mk_add_options MOZ_MAKE_FLAGS="-j${OUTPUT_BUILD_JOBS:-$(nproc --ignore=2)}"

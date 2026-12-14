@@ -206,8 +206,11 @@
   try {
     ChromeUtils.registerWindowActor("OBScroll", {
       parent: { esModuleURI: "resource://outputbrowser/obscroll-parent.sys.mjs" },
-      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true } } },
+      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true }, pointerdown: { capture: true } } },
       allFrames: false, messageManagerGroups: ["browsers"],
+      // Firefox 162 refuses actors in web pages unless they say they are safe
+      // there. This one only tells the window "scrolled" or "tapped".
+      safeForUntrustedWebProcess: true,
     });
     log("scroll watcher ready");
   } catch (e) { if (!/already/i.test(String(e))) log("scroll watcher: " + e); }

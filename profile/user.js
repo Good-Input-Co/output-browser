@@ -17,8 +17,8 @@ user_pref("browser.urlbar.placeholderName", "DuckDuckGo");
 // The desktop's own file dialogs.
 user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 user_pref("widget.use-xdg-desktop-portal.mime-handler", 1);
-// Video: Widevine for Netflix, and the system's codecs.
-user_pref("media.eme.enabled", true);
+// Video: Widevine for Netflix (config.js turns protected video on), and the
+// system's codecs.
 user_pref("media.gmp-widevinecdm.visible", true);
 user_pref("media.gmp-widevinecdm.enabled", true);
 user_pref("media.ffmpeg.vaapi.enabled", true);
