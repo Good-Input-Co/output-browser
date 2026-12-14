@@ -232,17 +232,19 @@
   // The tab menu of a fanned group's tab carries "Pin group" too, so it is
   // in reach however the group was opened.
   const tabMenu = doc.getElementById("tabContextMenu");
+  let pinItem = null;
   tabMenu?.addEventListener("popupshowing", e => {
     if (e.target !== tabMenu) return;
     const g = window.TabContextMenu?.contextTab?.group;
-    let it = doc.getElementById("ob-ctx-pin-group");
-    if (!it) {
-      it = doc.createXULElement("menuitem");
-      it.id = "ob-ctx-pin-group";
-      it.addEventListener("command", () => { const grp = window.TabContextMenu?.contextTab?.group; setPinned(grp, !pinned.has(grp?.id)); });
-      const pinTab = doc.getElementById("context_pinTab");
-      if (pinTab) pinTab.before(it); else tabMenu.prepend(it);
+    if (!pinItem) {
+      pinItem = doc.createXULElement("menuitem");
+      pinItem.id = "ob-ctx-pin-group";
+      pinItem.addEventListener("command", () => { const grp = window.TabContextMenu?.contextTab?.group; setPinned(grp, !pinned.has(grp?.id)); });
     }
+    const it = pinItem;
+    // Only once Firefox has laid the menu out (Firefox 162 drops unknown items).
+    if (window.obPlaceTabMenuItem) window.obPlaceTabMenuItem(it, "#context_pinTab");
+    else if (it.parentNode !== tabMenu) { const pinTab = doc.getElementById("context_pinTab"); if (pinTab) pinTab.before(it); else tabMenu.prepend(it); }
     it.hidden = !g;
     if (g) it.setAttribute("label", pinned.has(g.id) ? "Unpin group" : "Pin group");
   });
