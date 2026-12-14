@@ -103,11 +103,17 @@
   // only when both are; turning one on with the master off first turns the
   // others off, so nothing else is cleared by surprise; the master is on
   // exactly while some kind is.
+  // A profile's first close moves Firefox's old on-close choices over the new
+  // ones, which would undo what was set here; moved first, it has nothing to do.
+  const migrateClose = () => {
+    try { imp("resource:///modules/Sanitizer.sys.mjs").Sanitizer.maybeMigratePrefs("clearOnShutdown"); } catch (e) { log("clear on close: migrate: " + e); }
+  };
   const CLOSE_KINDS = ["browsingHistoryAndDownloads", "cookiesAndStorage", "cache", "formdata", "siteSettings"];
   const closeRow = kind => ({
     watch: ["privacy.sanitize.sanitizeOnShutdown", ...CLOSE_KINDS.map(k => "privacy.clearOnShutdown_v2." + k)],
     get: () => get("privacy.sanitize.sanitizeOnShutdown", false) && get("privacy.clearOnShutdown_v2." + kind, false),
     set: v => {
+      migrateClose();
       if (v && !get("privacy.sanitize.sanitizeOnShutdown", false))
         for (const k of CLOSE_KINDS) if (k !== kind) set("privacy.clearOnShutdown_v2." + k, false);
       set("privacy.clearOnShutdown_v2." + kind, v);
@@ -577,7 +583,9 @@
           write(r.on !== undefined ? (now ? r.off : r.on) : r.inv ? now : !now);
           draw();
         });
-        b.toggleAttribute("on", !parentOff && isOn(value()));
+        // Under a setting that chooses for you, the switch still shows what
+        // is in use; under one that is off, it reads off.
+        b.toggleAttribute("on", !(r.dep && !get(r.dep, true)) && isOn(value()));
         c.append(b);
         break;
       }

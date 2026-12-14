@@ -637,7 +637,7 @@
     return s;
   }
   const ADDR = [["name", "Name"], ["organization", "Organization"], ["street-address", "Street address"], ["address-level2", "City"],
-    ["address-level1", "State or region"], ["postal-code", "Postcode"], ["country", "Country code"], ["tel", "Phone"], ["email", "Email"]];
+    ["address-level1", "State or region"], ["postal-code", "ZIP code"], ["country", "Country code"], ["tel", "Phone"], ["email", "Email"]];
   let openAddr = "";
   P.pages.addresses = { sec: "key", t: "Saved addresses", s: "Addresses Output fills into forms.", draw: async (body, ctx) => {
     const st = await storage();
