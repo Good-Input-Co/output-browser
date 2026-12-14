@@ -315,7 +315,11 @@
     if (u) { const i = el("img"); i.src = u; return i; }
     return el("span", "lt", (e.name[0] || "?").toUpperCase());
   }
+  // Firefox sends several notices for one change; each load replaces the
+  // chip's icon (never adds to it), and only the latest load draws.
+  let engLoad = 0;
   async function loadEngines() {
+    const mine = ++engLoad;
     try {
       const SS = OB.search();
       if (!SS) throw new Error("no search service");
@@ -323,12 +327,13 @@
       engines = await SS.getVisibleEngines();
       engine = await SS.getDefault();
       log("new tab: engines " + engines.map(x => x.name).join(", ") + "; default " + engine?.name);
-      eng.textContent = "";
-      eng.append(await iconEl(engine));
+      const ic = await iconEl(engine), mini = await iconEl(engine);
+      if (mine !== engLoad) return;
+      eng.replaceChildren(ic);
       eng.title = "Search with " + engine.name;
       q.placeholder = "Search with " + engine.name + " or type an address";
       $("mini").querySelector(".ph").textContent = q.placeholder;
-      $("mini").querySelector(".eng").replaceChildren(await iconEl(engine));
+      $("mini").querySelector(".eng").replaceChildren(mini);
       $("mini").querySelector(".eng").className = "eng";
     } catch (e) { log("new tab: engines: " + e); }
   }
