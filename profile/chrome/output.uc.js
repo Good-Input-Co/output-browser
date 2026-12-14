@@ -1658,6 +1658,33 @@
       const g = e.target.closest?.("tab-group") || e.target;
       setTimeout(() => leaveGroup(g), 0);
     });
+    // A group comes back from undo the way it was closed: folded stays
+    // folded, showing the tab you land on. Firefox reopens every group open,
+    // so each group's folding is kept as it changes, and put back after undo.
+    const folds = Services.__obGroupFolds || (Services.__obGroupFolds = new Map());
+    const keepFold = g => { if (g?.id) folds.set(g.id, !!g.collapsed); };
+    for (const n of ["TabGroupCollapse", "TabGroupExpand", "TabGroupCreate"])
+      strip.addEventListener(n, e => keepFold(e.target.closest?.("tab-group") || e.target));
+    for (const g of gBrowser.tabGroups || []) keepFold(g);
+    const SS = window.SessionStore;
+    if (SS?.undoCloseTabGroup && !SS.undoCloseTabGroup.__ob) {
+      const undo = SS.undoCloseTabGroup;
+      const wrapped = function (source, id, ...rest) {
+        const folded = folds.get(id);
+        const g = undo.call(this, source, id, ...rest);
+        if (folded && g) {
+          const w = g.ownerGlobal || window;
+          for (const ms of [0, 300]) w.setTimeout(() => {
+            if (!g.isConnected || g.collapsed) return;
+            g.collapsed = true;
+            w.console.log("[output-browser] group: '" + (g.label || "") + "' came back from undo folded, as it was closed (" + ms + " ms)");
+          }, ms);
+        }
+        return g;
+      };
+      wrapped.__ob = true;
+      SS.undoCloseTabGroup = wrapped;
+    }
     // A tab put into a folded group opens the group, so the tab stays in view
     // instead of seeming to close.
     // While Firefox puts a window's session back (at start, or undoing a
