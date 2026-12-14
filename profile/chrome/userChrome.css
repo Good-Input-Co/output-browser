@@ -1229,3 +1229,8 @@
 :root[ob-look="light"] #ob-box-shade { background: color-mix(in srgb, #141414 28%, transparent); }
 #ob-box { border: none; border-radius: 24px; background: var(--k-1c1c1e); display: block; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"] #ob-box-shade { background: color-mix(in srgb, #141414 28%, transparent); } }
+
+/* A group's editor: Firefox's "Save and close group" keeps the group in a
+   list Output never shows (Firefox View is off), so the row goes. A group is
+   kept on a Shelf instead (the tab menu's Save group to a shelf). */
+#tabGroupEditor_saveAndCloseGroup { display: none !important; }
