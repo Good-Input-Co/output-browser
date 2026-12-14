@@ -876,12 +876,14 @@
 #ob-surface .ob-fi:has(svg), #ob-surface .ob-fi.ob-letter { background: var(--k-383838); }
 #ob-surface .ob-fi img { width: 15px; height: 15px; }
 #ob-surface .ob-fi svg { width: 13px; height: 13px; color: var(--ob-sec); }
-/* A group saved to favorites: a folded group, as in the tab row. A colour
-   card behind it peeking out on the left, the count in its colour. */
-#ob-surface .ob-chip.ob-stack { position: relative; margin-inline-start: 6px; }
-#ob-surface .ob-chip.ob-stack::before {
-  content: ""; position: absolute; inset: 1px 6px 1px -6px; z-index: -1; border-radius: 14px;
-  background: color-mix(in srgb, var(--ob-sc, var(--ob-sec)) 60%, var(--ob-chrome)); pointer-events: none; }
+/* A group saved to favorites: a folded group, as in the tab row. Two cards
+   the shape of the chip behind it, in two tones, the count in its colour. */
+#ob-surface .ob-chip.ob-stack { position: relative; margin-inline-start: 8px; }
+#ob-surface .ob-chip.ob-stack::before, #ob-surface .ob-chip.ob-stack::after {
+  content: ""; position: absolute; top: 0; bottom: 0; z-index: -1; border-radius: inherit;
+  background: var(--ob-sc, var(--ob-sec)); pointer-events: none; }
+#ob-surface .ob-chip.ob-stack::before { left: -8px; right: 8px; opacity: .45; }
+#ob-surface .ob-chip.ob-stack::after { left: -4px; right: 4px; opacity: .9; }
 #ob-surface .ob-chip .ob-n { font-size: 12px; font-weight: 700; color: var(--ob-sc, var(--ob-sec)); }
 #ob-surface .ob-space { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 11px; border-radius: 14px; color: var(--ob-sec); }
 #ob-surface .ob-space i { width: 8px; height: 8px; border-radius: 4px; flex: none; }
@@ -1293,18 +1295,20 @@
 /* Folded: the piece. 12 px at its left edge hold the two colour edges. */
 /* The edges stop where the tab begins: a tab you're not on is see-through,
    so any colour under it would show through as a block over its icon. */
-/* Shaped like a Shuffle stack: one card the same shape as the tab sits
-   behind it, peeking out on the left, in the group's colour (two tones:
-   the tab in front, the colour behind). The tab in front is solid, so the
-   card never shows through it. */
-#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 6px !important; min-width: 144px !important; }
-#TabsToolbar#TabsToolbar tab-group[collapsed]::before {
+/* Shaped like a Shuffle stack: cards the tab's own shape and size sit
+   behind it, peeking out on the left in two tones of the group's colour
+   (the nearer full, the farther lighter). Same height and corners as the
+   tab, so the curves line up. The tab in front is solid. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 8px !important; min-width: 144px !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before,
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after {
   content: "" !important; display: block !important; position: absolute !important;
-  left: 0 !important; right: 6px !important; top: 50% !important; height: 30px !important; transform: translateY(-50%) !important;
-  border-radius: 10px !important; background: color-mix(in srgb, var(--tab-group-color) 60%, var(--ob-chrome)) !important;
+  top: 50% !important; height: var(--tab-min-height, 32px) !important; transform: translateY(-50%) !important;
+  border-radius: 10px !important; background: var(--tab-group-color) !important;
   pointer-events: none !important;
 }
-#TabsToolbar#TabsToolbar tab-group[collapsed]::after { content: none !important; display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before { left: 0 !important; right: 8px !important; opacity: .45 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after { left: 4px !important; right: 4px !important; opacity: .9 !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top]:not([selected]) .tab-background {
   background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important;
 }
