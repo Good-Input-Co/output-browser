@@ -51,7 +51,6 @@
     if (first) {
       const f = face(first);
       f.classList.add("ob-stackface");
-      if (n.c) f.style.setProperty("--ob-sc", n.c);
       return f;
     }
     const f = el("span", "ob-fi");
@@ -93,7 +92,7 @@
     const c = el("span", "ob-chip" + (path && path[0] === key ? " ob-on" : "") + (iconOnly ? " ob-icononly" : ""));
     c.appendChild(face(n));
     if (!iconOnly) c.appendChild(el("span", "ob-t", n.t || host(n.u)));
-    if (isStack(n)) { c.classList.add("ob-stack"); if (n.c) c.style.setProperty("--ob-sc", n.c); }
+    if (isStack(n)) { c.classList.add("ob-stack"); if (n.cn) c.style.setProperty("--ob-sc", "var(--tab-group-color-" + n.cn + ")"); else if (n.c) c.style.setProperty("--ob-sc", n.c); }
     if (isStack(n)) c.appendChild(el("small", "ob-n", String(n.k.filter(x => x.u).length)));
     else if (isF(n)) c.appendChild(svg(DOWN_SVG));
     c.title = n.t || "";
