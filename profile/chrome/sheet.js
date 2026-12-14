@@ -228,6 +228,8 @@
       v.append(r);
     }
     const onClose = btn("ob-opt ob-line", "clear on close", () => {
+      // See settings.js migrateClose: Firefox's first close would undo this.
+      try { ChromeUtils.importESModule("resource:///modules/Sanitizer.sys.mjs").Sanitizer.maybeMigratePrefs("clearOnShutdown"); } catch (e) {}
       const on = !Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown", false);
       Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", on);
       for (const [k] of KINDS) Services.prefs.setBoolPref("privacy.clearOnShutdown_v2." + k, on && chosen(k));

@@ -22,7 +22,7 @@
     },
     "EnableTrackingProtection": {
       "Value": true, "Cryptomining": true, "Fingerprinting": true,
-      "EmailTracking": true, "Category": "standard", "Locked": false
+      "EmailTracking": true, "Locked": false
     },
     "HttpsOnlyMode": "enabled",
     "Preferences": {
