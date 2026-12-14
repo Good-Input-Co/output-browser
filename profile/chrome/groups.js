@@ -227,6 +227,22 @@
     }
     b.setAttribute("label", g && pinned.has(g.id) ? "Unpin group" : "Pin group");
     b.hidden = !g || !!gBrowser.tabGroupMenu?.createMode;
+    // Save the group to favorites: it comes back from there as a group.
+    let f = doc.getElementById("ob-group-fav");
+    if (!f) {
+      f = doc.createXULElement("toolbarbutton");
+      f.id = "ob-group-fav"; f.className = "subviewbutton"; f.setAttribute("tabindex", "0");
+      f.addEventListener("command", () => {
+        const grp = gBrowser.tabGroupMenu?.activeGroup;
+        if (grp) window.obBookmarks?.saveToFavorites(grp).then(() => log("group saved to favorites from its editor"), err => log("save group: " + err));
+        try { p.hidePopup(); } catch (err) {}
+      });
+      b.after(f);
+    }
+    const saved = g && window.obBookmarks?.openMap?.()[g.id];
+    f.setAttribute("label", saved ? "Group is saved" : "Save to favorites");
+    f.toggleAttribute("disabled", !!saved);
+    f.hidden = !g || !!gBrowser.tabGroupMenu?.createMode || !window.obBookmarks;
   });
 
   // The tab menu of a fanned group's tab carries "Pin group" too, so it is
