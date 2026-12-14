@@ -206,7 +206,7 @@
   try {
     ChromeUtils.registerWindowActor("OBScroll", {
       parent: { esModuleURI: "resource://outputbrowser/obscroll-parent.sys.mjs" },
-      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true } } },
+      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true }, pointerdown: { mozSystemGroup: true, capture: true } } },
       allFrames: false, messageManagerGroups: ["browsers"],
     });
     log("scroll watcher ready");

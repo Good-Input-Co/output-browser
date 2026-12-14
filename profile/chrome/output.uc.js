@@ -1737,6 +1737,9 @@
       if (!g || g.localName !== "tab-group") return;
       if (Date.now() < (Services.__obUndoUntil || 0)) { log("group: '" + (g.label || "") + "' stays folded, it is coming back from undo (" + why + ")"); return; }
       if (restoring || busy) { log("group: '" + (g.label || "") + "' stays folded, the session is being put back (" + why + ")"); return; }
+      // A group is one piece now (groups.js): a tab joining a folded group
+      // adds to its count, and the page you're on shows on top; it stays folded.
+      if (window.obGroups) { log("group: '" + (g.label || "") + "' stays folded as one piece, a tab joined it (" + why + ")"); return; }
       // Once Firefox has finished placing the tab: it may fold the group
       // again as it settles, so look twice.
       for (const ms of [0, 250]) setTimeout(() => {
@@ -2282,6 +2285,7 @@
     try { defaultBrowserIsOutput(); } catch (e) { log("default browser: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/sheet.js", window); } catch (e) { log("sheet: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabrow.js", window); } catch (e) { log("tab row: " + e); }
+    try { Services.scriptloader.loadSubScript("resource://outputbrowser/groups.js", window); } catch (e) { log("groups: " + e); }
     startPageAndSearch().then(() => setTimeout(placeholder, 300));
     placeholder();
     // For the self-check: say when the menu opens and closes.
