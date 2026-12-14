@@ -1335,7 +1335,17 @@
 #TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab:is(*, [pinned], [selected], :first-of-type) {
   margin-inline: 0 !important;
 }
-#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab + .tabbrowser-tab { margin-inline-start: 4px !important; }
+/* The 4 px gap needs to outrank the margin reset just above. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab.tabbrowser-tab:not(:first-of-type) { margin-inline-start: 4px !important; }
+/* Same corners for every tab on the tray, the open one too. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab { --ob-rl: 8px !important; --ob-rr: 8px !important; }
+/* Tabs you're not on are solid on the tray: a see-through tab would let the
+   tray's colour flood it. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-background {
+  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important;
+}
+/* The tray reaches above the row; keep the address row from covering its top. */
+#TabsToolbar { position: relative !important; z-index: 2 !important; }
 #TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-content {
   padding-inline: 12px 8px !important; justify-content: flex-start !important;
 }
