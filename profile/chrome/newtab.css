@@ -65,16 +65,14 @@ body.side #histBtn { visibility: hidden; }
 .fi svg { width: 15px; height: 15px; color: var(--sec); }
 
 /* Favorites: icon-only round chips; a hold (or resting the pointer) shows the name. */
-.bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; max-width: min(680px, 100%); }
+.bar { isolation: isolate; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; max-width: min(680px, 100%); }
 .chip { width: 40px; height: 40px; border-radius: 20px; background: var(--chip); display: grid; place-items: center; text-decoration: none; color: var(--ghost); font-size: 13px; font-weight: 700; position: relative; }
 .chip:hover, .chip.held { background: var(--k-333333); }
 .chip img { width: 20px; height: 20px; }
 .chip svg { width: 18px; height: 18px; color: var(--sec); }
 /* A saved group: a folded group, as in the tab row. */
-.chip.stack { width: 52px; padding-inline-start: 12px; }
-.chip.stack::before, .chip.stack::after { content: ""; position: absolute; border-radius: 4px 0 0 4px; background: var(--sc, var(--sec)); pointer-events: none; }
-.chip.stack::before { left: 8px; width: 7px; top: 13px; bottom: 13px; opacity: .45; }
-.chip.stack::after { left: 12px; width: 7px; top: 10px; bottom: 10px; opacity: .9; }
+.chip.stack { margin-inline-start: 5px; }
+.chip.stack::before { content: ""; position: absolute; inset: 1px 5px 1px -5px; z-index: -1; border-radius: 20px; background: color-mix(in srgb, var(--sc, var(--sec)) 60%, var(--piano)); pointer-events: none; }
 .chip.stack img { position: relative; z-index: 1; }
 .tip { position: fixed; z-index: 20; height: 30px; border-radius: 15px; background: var(--k-383838); color: var(--ghost); font-size: 13px; font-weight: 600; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 .tip[hidden] { display: none; }
