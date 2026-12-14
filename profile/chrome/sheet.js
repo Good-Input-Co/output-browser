@@ -228,6 +228,8 @@
       v.append(r);
     }
     const onClose = btn("ob-opt ob-line", "clear on close", () => {
+      // See settings.js migrateClose: Firefox's first close would undo this.
+      try { ChromeUtils.importESModule("resource:///modules/Sanitizer.sys.mjs").Sanitizer.maybeMigratePrefs("clearOnShutdown"); } catch (e) {}
       const on = !Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown", false);
       Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", on);
       for (const [k] of KINDS) Services.prefs.setBoolPref("privacy.clearOnShutdown_v2." + k, on && chosen(k));
@@ -550,13 +552,36 @@
     DownloadsPanel.showDownloadsHistory = () => openPage("downloads");
     if (window.SidebarController) {
       const toggle = SidebarController.toggle.bind(SidebarController);
-      SidebarController.toggle = (id, ...rest) => id === "viewHistorySidebar" ? openPage("history") : toggle(id, ...rest);
+      // Output has no sidebar: history and bookmarks (Ctrl+H, Ctrl+B) open
+      // Output's own pages instead of a sidebar nobody can see.
+      SidebarController.toggle = (id, ...rest) => {
+        if (id === "viewHistorySidebar") return openPage("history");
+        if (id === "viewBookmarksSidebar") return window.obOpenOrganiser ? window.obOpenOrganiser() : showOrg("AllBookmarks");
+        return toggle(id, ...rest);
+      };
+    }
+    // Ctrl+Shift+Del, and anything else asking for Firefox's clear-data box,
+    // opens Output's Clear data.
+    if (window.Sanitizer?.showUI && !window.Sanitizer.showUI.__ob) {
+      const showUI = window.Sanitizer.showUI.bind(window.Sanitizer);
+      window.Sanitizer.showUI = (parent, ...rest) => {
+        try { ((parent && parent.obSheet) || window.obSheet).open("clear"); log("clear data: opened Output's"); } catch (e) { log("clear data: " + e); return showUI(parent, ...rest); }
+      };
+      window.Sanitizer.showUI.__ob = true;
     }
   } catch (e) { log("library hooks: " + e); }
 
   function translate(ev) {
     const P = window.FullPageTranslationsPanel;
-    if (P?.open) return P.open({ target: doc.getElementById("PanelUI-menu-button"), type: "command" });
+    // Firefox's panel wants a real event (it stops it, and hands it on as the
+    // popup's trigger); one from outside its own button anchors the panel to
+    // the menu button.
+    const e = ev instanceof window.Event ? ev : new window.MouseEvent("click", { button: 0 });
+    if (P?.open) {
+      return Promise.resolve(P.open(e)).then(() => log("translation panel opened"),
+        err => { log("translation panel: " + err); doc.getElementById("cmd_translate")?.doCommand(); });
+    }
+    log("no translation panel in this Firefox");
     doc.getElementById("cmd_translate")?.doCommand();
   }
   function passwords() {

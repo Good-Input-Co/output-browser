@@ -28,6 +28,13 @@
   --toolbar-field-focus-background-color: var(--ob-raised) !important;
   --toolbar-field-color: var(--ob-ghost) !important;
   --toolbar-field-focus-color: var(--ob-ghost) !important;
+  /* Firefox 162's names for the same inks. Its light theme fills them with
+     violet, so they are set here too. */
+  --toolbarbutton-icon-fill: var(--ob-ghost) !important;
+  --toolbar-text-color: var(--ob-ghost) !important;
+  --toolbox-text-color: var(--ob-ghost) !important;
+  --toolbar-field-text-color: var(--ob-ghost) !important;
+  --toolbar-field-text-color-focus: var(--ob-ghost) !important;
   --toolbarbutton-border-radius: 16px !important;
   --toolbarbutton-hover-background: var(--ob-hover) !important;
   --toolbarbutton-active-background: var(--ob-sel) !important;
@@ -156,7 +163,8 @@
 
 /* ⋯ for the menu */
 #PanelUI-menu-button .toolbarbutton-icon {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23f8f8ff'%3E%3Ccircle cx='3' cy='8' r='1.4'/%3E%3Ccircle cx='8' cy='8' r='1.4'/%3E%3Ccircle cx='13' cy='8' r='1.4'/%3E%3C/svg%3E") !important;
+  /* A chrome:// picture: Firefox paints context-fill only on those, not on data: ones. */
+  list-style-image: url("chrome://outputbrowser/content/dots.svg") !important;
   -moz-context-properties: fill; fill: currentColor;
 }
 #PanelUI-menu-button .toolbarbutton-badge-stack { padding: 0 !important; }
@@ -318,16 +326,16 @@
 /* The suite's window set: one chevron down, one up, a diamond to restore,
    a cross, in its rounded 2.25 line on a 24 grid. */
 .ob-wins .titlebar-min > .toolbarbutton-icon {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 9l6.5 6.5 6.5-6.5'/%3E%3C/svg%3E") !important;
+  list-style-image: url("chrome://outputbrowser/content/win-min.svg") !important;
 }
 .ob-wins .titlebar-max > .toolbarbutton-icon {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 15 12 8.5l6.5 6.5'/%3E%3C/svg%3E") !important;
+  list-style-image: url("chrome://outputbrowser/content/win-max.svg") !important;
 }
 .ob-wins .titlebar-restore > .toolbarbutton-icon {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.5l7.5 7.5-7.5 7.5L4.5 12z'/%3E%3C/svg%3E") !important;
+  list-style-image: url("chrome://outputbrowser/content/win-restore.svg") !important;
 }
 .ob-wins .titlebar-close > .toolbarbutton-icon {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") !important;
+  list-style-image: url("chrome://outputbrowser/content/win-close.svg") !important;
 }
 
 /* ---- the menu and the other pop-overs: Shuffle's note style */
@@ -448,6 +456,14 @@
   --tab-group-color-green: var(--k-7fc8a9) !important; --tab-group-color-yellow: var(--k-e8c27a) !important;
   --tab-group-color-red: var(--k-d97a6c) !important; --tab-group-color-cyan: var(--k-6fc0c9) !important;
   --tab-group-color-gray: var(--k-9a9a9a) !important; --tab-group-color-grey: var(--k-9a9a9a) !important;
+}
+/* Firefox 162 reads the colours under these names. */
+:root {
+  --tab-group-orange: var(--k-d9a35b) !important; --tab-group-blue: var(--k-6fa8c9) !important;
+  --tab-group-pink: var(--k-d98a9a) !important; --tab-group-purple: var(--k-9b86c9) !important;
+  --tab-group-green: var(--k-7fc8a9) !important; --tab-group-yellow: var(--k-e8c27a) !important;
+  --tab-group-red: var(--k-d97a6c) !important; --tab-group-cyan: var(--k-6fc0c9) !important;
+  --tab-group-gray: var(--k-9a9a9a) !important; --tab-group-grey: var(--k-9a9a9a) !important;
 }
 #TabsToolbar tab-group {
   display: flex !important; align-items: center !important; gap: 6px !important;
@@ -849,7 +865,7 @@
 /* Everything starts on the same line as the headings and the field's text
    (the headings' 6 px inset): the favorite circles' edge, and each shelf's
    dot (its pill reaches out past the line, so the dot itself sits on it). */
-#ob-surface .ob-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 6px 6px; }
+#ob-surface .ob-chips { isolation: isolate; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 6px 6px; }
 #ob-surface .ob-chips:has(> .ob-space) { padding-inline-start: 0; margin-inline-start: -5px; }
 #ob-surface .ob-chip { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; border-radius: 14px; background: var(--k-2e2e2e); white-space: nowrap; max-width: 220px; }
 #ob-surface .ob-chip.ob-icononly { padding: 0 6px; }
@@ -860,6 +876,14 @@
 #ob-surface .ob-fi:has(svg), #ob-surface .ob-fi.ob-letter { background: var(--k-383838); }
 #ob-surface .ob-fi img { width: 15px; height: 15px; }
 #ob-surface .ob-fi svg { width: 13px; height: 13px; color: var(--ob-sec); }
+/* A group saved to favorites: a folded group, as in the tab row. Two cards
+   the shape of the chip behind it, in two tones, the count in its colour. */
+#ob-surface .ob-chip.ob-stack { position: relative; margin-inline-start: 8px; }
+#ob-surface .ob-chip.ob-stack::before, #ob-surface .ob-chip.ob-stack::after {
+  content: ""; position: absolute; border-radius: 14px; pointer-events: none; }
+#ob-surface .ob-chip.ob-stack::before { inset: 0 4px 0 -4px; z-index: -1; background: color-mix(in srgb, var(--ob-sc, var(--ob-sec)) 90%, var(--ob-chrome)); }
+#ob-surface .ob-chip.ob-stack::after { inset: 0 8px 0 -8px; z-index: -2; background: color-mix(in srgb, var(--ob-sc, var(--ob-sec)) 45%, var(--ob-chrome)); }
+#ob-surface .ob-chip .ob-n { font-size: 12px; font-weight: 700; color: var(--ob-sc, var(--ob-sec)); }
 #ob-surface .ob-space { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 11px; border-radius: 14px; color: var(--ob-sec); }
 #ob-surface .ob-space i { width: 8px; height: 8px; border-radius: 4px; flex: none; }
 #ob-surface .ob-space:hover, #ob-surface .ob-space.ob-on { background: var(--k-2e2e2e); color: var(--ob-ghost); }
@@ -1229,3 +1253,136 @@
 :root[ob-look="light"] #ob-box-shade { background: color-mix(in srgb, #141414 28%, transparent); }
 #ob-box { border: none; border-radius: 24px; background: var(--k-1c1c1e); display: block; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"] #ob-box-shade { background: color-mix(in srgb, #141414 28%, transparent); } }
+
+/* A group's editor: Firefox's "Save and close group" keeps the group in a
+   list Output never shows (Firefox View is off), so the row goes. A group is
+   kept on a Shelf instead (the tab menu's Save group to a shelf). */
+#tabGroupEditor_saveAndCloseGroup { display: none !important; }
+
+/* Firefox's AI chatbot is off in Output, so its "Ask an AI Chatbot" rows in
+   the page and tab menus have nothing to open. */
+#context-ask-chat, #context_askChat { display: none !important; }
+
+/* ==== A group is one piece, not a label (14 Dec, groups.js). ====
+   Folded: one tab, the page you were last on in the group, with the group's
+   colour peeking out behind it as two edges, and a count. No name in the row.
+   Fanned: its tabs side by side on a tray tinted in its colour. Every loose
+   tab, folded group and fanned tab shares the row's width evenly, down to a
+   floor, then the row scrolls. Written to outrank the older group rules above. */
+
+/* No name pill. It keeps a zero-width box so the group's menu still has
+   something to open from. */
+#TabsToolbar#TabsToolbar tab-group .tab-group-label-container {
+  width: 0 !important; min-width: 0 !important; max-width: 0 !important;
+  padding: 0 !important; margin: 0 !important; overflow: hidden !important; opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Width: share the row, Safari-like. */
+#TabsToolbar#TabsToolbar .tabbrowser-tab:not(tab-group .tabbrowser-tab)[fadein]:not([closing]):not([pinned]) {
+  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: none !important;
+}
+#TabsToolbar#TabsToolbar .tabbrowser-tab:not(tab-group .tabbrowser-tab)[selected][fadein]:not([closing]):not([pinned]) {
+  min-width: 170px !important;
+}
+#TabsToolbar#TabsToolbar tab-group {
+  flex: var(--ob-k, 1) 1 0 !important; min-width: 0 !important;
+  position: relative !important; margin-inline: 0 6px !important; gap: 0 !important;
+  border-radius: 11px !important;
+}
+
+/* Folded: the piece. 12 px at its left edge hold the two colour edges. */
+/* The edges stop where the tab begins: a tab you're not on is see-through,
+   so any colour under it would show through as a block over its icon. */
+/* Shaped like a Shuffle stack: cards the tab's own shape and size sit
+   behind it, each 5 px further left, in two tones of the group's colour
+   (the nearer 90%, the farther 45%). Same height and corners as the
+   tab, so the curves line up. The tab in front is solid. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 10px !important; min-width: 144px !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before,
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after {
+  content: "" !important; display: block !important; position: absolute !important;
+  top: 50% !important; height: var(--tab-min-height, 32px) !important; transform: translateY(-50%) !important;
+  border-radius: 10px !important; pointer-events: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before { left: 0 !important; right: 10px !important; background: color-mix(in srgb, var(--tab-group-color) 45%, var(--ob-chrome)) !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after { left: 5px !important; right: 5px !important; background: color-mix(in srgb, var(--tab-group-color) 90%, var(--ob-chrome)) !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top]:not([selected]) .tab-background {
+  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab:not([ob-top]) { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
+  display: flex !important; visibility: visible !important; position: relative !important; z-index: 1 !important;
+  flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+  margin-inline: 0 !important; overflow: visible !important;
+}
+/* The piece shows its page in full, name and all, never as an icon only. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content {
+  padding-inline: 12px 10px !important; justify-content: flex-start !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: flex !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-close-button { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content[ob-n]::after {
+  content: attr(ob-n) !important; margin-inline-start: auto !important; padding-inline-start: 8px !important;
+  font-size: 12px !important; font-weight: 700 !important; color: var(--tab-group-color) !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-background { outline: none !important; }
+/* On the open tab the count takes the tab's own ink, which suits its page's colour. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][selected] .tab-content[ob-n]::after { color: inherit !important; opacity: .75 !important; }
+
+/* Fanned: the tray, and its tabs as full tabs sharing its width. */
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) {
+  padding: 3px !important; height: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  background: color-mix(in srgb, var(--tab-group-color) 22%, transparent) !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab[fadein]:not([closing]) {
+  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab:is(*, [pinned], [selected], :first-of-type) {
+  margin-inline: 0 !important;
+}
+/* The 4 px gap needs to outrank the margin reset just above. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab.tabbrowser-tab:not(:first-of-type) { margin-inline-start: 4px !important; }
+/* Same corners for every tab on the tray, the open one too. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab { --ob-rl: 8px !important; --ob-rr: 8px !important; }
+/* Tabs you're not on are solid on the tray: a see-through tab would let the
+   tray's colour flood it. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-background {
+  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important;
+}
+/* The tray reaches above the row; keep the address row from covering its top. */
+#TabsToolbar { position: relative !important; z-index: 2 !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-content {
+  padding-inline: 12px 8px !important; justify-content: flex-start !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-label-container { display: flex !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-icon-stack { margin-inline-end: 8px !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-background {
+  border-radius: 8px !important; outline: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[selected] .tab-background {
+  outline: 2px solid var(--tab-group-color) !important; outline-offset: -2px !important;
+}
+
+/* Pinned groups sit in the pinned area at pinned-tab size: the page's icon
+   with the colour card behind it. Fanned, they open like any group. */
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] { flex: 0 0 auto !important; min-width: 0 !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
+  flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important;
+}
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content { padding: 0 !important; justify-content: center !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content::after,
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin: 0 !important; }
+
+/* The divider after the last pinned thing (groups.js marks which). */
+#TabsToolbar#TabsToolbar :is(.tabbrowser-tab:not(tab-group .tabbrowser-tab), tab-group)[ob-pin-end] { margin-inline-end: 15px !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pin-end] { overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] { overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] > .tab-stack { position: relative !important; overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] > .tab-stack::after {
+  content: "" !important; position: absolute !important; inset-inline-end: -8px !important;
+  top: 6px !important; bottom: 6px !important; width: 1px !important; background: var(--k-3a3a3a) !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[ob-pin-line] > .tab-stack::after { inset-inline-end: -11px !important; }

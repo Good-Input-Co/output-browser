@@ -14,7 +14,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # data and is never touched.
 DEST=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko}
 SRC=${FIREFOX_DIR:-/usr/lib/firefox}
-[ -x "$SRC/firefox" ] || { echo "No Firefox at $SRC. Install firefox, or set FIREFOX_DIR."; exit 1; }
+# The program is "firefox" in Mozilla's builds and "output-browser" in Output's own.
+BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
+[ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox at $SRC. Install firefox, or set FIREFOX_DIR."; exit 1; }
 mkdir -p "$DEST/kit"
 # Output's own files for the Firefox copy, kept with the install so the
 # launcher can lay them on a fresh copy without this checkout.
@@ -29,12 +31,12 @@ for n in 16 32 48 64 128; do cp "$HERE/icons/hicolor/${n}x${n}/apps/co.goodinput
 cat > "$DEST/refresh-firefox.sh" <<REFRESH
 #!/usr/bin/env bash
 set -euo pipefail
-SRC="$SRC"; DEST="$DEST"
+SRC="$SRC"; DEST="$DEST"; BIN="$BIN_NAME"
 REFRESH
 cat >> "$DEST/refresh-firefox.sh" <<'REFRESH'
-[ -x "$SRC/firefox" ] || { echo "[output-browser] firefox: none at $SRC, keeping the copy"; exit 0; }
+[ -x "$SRC/$BIN" ] || { echo "[output-browser] firefox: none at $SRC, keeping the copy"; exit 0; }
 ver() { sed -n 's/^Version=//p' "$1/application.ini" 2>/dev/null | head -1; }
-if [ ! -x "$DEST/firefox/firefox" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja" ]; then
+if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja" ]; then
   if pgrep -f "$DEST/firefox/" >/dev/null 2>&1; then
     echo "[output-browser] firefox: the system has $(ver "$SRC"); the copy follows once the browser is closed"
     exit 0
@@ -51,7 +53,7 @@ fi
 F="$DEST/firefox"
 # The program under the browser's own name (a second name for the same
 # file), so nothing matches it to the system's Firefox by its file name.
-ln -f "$F/firefox" "$F/output-browser-gecko"
+ln -f "$F/$BIN" "$F/output-browser-gecko"
 mkdir -p "$F/defaults/pref" "$F/distribution" "$F/browser/chrome/icons/default"
 cp "$DEST/kit/config-prefs.js" "$F/defaults/pref/"
 cp "$DEST/kit/config.js" "$F/config.js"

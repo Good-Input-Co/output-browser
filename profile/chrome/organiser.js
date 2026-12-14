@@ -44,6 +44,11 @@
   const LIST_PREF = "outputbrowser.spaces.list";
   const CURRENT_PREF = "outputbrowser.spaces.current";
   const STACKS_PREF = "outputbrowser.stacks";
+  // A saved group's colour by name (blue, green, ...), so it reopens in the
+  // same colour whatever the look.
+  const STACK_COLOUR_PREF = "outputbrowser.stacks.colours";
+  const stackColours = () => { try { return JSON.parse(Services.prefs.getStringPref(STACK_COLOUR_PREF, "{}")) || {}; } catch (e) { return {}; } };
+  const NAMES = ["blue", "purple", "cyan", "orange", "yellow", "pink", "green", "red", "gray"];
   const ROOT_PREF = "outputbrowser.spaces.root";
   // Open stacks: which tab group is which saved stack, by the group's id.
   const OPEN_PREF = "outputbrowser.stacks.open";
@@ -275,6 +280,9 @@
     { const m = openMap(); let gone = 0;
       for (const k of Object.keys(m)) if (!(await B().fetch(m[k]))) { delete m[k]; gone++; }
       if (gone) setOpen(m); }
+    // Groups saved to favorites carry their colour for the favorites row.
+    const cn = stackColours();
+    for (const n of bar) if (Array.isArray(n.k) && marks.includes(n.g)) { if (c[n.g]) n.c = c[n.g]; if (cn[n.g]) n.cn = cn[n.g]; }
     const live = liveGroups(), open = Object.entries(openMap()).filter(([id]) => live.has(id)).map(([, g]) => g);
     return { bar, spaces, unsorted, palette: PALETTE, iconOnly: iconOnly(), stacks: marks, open,
              space: { id: sp.id, t: sp.t, c: sp.c }, spaceList: list.map(x => ({ id: x.id, t: x.t, c: x.c })),
@@ -308,7 +316,16 @@
     Services.prefs.setStringPref(STACKS_PREF, JSON.stringify(list));
     link(group.id, made.guid);
     if (!group.label) { try { group.label = t; } catch (e) {} }
-    log("saved a stack of " + urls.length + " tabs to a shelf");
+    // The saved group keeps the colour it wears in the tab row.
+    if (NAMES.includes(group.color)) { const all = stackColours(); all[made.guid] = group.color; Services.prefs.setStringPref(STACK_COLOUR_PREF, JSON.stringify(all)); }
+    try {
+      const w = group.ownerDocument?.defaultView || window;
+      const hex = w.getComputedStyle(group).getPropertyValue("--tab-group-color").trim() ||
+                  w.getComputedStyle(w.document.documentElement).getPropertyValue("--tab-group-color-" + group.color).trim();
+      const m = hex.match(/^#([0-9a-f]{6})$/i) || hex.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+      if (m) setColour(made.guid, m.length === 2 ? "#" + m[1].toLowerCase() : "#" + m.slice(1, 4).map(x => (+x).toString(16).padStart(2, "0")).join(""));
+    } catch (e) { log("stack colour: " + e); }
+    log("saved a stack of " + urls.length + " tabs to " + (shelfGuid === favGuid(await current()) ? "favorites" : "a shelf"));
     write("stack saved");
     return made.guid;
   }
@@ -945,7 +962,8 @@
         if (!urls.length) { log("open all: nothing to open"); return 0; }
         const tabs = urls.slice(0, 40).map(u => gBrowser.addTrustedTab(u, { inBackground: true, skipAnimation: true }));
         try {
-          const g = gBrowser.addTabGroup(tabs, { label: t.title || "", isUserTriggered: true });
+          const color = stackColours()[d.g];
+          const g = gBrowser.addTabGroup(tabs, { label: t.title || "", isUserTriggered: true, ...(NAMES.includes(color) ? { color } : {}) });
           if (g && stacks().includes(d.g)) { link(g.id, d.g); log("an open stack is linked to its saved one"); }
         } catch (e) { log("tab group: " + e); }
         gBrowser.selectedTab = tabs[0];
@@ -1012,7 +1030,8 @@
     log("took a favorite out from a menu");
     return true;
   }
-  window.obBookmarks = { act: async d => { const r = await act(d); write(d.c); return r; }, snapshot, iconOnly, saveStack, openMap, favoriteOf, addFavorite, removeFavorite,
+  window.obBookmarks = { act: async d => { const r = await act(d); write(d.c); return r; }, snapshot, iconOnly, saveStack, openMap,
+    saveToFavorites: async group => saveStack(group, favGuid(await current())), favoriteOf, addFavorite, removeFavorite,
     spaceName: async () => (await current()).t, newShelf: async t => {
     const sg = await shelvesGuid(await current(), true);
     return (await B().insert({ parentGuid: sg, type: B().TYPE_FOLDER, title: String(t || "New shelf").slice(0, 80) })).guid;

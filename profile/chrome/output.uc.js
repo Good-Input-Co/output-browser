@@ -577,12 +577,34 @@
     const tabs = doc.getElementById("tabContextMenu");
     if (tabs) {
       const tm = item(tabs, "ob-tab-favorite", "#context_bookmarkTab, #context_bookmarkSelectedTabs");
+      // Firefox 162 lays the tab menu out in fixed sections the first time it
+      // opens and drops any item it doesn't know. So the row is put in only
+      // once Firefox has laid the menu out, each time it opens.
+      tm.remove();
+      const placed = new Map();
+      window.obPlaceTabMenuItem = (m, before) => {
+        placed.set(m, before);
+        try { window.TabContextMenu?._ensureMenuArranged?.(tabs); } catch (e) {}
+        if (m.parentNode === tabs) return;
+        const at = tabs.querySelector(before);
+        at ? tabs.insertBefore(m, at) : tabs.appendChild(m);
+      };
+      // If Firefox laid the menu out after all and dropped one, it goes back.
+      tabs.addEventListener("popupshown", e => {
+        if (e.target !== tabs) return;
+        for (const [m, before] of placed) if (m.parentNode !== tabs) {
+          const at = tabs.querySelector(before);
+          at ? tabs.insertBefore(m, at) : tabs.appendChild(m);
+          log("tab menu: put back a row Firefox dropped (" + m.id + ")");
+        }
+      });
       tm.addEventListener("command", () => {
         const t = window.TabContextMenu?.contextTab;
         if (t) toggleFavorite(t.linkedBrowser.currentURI.spec, t.label, "tab menu");
       });
       tabs.addEventListener("popupshowing", e => {
         if (e.target !== tabs) return;
+        window.obPlaceTabMenuItem(tm, "#context_bookmarkTab, #context_bookmarkSelectedTabs");
         for (const id of ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_bookmarkAllTabs"]) doc.getElementById(id)?.setAttribute("hidden", "true");
         const t = window.TabContextMenu?.contextTab;
         const u = t?.linkedBrowser?.currentURI?.spec || "";
@@ -627,21 +649,21 @@
   const TAB_MENU = [
     /Group/i, /^ob-stack-save$/,
     "-",
-    /pinTab|unpinTab/, /moveTabOptions|moveToNewWindow|openTabInWindow/, /duplicateTab/,
+    /pinTab|unpinTab/, /moveTabOptions|moveToNewWindow|openTabInWindow/, /duplicateTab/, /^ob-tab-favorite$/,
     "-",
     /reloadTab$/, /toggleMuteTab/,
     "-",
     /closeTab$/, /closeTabOptions/,
   ];
   let tabMenuLogged = false;
-  // A tab in a group: save it to a shelf. Once saved, the
-  // row says where it is kept.
+  // A tab in a group: save the group to favorites or a shelf. Once saved,
+  // the row says so.
   function stackRow(menu) {
     let m = doc.getElementById("ob-stack-save");
     if (!m) {
       m = doc.createXULElement("menu");
       m.id = "ob-stack-save";
-      m.setAttribute("label", "Save group to a shelf");
+      m.setAttribute("label", "Save group to");
       const pop = doc.createXULElement("menupopup");
       m.appendChild(pop);
       menu.appendChild(m);
@@ -658,6 +680,8 @@
           pop.appendChild(i);
           return i;
         };
+        item("Favorites", () => window.obBookmarks.saveToFavorites(group).catch(err => log("stack: " + err)));
+        pop.appendChild(doc.createXULElement("menuseparator"));
         for (const sh of data?.spaces || [])
           item(sh.t, () => window.obBookmarks.saveStack(group, sh.g).catch(err => log("stack: " + err)));
         if ((data?.spaces || []).length) pop.appendChild(doc.createXULElement("menuseparator"));
@@ -672,8 +696,10 @@
     m._group = group;
     const saved = group && window.obBookmarks?.openMap?.()[group.id];
     m.toggleAttribute("disabled", !!saved);
-    m.setAttribute("label", saved ? "Saved as a group on a shelf" : "Save group to a shelf");
+    m.setAttribute("label", saved ? "Group is saved" : "Save group to");
     m.toggleAttribute("ob-show", !!group);
+    // Firefox 162 drops tab menu rows it doesn't know; put this one back.
+    window.obPlaceTabMenuItem?.(m, "#context_pinTab");
   }
   function shapeTabMenu(menu) {
     stackRow(menu);
@@ -1104,7 +1130,7 @@
         if (piece === p) piece = null;
         p.el.remove();
         // A tab still here after all never left: it is a tab again.
-        setTimeout(() => { if (p.tab.isConnected && p.tab.ownerGlobal === window) p.tab.removeAttribute("ob-lifted"); }, 2500);
+        setTimeout(() => { if (p.tab.isConnected && (p.tab?.ownerGlobal ?? p.tab?.documentGlobal ?? p.tab?.ownerDocument?.defaultView) === window) p.tab.removeAttribute("ob-lifted"); }, 2500);
       }, 140);
       log("lift: the piece fades (" + why + ")");
     }
@@ -1658,10 +1684,88 @@
       const g = e.target.closest?.("tab-group") || e.target;
       setTimeout(() => leaveGroup(g), 0);
     });
+    // A group comes back from undo the way it was closed: folded stays
+    // folded, showing the tab you land on. Firefox reopens every group open,
+    // so each group's folding is kept as it changes, and put back after undo.
+    const folds = Services.__obGroupFolds || (Services.__obGroupFolds = new Map());
+    const keepFold = g => { if (g?.id) folds.set(g.id, !!g.collapsed); };
+    for (const n of ["TabGroupCollapse", "TabGroupExpand", "TabGroupCreate"])
+      strip.addEventListener(n, e => keepFold(e.target.closest?.("tab-group") || e.target));
+    for (const g of gBrowser.tabGroups || []) keepFold(g);
+    const SS = window.SessionStore;
+    if (SS?.undoCloseTabGroup && !SS.undoCloseTabGroup.__ob) {
+      const undo = SS.undoCloseTabGroup;
+      const wrapped = function (source, id, ...rest) {
+        // Firefox keeps the folding in the closed group's own record, which
+        // lasts across restarts; what was seen here is the fallback.
+        let folded = folds.get(id);
+        try {
+          const rec = SS.getClosedTabGroups({ closedTabsFromAllWindows: true, closedTabsFromClosedWindows: true }).find(x => x.id === id);
+          if (rec && typeof rec.collapsed === "boolean") folded = rec.collapsed;
+        } catch (e) {}
+        // The group's tabs join it as it comes back: that opens nothing.
+        if (folded) Services.__obUndoUntil = Date.now() + 800;
+        const g = undo.call(this, source, id, ...rest);
+        if (folded && g) {
+          const w = (g?.ownerGlobal ?? g?.documentGlobal ?? g?.ownerDocument?.defaultView) || window;
+          for (const ms of [0, 300]) w.setTimeout(() => {
+            if (!g.isConnected || g.collapsed) return;
+            g.collapsed = true;
+            w.console.log("[output-browser] group: '" + (g.label || "") + "' came back from undo folded, as it was closed (" + ms + " ms)");
+          }, ms);
+        }
+        return g;
+      };
+      wrapped.__ob = true;
+      SS.undoCloseTabGroup = wrapped;
+    }
+    // A group's last tab closed takes the group with it; brought back (Ctrl+
+    // Shift+T, Recently closed) it comes back in its group, named, coloured
+    // and folded as it was. Firefox brings the tab back loose.
+    const lastOf = Services.__obLastOfGroup || (Services.__obLastOfGroup = new Map());
+    gBrowser.tabContainer.addEventListener("TabClose", e => {
+      const g = e.target.group;
+      if (!g || (g.tabs || []).filter(t => !t.closing).length > 1) return;
+      lastOf.set(g.id, { label: g.label || "", color: g.color, collapsed: !!g.collapsed, url: e.target.linkedBrowser?.currentURI?.spec || "" });
+    });
+    gBrowser.tabContainer.addEventListener("SSTabRestoring", e => {
+      const t = e.target;
+      setTimeout(() => {
+        if (!t.isConnected || t.group) return;
+        let id = null;
+        let url = "";
+        try { const st = JSON.parse(SS.getTabState(t)); id = st?.groupId || null; url = st?.entries?.[st.index - 1]?.url || ""; } catch (err) {}
+        // Without the group in the tab's record, the page it was on finds it.
+        if (!id || !lastOf.has(id)) id = [...lastOf].find(([, v]) => v.url && v.url === url)?.[0] || id;
+        const was = id && lastOf.get(id);
+        if (!was) return;
+        lastOf.delete(id);
+        try {
+          const g = gBrowser.addTabGroup([t], { id, label: was.label, color: was.color, insertBefore: t });
+          if (was.collapsed && g) { Services.__obUndoUntil = Date.now() + 800; g.collapsed = true; }
+          log("group: '" + was.label + "' came back with its last tab" + (was.collapsed ? ", folded" : ""));
+        } catch (err) { log("group: bringing back '" + was.label + "': " + err); }
+      }, 0);
+    });
     // A tab put into a folded group opens the group, so the tab stays in view
     // instead of seeming to close.
+    // While Firefox puts a window's session back (at start, or undoing a
+    // closed window or group), its tabs join groups that are meant to stay
+    // folded: those joins are Firefox's, not a person's, and open nothing.
+    let restoring = true;
+    window.SessionStore?.promiseAllWindowsRestored?.then(() => { restoring = false; log("group: session back, folding kept as restored"); },
+      () => { restoring = false; });
+    if (!window.SessionStore?.promiseAllWindowsRestored) restoring = false;
+    let busy = 0;
+    window.addEventListener("SSWindowStateBusy", () => { busy++; });
+    window.addEventListener("SSWindowStateReady", () => { busy = Math.max(0, busy - 1); });
     const openFor = (g, why) => {
       if (!g || g.localName !== "tab-group") return;
+      if (Date.now() < (Services.__obUndoUntil || 0)) { log("group: '" + (g.label || "") + "' stays folded, it is coming back from undo (" + why + ")"); return; }
+      if (restoring || busy) { log("group: '" + (g.label || "") + "' stays folded, the session is being put back (" + why + ")"); return; }
+      // A group is one piece now (groups.js): a tab joining a folded group
+      // adds to its count, and the page you're on shows on top; it stays folded.
+      if (window.obGroups) { log("group: '" + (g.label || "") + "' stays folded as one piece, a tab joined it (" + why + ")"); return; }
       // Once Firefox has finished placing the tab: it may fold the group
       // again as it settles, so look twice.
       for (const ms of [0, 250]) setTimeout(() => {
@@ -1743,7 +1847,10 @@
           item.setAttribute("tab-group-id", g.id);
           item.addEventListener("command", ev => {
             ev.stopPropagation();
-            gBrowser.moveTabsToGroup ? gBrowser.moveTabsToGroup(tabs, g) : tabs.forEach(t => gBrowser.moveTabToGroup(t, g));
+            if (typeof g.addTabs === "function") g.addTabs(tabs);
+            else if (gBrowser.moveTabsToGroup) gBrowser.moveTabsToGroup(tabs, g);
+            else if (gBrowser.moveTabToGroup) tabs.forEach(t => gBrowser.moveTabToGroup(t, g));
+            else { log("group menu: this Firefox has no way to add tabs to a group"); return; }
             log("group menu: moved " + tabs.length + " tab(s) to '" + (g.label || "") + "'");
           });
           if (after) after.after(item); else menu.appendChild(item);
@@ -1948,7 +2055,11 @@
     const tidy = (w, t, why) => {
       const gb = w.gBrowser;
       if (!gb || w.__obStartDropped || gb.tabs.length < 2 || !fresh(t)) return false;
-      if (!gb.tabs.some(o => o !== t && !fresh(o))) return false;
+      // Only beside tabs the session brought back: tabs a person opened since
+      // never make a start page extra.
+      if (!gb.tabs.some(o => o !== t && w.__obSessionTabs?.has(o) && !fresh(o))) return false;
+      // Once a person has used the window, the start page stays.
+      if (w.__obUsed) { log("start: the start page stays, the window is in use (" + why + ")"); w.__obStartDropped = true; return false; }
       const wasShown = gb.selectedTab === t;
       const back = wasShown ? [...gb.tabs].filter(o => o !== t).sort((x, y) => (y.lastAccessed || 0) - (x.lastAccessed || 0))[0] : null;
       w.__obStartDropped = true;
@@ -1970,6 +2081,11 @@
         // Only tabs there when the session came back, or opened in the 5 s
         // after: a new tab you open later is never taken for the extra page.
         const known = new Set(gb.tabs);
+        w.__obSessionTabs = new Set(gb.tabs);
+        // A key, click or touch anywhere in the window (page included) means
+        // a person is using it.
+        const used = () => { w.__obUsed = true; for (const n of ["keydown", "mousedown", "pointerdown", "touchstart"]) w.removeEventListener(n, used, true); };
+        for (const n of ["keydown", "mousedown", "pointerdown", "touchstart"]) w.addEventListener(n, used, true);
         // The newest start page first: the session's own come back older.
         const now = [...gb.tabs].filter(fresh).sort((x, y) => gb.tabs.indexOf(y) - gb.tabs.indexOf(x));
         if (now.length && tidy(w, now[0], "with the session")) continue;
@@ -2100,10 +2216,16 @@
       const ddg = (await search.getVisibleEngines()).find(e => /duckduckgo/i.test(e.name));
       if (ddg && !Services.prefs.getBoolPref(ONCE, false)) {
         if ((await search.getDefault())?.name !== ddg.name)
-          await search.setDefault(ddg, Ci.nsISearchService.CHANGE_REASON_USER);
+          await search.setDefault(ddg, search.CHANGE_REASON?.USER || Ci.nsISearchService?.CHANGE_REASON_USER || "user");
         Services.prefs.setBoolPref(ONCE, true);
       }
       log("search engine: " + (await search.getDefault())?.name);
+      // Groups an earlier version let Firefox save away, where Output shows
+      // nothing, are counted for the log.
+      try {
+        const saved = window.SessionStore?.getSavedTabGroups?.() || [];
+        if (saved.length) log("groups: " + saved.length + " saved by Firefox's Save and close: " + saved.map(x => "'" + (x.name || "Group") + "'").join(", "));
+      } catch (e) {}
     } catch (e) { log("search engine: " + e); }
   }
 
@@ -2189,6 +2311,7 @@
     try { defaultBrowserIsOutput(); } catch (e) { log("default browser: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/sheet.js", window); } catch (e) { log("sheet: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabrow.js", window); } catch (e) { log("tab row: " + e); }
+    try { Services.scriptloader.loadSubScript("resource://outputbrowser/groups.js", window); } catch (e) { log("groups: " + e); }
     startPageAndSearch().then(() => setTimeout(placeholder, 300));
     placeholder();
     // For the self-check: say when the menu opens and closes.
@@ -2217,7 +2340,7 @@
           t.closing || t.hasAttribute("closing") || !t.hasAttribute("fadein"));
         for (const t of stuck)
           t.dispatchEvent(new TransitionEvent("transitionend", { propertyName: "max-width", bubbles: true }));
-        log("after close: " + describeStrip() + (stuck.length ? " (finished " + stuck.length + " stuck close)" : ""));
+        log("after close: " + gBrowser.tabs.length + " tab(s), " + (gBrowser.tabGroups?.length || 0) + " group(s)" + (stuck.length ? " (finished " + stuck.length + " stuck close)" : ""));
       }, 450);
     }, 0));
     // Groups sit at the left of the strip, after any pinned tabs; loose tabs

@@ -43,7 +43,16 @@
   const isF = n => Array.isArray(n.k);
   const host = u => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return u || ""; } };
 
+  // A saved group: opens as a group in one tap, and looks like a folded
+  // group in the tab row: its first page's icon with coloured edges.
+  const isStack = n => isF(n) && (data?.stacks || []).includes(n.g);
   function face(n) {
+    const first = isStack(n) && n.k.find(x => x.u);
+    if (first) {
+      const f = face(first);
+      f.classList.add("ob-stackface");
+      return f;
+    }
     const f = el("span", "ob-fi");
     if (isF(n)) { f.appendChild(svg(FOLDER_SVG)); return f; }
     const img = el("img");
@@ -83,9 +92,12 @@
     const c = el("span", "ob-chip" + (path && path[0] === key ? " ob-on" : "") + (iconOnly ? " ob-icononly" : ""));
     c.appendChild(face(n));
     if (!iconOnly) c.appendChild(el("span", "ob-t", n.t || host(n.u)));
-    if (isF(n)) c.appendChild(svg(DOWN_SVG));
+    if (isStack(n)) { c.classList.add("ob-stack"); if (n.cn) c.style.setProperty("--ob-sc", "var(--tab-group-color-" + n.cn + ")"); else if (n.c) c.style.setProperty("--ob-sc", n.c); }
+    if (isStack(n)) c.appendChild(el("small", "ob-n", String(n.k.filter(x => x.u).length)));
+    else if (isF(n)) c.appendChild(svg(DOWN_SVG));
     c.title = n.t || "";
     c.addEventListener("click", e => {
+      if (isStack(n)) { close("opened a saved group"); window.obBookmarks?.act({ c: "openAll", g: n.g }).catch(err => log("open group: " + err)); return; }
       if (isF(n)) { path = path && path[0] === key ? null : [key]; draw(); }
       else open(n, e);
     });
