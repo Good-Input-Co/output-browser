@@ -41,13 +41,13 @@
     name.addEventListener("change", async () => { const t = name.value.trim(); if (t) { await OBP.update(id, { name: t }); draw(); refreshHead(); } });
     name.addEventListener("keydown", e => { if (e.key === "Enter") name.blur(); });
     edit.append(name);
-    edit.append(el("h3", null, "Colour"));
+    edit.append(el("h3", null, "Color"));
     const dots = el("div", "dots");
     for (const c of OBP.COLOURS) {
       const b = button("", [], async () => { await OBP.update(id, { colour: c }); openEdit(id); draw(); });
       b.style.background = c;
       b.toggleAttribute("on", c === p.colour);
-      b.setAttribute("aria-label", "Colour");
+      b.setAttribute("aria-label", "Color");
       dots.append(b);
     }
     edit.append(dots);
