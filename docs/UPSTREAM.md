@@ -18,3 +18,7 @@ mechanism (`general.config.filename`).
 Output Browser uses the computer's own Firefox and never hands out a changed
 copy of it. A build of Firefox shipped with Output must be unbranded or
 renamed, under Mozilla's trademark policy.
+
+`build/` makes such a build, under Output's name and with Firefox's own files
+unchanged. [build/README.md](../build/README.md) says what it needs and what
+it leaves out.

@@ -1,0 +1,23 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The wordmark takes the dialog's text colour, so it reads in light and dark. */
+#rightBox {
+  background-size: 288px auto;
+  margin-inline: 30px;
+  padding-top: 64px;
+}
+
+#bottomBox {
+  padding: 15px 10px;
+}
+
+/* Firefox's text about who designs it, and its call for donations to the
+   Mozilla Foundation: neither is true of Output. */
+#communityDesc,
+#experimental,
+#contributeDesc,
+#contributeDescReferrals {
+  display: none;
+}

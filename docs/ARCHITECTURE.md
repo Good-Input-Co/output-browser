@@ -25,6 +25,7 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `profile/chrome/history.html`, `downloads.html` (+ `.js`, `pages.js`, `pages.css`) | Output's own History and Downloads pages, in place of Firefox's Library window. They open at chrome://outputbrowser/content/, which sheet.js gives the profile's chrome folder, so they read history and downloads directly. Ctrl+H, Ctrl+Shift+Y and the sheet's cards open them. |
 | `profile/chrome/boxes.sys.mjs`, `boxes.js`, `box.html` (+ `.js`, `.css`) | Output's own boxes in place of Firefox's and the system's: the file box behind `@mozilla.org/filepicker;1` (open, open several, save, choose a folder, and every website upload), the primary password sheet (the one window-less password question NSS asks through Firefox's prompter; every other prompt is Firefox's), and the sheet that asks before several tabs close. `boxes.js` draws each as a sheet over the page area; with no window to draw in, or with `outputbrowser.boxes.own` off, Firefox's own box opens. |
 | `helper/workspace-helper.py` | Started by `run.sh`; reports the desktop's Workspaces and the current one (KDE's window manager, over D-Bus) to `workspace.json`. Ends with the browser. |
+| `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 
