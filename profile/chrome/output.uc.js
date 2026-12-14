@@ -649,7 +649,7 @@
   const TAB_MENU = [
     /Group/i, /^ob-stack-save$/,
     "-",
-    /pinTab|unpinTab/, /moveTabOptions|moveToNewWindow|openTabInWindow/, /duplicateTab/,
+    /pinTab|unpinTab/, /moveTabOptions|moveToNewWindow|openTabInWindow/, /duplicateTab/, /^ob-tab-favorite$/,
     "-",
     /reloadTab$/, /toggleMuteTab/,
     "-",
