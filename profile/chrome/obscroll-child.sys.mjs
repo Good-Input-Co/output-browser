@@ -3,6 +3,11 @@
 // up, so the tab row can slide away and return. Only changes are sent.
 export class OBScrollChild extends JSWindowActorChild {
   handleEvent(e) {
+    // A tap on the page folds any fanned tab group (groups.js).
+    if (e.type === "pointerdown") {
+      try { this.sendAsyncMessage("OBScroll:tap", {}); } catch (err) {}
+      return;
+    }
     const win = this.contentWindow;
     if (!win || e.target !== win.document) return;
     const y = win.scrollY;

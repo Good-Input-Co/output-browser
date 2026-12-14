@@ -1238,3 +1238,108 @@
 /* Firefox's AI chatbot is off in Output, so its "Ask an AI Chatbot" rows in
    the page and tab menus have nothing to open. */
 #context-ask-chat, #context_askChat { display: none !important; }
+
+/* ==== A group is one piece, not a label (14 Dec, groups.js). ====
+   Folded: one tab, the page you were last on in the group, with the group's
+   colour peeking out behind it as two edges, and a count. No name in the row.
+   Fanned: its tabs side by side on a tray tinted in its colour. Every loose
+   tab, folded group and fanned tab shares the row's width evenly, down to a
+   floor, then the row scrolls. Written to outrank the older group rules above. */
+
+/* No name pill. It keeps a zero-width box so the group's menu still has
+   something to open from. */
+#TabsToolbar#TabsToolbar tab-group .tab-group-label-container {
+  width: 0 !important; min-width: 0 !important; max-width: 0 !important;
+  padding: 0 !important; margin: 0 !important; overflow: hidden !important; opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Width: share the row, Safari-like. */
+#TabsToolbar#TabsToolbar .tabbrowser-tab:not(tab-group .tabbrowser-tab)[fadein]:not([closing]):not([pinned]) {
+  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: none !important;
+}
+#TabsToolbar#TabsToolbar .tabbrowser-tab:not(tab-group .tabbrowser-tab)[selected][fadein]:not([closing]):not([pinned]) {
+  min-width: 170px !important;
+}
+#TabsToolbar#TabsToolbar tab-group {
+  flex: var(--ob-k, 1) 1 0 !important; min-width: 0 !important;
+  position: relative !important; margin-inline: 0 6px !important; gap: 0 !important;
+  border-radius: 11px !important;
+}
+
+/* Folded: the piece. 12 px at its left edge hold the two colour edges. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 12px !important; min-width: 142px !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before,
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after {
+  content: "" !important; display: block !important; position: absolute !important;
+  width: 40px !important; border-radius: 8px !important; background: var(--tab-group-color) !important;
+  pointer-events: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before { left: 0 !important; top: 6px !important; bottom: 6px !important; opacity: .4 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after { left: 6px !important; top: 3px !important; bottom: 3px !important; opacity: .85 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab:not([ob-top]) { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
+  display: flex !important; visibility: visible !important; position: relative !important; z-index: 1 !important;
+  flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+  margin-inline: 0 !important; overflow: visible !important;
+}
+/* The piece shows its page in full, name and all, never as an icon only. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content {
+  padding-inline: 12px 10px !important; justify-content: flex-start !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: flex !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-close-button { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content[ob-n]::after {
+  content: attr(ob-n) !important; margin-inline-start: auto !important; padding-inline-start: 8px !important;
+  font-size: 12px !important; font-weight: 700 !important; color: var(--tab-group-color) !important;
+}
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-background { outline: none !important; }
+
+/* Fanned: the tray, and its tabs as full tabs sharing its width. */
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) {
+  padding: 3px !important; height: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  background: color-mix(in srgb, var(--tab-group-color) 22%, transparent) !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab[fadein]:not([closing]) {
+  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab:is(*, [pinned], [selected], :first-of-type) {
+  margin-inline: 0 !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab + .tabbrowser-tab { margin-inline-start: 4px !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-content {
+  padding-inline: 12px 8px !important; justify-content: flex-start !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-label-container { display: flex !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-icon-stack { margin-inline-end: 8px !important; }
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab .tab-background {
+  border-radius: 8px !important; outline: none !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[selected] .tab-background {
+  outline: 2px solid var(--tab-group-color) !important; outline-offset: -2px !important;
+}
+
+/* Pinned groups sit in the pinned area at pinned-tab size: the page's icon
+   with the colour edges behind it. Fanned, they open like any group. */
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] { flex: 0 0 auto !important; min-width: 0 !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
+  flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important;
+}
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed]::before,
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed]::after { width: 24px !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content { padding: 0 !important; justify-content: center !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content::after,
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: none !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin: 0 !important; }
+
+/* The divider after the last pinned thing (groups.js marks which). */
+#TabsToolbar#TabsToolbar :is(.tabbrowser-tab:not(tab-group .tabbrowser-tab), tab-group)[ob-pin-end] { margin-inline-end: 15px !important; }
+#TabsToolbar#TabsToolbar tab-group[ob-pin-end] { overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] { overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] > .tab-stack { position: relative !important; overflow: visible !important; }
+#TabsToolbar#TabsToolbar .tabbrowser-tab[ob-pin-line] > .tab-stack::after {
+  content: "" !important; position: absolute !important; inset-inline-end: -8px !important;
+  top: 6px !important; bottom: 6px !important; width: 1px !important; background: var(--k-3a3a3a) !important;
+}
+#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[ob-pin-line] > .tab-stack::after { inset-inline-end: -11px !important; }
