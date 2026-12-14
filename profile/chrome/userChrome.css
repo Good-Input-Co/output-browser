@@ -34,7 +34,7 @@
   --toolbar-text-color: var(--ob-ghost) !important;
   --toolbox-text-color: var(--ob-ghost) !important;
   --toolbar-field-text-color: var(--ob-ghost) !important;
-  --toolbar-field-focus-text-color: var(--ob-ghost) !important;
+  --toolbar-field-text-color-focus: var(--ob-ghost) !important;
   --toolbarbutton-border-radius: 16px !important;
   --toolbarbutton-hover-background: var(--ob-hover) !important;
   --toolbarbutton-active-background: var(--ob-sel) !important;
