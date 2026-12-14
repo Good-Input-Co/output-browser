@@ -1326,6 +1326,8 @@
   font-size: 12px !important; font-weight: 700 !important; color: var(--tab-group-color) !important;
 }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-background { outline: none !important; }
+/* On the open tab the count takes the tab's own ink, which suits its page's colour. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][selected] .tab-content[ob-n]::after { color: inherit !important; opacity: .75 !important; }
 
 /* Fanned: the tray, and its tabs as full tabs sharing its width. */
 #TabsToolbar#TabsToolbar tab-group:not([collapsed]) {
