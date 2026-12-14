@@ -577,12 +577,34 @@
     const tabs = doc.getElementById("tabContextMenu");
     if (tabs) {
       const tm = item(tabs, "ob-tab-favorite", "#context_bookmarkTab, #context_bookmarkSelectedTabs");
+      // Firefox 162 lays the tab menu out in fixed sections the first time it
+      // opens and drops any item it doesn't know. So the row is put in only
+      // once Firefox has laid the menu out, each time it opens.
+      tm.remove();
+      const placed = new Map();
+      window.obPlaceTabMenuItem = (m, before) => {
+        placed.set(m, before);
+        try { window.TabContextMenu?._ensureMenuArranged?.(tabs); } catch (e) {}
+        if (m.parentNode === tabs) return;
+        const at = tabs.querySelector(before);
+        at ? tabs.insertBefore(m, at) : tabs.appendChild(m);
+      };
+      // If Firefox laid the menu out after all and dropped one, it goes back.
+      tabs.addEventListener("popupshown", e => {
+        if (e.target !== tabs) return;
+        for (const [m, before] of placed) if (m.parentNode !== tabs) {
+          const at = tabs.querySelector(before);
+          at ? tabs.insertBefore(m, at) : tabs.appendChild(m);
+          log("tab menu: put back a row Firefox dropped (" + m.id + ")");
+        }
+      });
       tm.addEventListener("command", () => {
         const t = window.TabContextMenu?.contextTab;
         if (t) toggleFavorite(t.linkedBrowser.currentURI.spec, t.label, "tab menu");
       });
       tabs.addEventListener("popupshowing", e => {
         if (e.target !== tabs) return;
+        window.obPlaceTabMenuItem(tm, "#context_bookmarkTab, #context_bookmarkSelectedTabs");
         for (const id of ["context_bookmarkTab", "context_bookmarkSelectedTabs", "context_bookmarkAllTabs"]) doc.getElementById(id)?.setAttribute("hidden", "true");
         const t = window.TabContextMenu?.contextTab;
         const u = t?.linkedBrowser?.currentURI?.spec || "";
