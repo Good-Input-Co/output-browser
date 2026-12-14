@@ -449,6 +449,14 @@
   --tab-group-color-red: var(--k-d97a6c) !important; --tab-group-color-cyan: var(--k-6fc0c9) !important;
   --tab-group-color-gray: var(--k-9a9a9a) !important; --tab-group-color-grey: var(--k-9a9a9a) !important;
 }
+/* Firefox 162 reads the colours under these names. */
+:root {
+  --tab-group-orange: var(--k-d9a35b) !important; --tab-group-blue: var(--k-6fa8c9) !important;
+  --tab-group-pink: var(--k-d98a9a) !important; --tab-group-purple: var(--k-9b86c9) !important;
+  --tab-group-green: var(--k-7fc8a9) !important; --tab-group-yellow: var(--k-e8c27a) !important;
+  --tab-group-red: var(--k-d97a6c) !important; --tab-group-cyan: var(--k-6fc0c9) !important;
+  --tab-group-gray: var(--k-9a9a9a) !important; --tab-group-grey: var(--k-9a9a9a) !important;
+}
 #TabsToolbar tab-group {
   display: flex !important; align-items: center !important; gap: 6px !important;
   /* The group's box is exactly a tab's height, so its tabs sit on the same
@@ -1268,15 +1276,17 @@
 }
 
 /* Folded: the piece. 12 px at its left edge hold the two colour edges. */
-#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 12px !important; min-width: 142px !important; }
+/* The edges stop where the tab begins: a tab you're not on is see-through,
+   so any colour under it would show through as a block over its icon. */
+#TabsToolbar#TabsToolbar tab-group[collapsed] { padding-inline-start: 14px !important; min-width: 144px !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed]::before,
 #TabsToolbar#TabsToolbar tab-group[collapsed]::after {
   content: "" !important; display: block !important; position: absolute !important;
-  width: 40px !important; border-radius: 8px !important; background: var(--tab-group-color) !important;
+  border-radius: 6px 0 0 6px !important; background: var(--tab-group-color) !important;
   pointer-events: none !important;
 }
-#TabsToolbar#TabsToolbar tab-group[collapsed]::before { left: 0 !important; top: 6px !important; bottom: 6px !important; opacity: .4 !important; }
-#TabsToolbar#TabsToolbar tab-group[collapsed]::after { left: 6px !important; top: 3px !important; bottom: 3px !important; opacity: .85 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::before { left: 0 !important; width: 8px !important; top: 7px !important; bottom: 7px !important; opacity: .45 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed]::after { left: 6px !important; width: 8px !important; top: 3px !important; bottom: 3px !important; opacity: .9 !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab:not([ob-top]) { display: none !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
   display: flex !important; visibility: visible !important; position: relative !important; z-index: 1 !important;
@@ -1326,8 +1336,6 @@
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
   flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important;
 }
-#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed]::before,
-#TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed]::after { width: 24px !important; }
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content { padding: 0 !important; justify-content: center !important; }
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-content::after,
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: none !important; }
