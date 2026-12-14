@@ -58,3 +58,7 @@ svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width:
 .veil .asksheet .btn { height: 36px; border-radius: 18px; padding: 0 18px; font-size: 13px; }
 .veil .asksheet .btn.red { background: var(--k-3a2226); color: var(--red); }
 .veil .asksheet .btn[disabled] { opacity: .5; }
+
+/* A site with no icon of its own gets Firefox's globe, drawn in the page's
+   secondary ink (it would be black on Dark otherwise). */
+.fv img { -moz-context-properties: fill, stroke; fill: var(--sec); stroke: var(--sec); }

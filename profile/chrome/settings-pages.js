@@ -83,7 +83,7 @@
   }
 
   // ---- Highlight colours and the colour picker.
-  P.ACCENTS = [["Ghost", "#f8f8ff"], ["Grey", "#a9adb7"], ["Blue", "#7ba7e8"], ["Green", "#7fc8a9"], ["Orange", "#e8a46f"], ["Pink", "#e89ac1"]];
+  P.ACCENTS = [["Ghost", "#f8f8ff"], ["Gray", "#a9adb7"], ["Blue", "#7ba7e8"], ["Green", "#7fc8a9"], ["Orange", "#e8a46f"], ["Pink", "#e89ac1"]];
   const hex2rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const rgb2hex = (r, g, b) => "#" + [r, g, b].map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
   function rgb2hsv(r, g, b) {
@@ -636,7 +636,7 @@
     await s.initialize();
     return s;
   }
-  const ADDR = [["name", "Name"], ["organization", "Organisation"], ["street-address", "Street address"], ["address-level2", "City"],
+  const ADDR = [["name", "Name"], ["organization", "Organization"], ["street-address", "Street address"], ["address-level2", "City"],
     ["address-level1", "State or region"], ["postal-code", "Postcode"], ["country", "Country code"], ["tel", "Phone"], ["email", "Email"]];
   let openAddr = "";
   P.pages.addresses = { sec: "key", t: "Saved addresses", s: "Addresses Output fills into forms.", draw: async (body, ctx) => {
@@ -952,7 +952,7 @@
       const b = button("dot", [], async () => { await OBP.update(p.id, { colour: c }); ctx.redraw(); });
       b.style.background = c;
       b.toggleAttribute("on", c === p.colour);
-      b.setAttribute("aria-label", "Colour");
+      b.setAttribute("aria-label", "Color");
       dots.append(b);
     }
     const letter = pill("First letter", async () => { await OBP.update(p.id, { picture: null }); ctx.redraw(); });
@@ -968,7 +968,7 @@
       } catch (e) { log("settings: picture " + e); }
     }, startDir("XDGPict", "Pict", "Home")));
     (p.picture ? pic : letter).classList.add("w");
-    d.append(line("Name", name), line("Colour", dots), line("Picture", letter, pic));
+    d.append(line("Name", name), line("Color", dots), line("Picture", letter, pic));
     // Its Mozilla account and what it syncs: changed here for this window's
     // profile; another profile's are changed from a window of that profile.
     if (p.current) {
@@ -995,7 +995,7 @@
     fix.append(
       // Every step here closes the browser, so every one asks first.
       row("Restart Output", "Reopens your windows and tabs", sure("Restart…", "Restart Output", () => S().restart(), "", "Output closes and comes back with your windows and tabs.")),
-      row("Clear startup cache", "Fixes an old look or old behaviour after an update", sure("Clear and restart…", "Clear and restart", () => {
+      row("Clear startup cache", "Fixes an old look or old behavior after an update", sure("Clear and restart…", "Clear and restart", () => {
         try { Services.appinfo.invalidateCachesOnRestart(); } catch (e) { log("settings: cache " + e); }
         S().restart();
       }, "", "Output closes and comes back with your windows and tabs.")),
