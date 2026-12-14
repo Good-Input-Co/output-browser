@@ -876,6 +876,16 @@
 #ob-surface .ob-fi:has(svg), #ob-surface .ob-fi.ob-letter { background: var(--k-383838); }
 #ob-surface .ob-fi img { width: 15px; height: 15px; }
 #ob-surface .ob-fi svg { width: 13px; height: 13px; color: var(--ob-sec); }
+/* A group saved to favorites: a folded group, as in the tab row. Colour
+   edges to the left of its first page's icon, the count in its colour. */
+#ob-surface .ob-chip.ob-stack { position: relative; padding-inline-start: 18px; }
+#ob-surface .ob-chip.ob-stack.ob-icononly { padding-inline: 18px 8px; }
+#ob-surface .ob-chip.ob-stack::before, #ob-surface .ob-chip.ob-stack::after {
+  content: ""; position: absolute; border-radius: 4px 0 0 4px; background: var(--ob-sc, var(--ob-sec)); pointer-events: none; }
+#ob-surface .ob-chip.ob-stack::before { left: 5px; width: 6px; top: 9px; bottom: 9px; opacity: .45; }
+#ob-surface .ob-chip.ob-stack::after { left: 9px; width: 6px; top: 6px; bottom: 6px; opacity: .9; }
+#ob-surface .ob-chip.ob-stack .ob-fi { position: relative; z-index: 1; }
+#ob-surface .ob-chip .ob-n { font-size: 12px; font-weight: 700; color: var(--ob-sc, var(--ob-sec)); }
 #ob-surface .ob-space { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 11px; border-radius: 14px; color: var(--ob-sec); }
 #ob-surface .ob-space i { width: 8px; height: 8px; border-radius: 4px; flex: none; }
 #ob-surface .ob-space:hover, #ob-surface .ob-space.ob-on { background: var(--k-2e2e2e); color: var(--ob-ghost); }

@@ -275,6 +275,8 @@
     { const m = openMap(); let gone = 0;
       for (const k of Object.keys(m)) if (!(await B().fetch(m[k]))) { delete m[k]; gone++; }
       if (gone) setOpen(m); }
+    // Groups saved to favorites carry their colour for the favorites row.
+    for (const n of bar) if (Array.isArray(n.k) && marks.includes(n.g) && c[n.g]) n.c = c[n.g];
     const live = liveGroups(), open = Object.entries(openMap()).filter(([id]) => live.has(id)).map(([, g]) => g);
     return { bar, spaces, unsorted, palette: PALETTE, iconOnly: iconOnly(), stacks: marks, open,
              space: { id: sp.id, t: sp.t, c: sp.c }, spaceList: list.map(x => ({ id: x.id, t: x.t, c: x.c })),
@@ -308,7 +310,15 @@
     Services.prefs.setStringPref(STACKS_PREF, JSON.stringify(list));
     link(group.id, made.guid);
     if (!group.label) { try { group.label = t; } catch (e) {} }
-    log("saved a stack of " + urls.length + " tabs to a shelf");
+    // The saved group keeps the colour it wears in the tab row.
+    try {
+      const w = group.ownerDocument?.defaultView || window;
+      const hex = w.getComputedStyle(group).getPropertyValue("--tab-group-color").trim() ||
+                  w.getComputedStyle(w.document.documentElement).getPropertyValue("--tab-group-color-" + group.color).trim();
+      const m = hex.match(/^#([0-9a-f]{6})$/i) || hex.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+      if (m) setColour(made.guid, m.length === 2 ? "#" + m[1].toLowerCase() : "#" + m.slice(1, 4).map(x => (+x).toString(16).padStart(2, "0")).join(""));
+    } catch (e) { log("stack colour: " + e); }
+    log("saved a stack of " + urls.length + " tabs to " + (shelfGuid === favGuid(await current()) ? "favorites" : "a shelf"));
     write("stack saved");
     return made.guid;
   }
@@ -1012,7 +1022,8 @@
     log("took a favorite out from a menu");
     return true;
   }
-  window.obBookmarks = { act: async d => { const r = await act(d); write(d.c); return r; }, snapshot, iconOnly, saveStack, openMap, favoriteOf, addFavorite, removeFavorite,
+  window.obBookmarks = { act: async d => { const r = await act(d); write(d.c); return r; }, snapshot, iconOnly, saveStack, openMap,
+    saveToFavorites: async group => saveStack(group, favGuid(await current())), favoriteOf, addFavorite, removeFavorite,
     spaceName: async () => (await current()).t, newShelf: async t => {
     const sg = await shelvesGuid(await current(), true);
     return (await B().insert({ parentGuid: sg, type: B().TYPE_FOLDER, title: String(t || "New shelf").slice(0, 80) })).guid;
