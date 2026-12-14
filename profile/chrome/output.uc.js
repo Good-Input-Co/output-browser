@@ -2282,7 +2282,7 @@
           t.closing || t.hasAttribute("closing") || !t.hasAttribute("fadein"));
         for (const t of stuck)
           t.dispatchEvent(new TransitionEvent("transitionend", { propertyName: "max-width", bubbles: true }));
-        log("after close: " + describeStrip() + (stuck.length ? " (finished " + stuck.length + " stuck close)" : ""));
+        log("after close: " + gBrowser.tabs.length + " tab(s), " + (gBrowser.tabGroups?.length || 0) + " group(s)" + (stuck.length ? " (finished " + stuck.length + " stuck close)" : ""));
       }, 450);
     }, 0));
     // Groups sit at the left of the strip, after any pinned tabs; loose tabs
