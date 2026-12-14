@@ -1670,7 +1670,15 @@
     if (SS?.undoCloseTabGroup && !SS.undoCloseTabGroup.__ob) {
       const undo = SS.undoCloseTabGroup;
       const wrapped = function (source, id, ...rest) {
-        const folded = folds.get(id);
+        // Firefox keeps the folding in the closed group's own record, which
+        // lasts across restarts; what was seen here is the fallback.
+        let folded = folds.get(id);
+        try {
+          const rec = SS.getClosedTabGroups({ closedTabsFromAllWindows: true, closedTabsFromClosedWindows: true }).find(x => x.id === id);
+          if (rec && typeof rec.collapsed === "boolean") folded = rec.collapsed;
+        } catch (e) {}
+        // The group's tabs join it as it comes back: that opens nothing.
+        if (folded) Services.__obUndoUntil = Date.now() + 800;
         const g = undo.call(this, source, id, ...rest);
         if (folded && g) {
           const w = g.ownerGlobal || window;
@@ -1699,6 +1707,7 @@
     window.addEventListener("SSWindowStateReady", () => { busy = Math.max(0, busy - 1); });
     const openFor = (g, why) => {
       if (!g || g.localName !== "tab-group") return;
+      if (Date.now() < (Services.__obUndoUntil || 0)) { log("group: '" + (g.label || "") + "' stays folded, it is coming back from undo (" + why + ")"); return; }
       if (restoring || busy) { log("group: '" + (g.label || "") + "' stays folded, the session is being put back (" + why + ")"); return; }
       // Once Firefox has finished placing the tab: it may fold the group
       // again as it settles, so look twice.
