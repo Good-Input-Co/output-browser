@@ -103,7 +103,10 @@
   setTimeout(soon, 500);
 
   // ---- Fan and fold.
-  let hoverTimer = 0, leaveTimer = 0, hoverOpened = null;
+  let hoverTimer = 0, leaveTimer = 0, hoverOpened = null, menusOpen = 0;
+  // While any menu is open, resting the mouse fans and folds nothing.
+  doc.addEventListener("popupshown", e => { if (e.target.localName !== "tooltip") menusOpen++; });
+  doc.addEventListener("popuphidden", e => { if (e.target.localName !== "tooltip") menusOpen = Math.max(0, menusOpen - 1); });
   const fan = (g, why) => {
     if (!g || !g.collapsed) return;
     g.collapsed = false;
@@ -152,7 +155,7 @@
     if (!g || hoverTimer) return;
     hoverTimer = setTimeout(() => {
       hoverTimer = 0;
-      if (!g.collapsed || !g.matches(":hover")) return;
+      if (!g.collapsed || !g.matches(":hover") || menusOpen) return;
       foldAllBut(g, "another group fanned");
       fan(g, "mouse rested");
       hoverOpened = g;
@@ -166,7 +169,7 @@
     if (hoverOpened && from === hoverOpened && to !== hoverOpened) {
       clearTimeout(leaveTimer);
       const g = hoverOpened;
-      leaveTimer = setTimeout(() => { leaveTimer = 0; if (hoverOpened === g && !g.matches(":hover")) fold(g, "mouse moved away"); }, 250);
+      leaveTimer = setTimeout(() => { leaveTimer = 0; if (hoverOpened === g && !g.matches(":hover") && !menusOpen) fold(g, "mouse moved away"); }, 250);
     }
   });
 
@@ -176,6 +179,7 @@
     catch (err) { log("menu for " + nameOf(g) + " failed: " + err); return false; }
   };
   strip.addEventListener("contextmenu", e => {
+    clearTimeout(hoverTimer); hoverTimer = 0;
     const g = pieceGroup(e.target);
     if (!g) return;
     if (openMenu(g, e.mozInputSource === MouseEvent.MOZ_SOURCE_TOUCH ? "hold" : "right-click")) { e.preventDefault(); e.stopPropagation(); }
@@ -218,6 +222,24 @@
     b.hidden = !g || !!gBrowser.tabGroupMenu?.createMode;
   });
 
+  // The tab menu of a fanned group's tab carries "Pin group" too, so it is
+  // in reach however the group was opened.
+  const tabMenu = doc.getElementById("tabContextMenu");
+  tabMenu?.addEventListener("popupshowing", e => {
+    if (e.target !== tabMenu) return;
+    const g = window.TabContextMenu?.contextTab?.group;
+    let it = doc.getElementById("ob-ctx-pin-group");
+    if (!it) {
+      it = doc.createXULElement("menuitem");
+      it.id = "ob-ctx-pin-group";
+      it.addEventListener("command", () => { const grp = window.TabContextMenu?.contextTab?.group; setPinned(grp, !pinned.has(grp?.id)); });
+      const pinTab = doc.getElementById("context_pinTab");
+      if (pinTab) pinTab.before(it); else tabMenu.prepend(it);
+    }
+    it.hidden = !g;
+    if (g) it.setAttribute("label", pinned.has(g.id) ? "Unpin group" : "Pin group");
+  });
+
   // A tab pinned from inside a pinned group stays in the pinned area anyway;
   // a group whose tabs all leave is forgotten.
   strip.addEventListener("TabGroupRemoved", () => setTimeout(savePins, 0));
@@ -235,7 +257,27 @@
     return { url: t.linkedBrowser?.currentURI?.spec || "about:blank", title: t.label };
   };
   const keepable = u => u && !/^about:(blank|newtab|home)$/.test(u);
+  // A pinned tab that stays asleep: Firefox ignores "pinned" on a tab opened
+  // asleep, and pinning it afterwards wakes it. Session restore can do both:
+  // it puts the tab back pinned and leaves it unloaded until you tap it.
+  const asleepPinned = x => {
+    const t = gBrowser.addTrustedTab("about:blank", { createLazyBrowser: true, lazyTabTitle: x.title, inBackground: true, skipAnimation: true });
+    try {
+      SS.setTabState(t, JSON.stringify({
+        entries: [{ url: x.url, title: x.title, triggeringPrincipal_base64: (window.E10SUtils || ChromeUtils.importESModule("resource://gre/modules/E10SUtils.sys.mjs").E10SUtils).SERIALIZED_SYSTEMPRINCIPAL }],
+        index: 1, pinned: true, hidden: false,
+      }));
+    } catch (e) { log("Space change: asleep pin by session failed (" + e + "), pinning awake instead"); }
+    if (!t.pinned) {
+      try { gBrowser.pinTab(t); } catch (e) {}
+      if (t.linkedBrowser?.currentURI?.spec === "about:blank") { try { t.linkedBrowser.fixupAndLoadURIString(x.url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); } catch (e) {} }
+    }
+    return t;
+  };
+  // "shown" is the Space whose pinned area is in the row now. Changes that
+  // come while one is under way wait their turn, so nothing is written over.
   let space = Services.prefs.getStringPref(SPACE, "");
+  let shown = space;
   let swapping = false;
   const swap = async (from, to) => {
     if (swapping || from === to) return;
@@ -269,9 +311,7 @@
       // 2. Bring the next Space's pinned area in, asleep.
       const made = [];
       for (const x of next.tabs || []) {
-        try {
-          made.push(gBrowser.addTrustedTab(x.url, { createLazyBrowser: true, lazyTabTitle: x.title, pinned: true, inBackground: true, skipAnimation: true }));
-        } catch (e) { log("Space change: a pinned tab couldn't open: " + e); }
+        try { made.push(asleepPinned(x)); } catch (e) { log("Space change: a pinned tab couldn't open: " + e); }
       }
       for (const x of next.groups || []) {
         try {
@@ -295,14 +335,20 @@
       savePins();
       log("Space change: put away " + pTabs.length + " pinned tabs and " + pGroups.length + " pinned groups; brought back " +
         (next.tabs || []).length + " pinned tabs and " + (next.groups || []).length + " pinned groups, asleep");
+      shown = to;
     } catch (e) { log("Space change: " + e); }
-    finally { swapping = false; soon(); }
+    finally {
+      swapping = false; soon();
+      // Changed again while this one ran: catch up from what is shown now.
+      const now = Services.prefs.getStringPref(SPACE, "");
+      if (now && shown && now !== shown) setTimeout(() => swap(shown, now), 0);
+    }
   };
   const onSpace = () => {
     const to = Services.prefs.getStringPref(SPACE, "");
-    const from = space;
     space = to;
-    if (from && to) swap(from, to);
+    if (!shown) { shown = to; return; }
+    if (to && !swapping) swap(shown, to);
   };
   Services.prefs.addObserver(SPACE, onSpace);
   window.addEventListener("unload", () => { try { Services.prefs.removeObserver(SPACE, onSpace); } catch (e) {} });
