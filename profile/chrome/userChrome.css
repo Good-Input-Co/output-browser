@@ -1234,3 +1234,7 @@
    list Output never shows (Firefox View is off), so the row goes. A group is
    kept on a Shelf instead (the tab menu's Save group to a shelf). */
 #tabGroupEditor_saveAndCloseGroup { display: none !important; }
+
+/* Firefox's AI chatbot is off in Output, so its "Ask an AI Chatbot" rows in
+   the page and tab menus have nothing to open. */
+#context-ask-chat, #context_askChat { display: none !important; }

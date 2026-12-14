@@ -550,7 +550,22 @@
     DownloadsPanel.showDownloadsHistory = () => openPage("downloads");
     if (window.SidebarController) {
       const toggle = SidebarController.toggle.bind(SidebarController);
-      SidebarController.toggle = (id, ...rest) => id === "viewHistorySidebar" ? openPage("history") : toggle(id, ...rest);
+      // Output has no sidebar: history and bookmarks (Ctrl+H, Ctrl+B) open
+      // Output's own pages instead of a sidebar nobody can see.
+      SidebarController.toggle = (id, ...rest) => {
+        if (id === "viewHistorySidebar") return openPage("history");
+        if (id === "viewBookmarksSidebar") return window.obOpenOrganiser ? window.obOpenOrganiser() : showOrg("AllBookmarks");
+        return toggle(id, ...rest);
+      };
+    }
+    // Ctrl+Shift+Del, and anything else asking for Firefox's clear-data box,
+    // opens Output's Clear data.
+    if (window.Sanitizer?.showUI && !window.Sanitizer.showUI.__ob) {
+      const showUI = window.Sanitizer.showUI.bind(window.Sanitizer);
+      window.Sanitizer.showUI = (parent, ...rest) => {
+        try { ((parent && parent.obSheet) || window.obSheet).open("clear"); log("clear data: opened Output's"); } catch (e) { log("clear data: " + e); return showUI(parent, ...rest); }
+      };
+      window.Sanitizer.showUI.__ob = true;
     }
   } catch (e) { log("library hooks: " + e); }
 
