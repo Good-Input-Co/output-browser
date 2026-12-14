@@ -6,6 +6,10 @@ defaultPref("datareporting.healthreport.uploadEnabled", false);
 defaultPref("toolkit.telemetry.enabled", false);
 defaultPref("toolkit.telemetry.unified", false);
 defaultPref("toolkit.telemetry.archive.enabled", false);
+// Mozilla's remote rollouts (Nimbus) switch features on in a profile from a
+// distance, apart from studies; Output keeps what a person sees in its own
+// hands. A person can still turn them back on in about:config.
+defaultPref("nimbus.rollouts.enabled", false);
 // Tell websites not to sell or share your data (Global Privacy Control).
 defaultPref("privacy.globalprivacycontrol.enabled", true);
 // Firefox's AI chatbot and Smart window stay off: they live in Firefox's
