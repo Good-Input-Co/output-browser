@@ -1104,7 +1104,7 @@
         if (piece === p) piece = null;
         p.el.remove();
         // A tab still here after all never left: it is a tab again.
-        setTimeout(() => { if (p.tab.isConnected && p.tab.ownerGlobal === window) p.tab.removeAttribute("ob-lifted"); }, 2500);
+        setTimeout(() => { if (p.tab.isConnected && (p.tab?.ownerGlobal ?? p.tab?.documentGlobal ?? p.tab?.ownerDocument?.defaultView) === window) p.tab.removeAttribute("ob-lifted"); }, 2500);
       }, 140);
       log("lift: the piece fades (" + why + ")");
     }
@@ -1681,7 +1681,7 @@
         if (folded) Services.__obUndoUntil = Date.now() + 800;
         const g = undo.call(this, source, id, ...rest);
         if (folded && g) {
-          const w = g.ownerGlobal || window;
+          const w = (g?.ownerGlobal ?? g?.documentGlobal ?? g?.ownerDocument?.defaultView) || window;
           for (const ms of [0, 300]) w.setTimeout(() => {
             if (!g.isConnected || g.collapsed) return;
             g.collapsed = true;
