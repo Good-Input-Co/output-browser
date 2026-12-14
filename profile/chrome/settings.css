@@ -117,5 +117,5 @@ body.set { padding: 0; display: flex; min-height: 100vh; }
    narrow column: when fewer than 220 px would be left for them, the control
    moves under the words, at the right. */
 .set .row { flex-wrap: wrap; }
-.set .row > .tx { flex: 1 1 0; min-width: min(220px, max-content); }
+.set .row > .tx { flex: 1 1 220px; min-width: 0; max-width: max-content; }
 .set .row > .ctl { margin-inline-start: auto; }
