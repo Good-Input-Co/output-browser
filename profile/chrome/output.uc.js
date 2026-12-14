@@ -1693,6 +1693,34 @@
       wrapped.__ob = true;
       SS.undoCloseTabGroup = wrapped;
     }
+    // A group's last tab closed takes the group with it; brought back (Ctrl+
+    // Shift+T, Recently closed) it comes back in its group, named, coloured
+    // and folded as it was. Firefox brings the tab back loose.
+    const lastOf = Services.__obLastOfGroup || (Services.__obLastOfGroup = new Map());
+    gBrowser.tabContainer.addEventListener("TabClose", e => {
+      const g = e.target.group;
+      if (!g || (g.tabs || []).filter(t => !t.closing).length > 1) return;
+      lastOf.set(g.id, { label: g.label || "", color: g.color, collapsed: !!g.collapsed, url: e.target.linkedBrowser?.currentURI?.spec || "" });
+    });
+    gBrowser.tabContainer.addEventListener("SSTabRestoring", e => {
+      const t = e.target;
+      setTimeout(() => {
+        if (!t.isConnected || t.group) return;
+        let id = null;
+        let url = "";
+        try { const st = JSON.parse(SS.getTabState(t)); id = st?.groupId || null; url = st?.entries?.[st.index - 1]?.url || ""; } catch (err) {}
+        // Without the group in the tab's record, the page it was on finds it.
+        if (!id || !lastOf.has(id)) id = [...lastOf].find(([, v]) => v.url && v.url === url)?.[0] || id;
+        const was = id && lastOf.get(id);
+        if (!was) return;
+        lastOf.delete(id);
+        try {
+          const g = gBrowser.addTabGroup([t], { id, label: was.label, color: was.color, insertBefore: t });
+          if (was.collapsed && g) { Services.__obUndoUntil = Date.now() + 800; g.collapsed = true; }
+          log("group: '" + was.label + "' came back with its last tab" + (was.collapsed ? ", folded" : ""));
+        } catch (err) { log("group: bringing back '" + was.label + "': " + err); }
+      }, 0);
+    });
     // A tab put into a folded group opens the group, so the tab stays in view
     // instead of seeming to close.
     // While Firefox puts a window's session back (at start, or undoing a
