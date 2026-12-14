@@ -71,8 +71,10 @@ body.side #histBtn { visibility: hidden; }
 .chip img { width: 20px; height: 20px; }
 .chip svg { width: 18px; height: 18px; color: var(--sec); }
 /* A saved group: a folded group, as in the tab row. */
-.chip.stack { margin-inline-start: 5px; }
-.chip.stack::before { content: ""; position: absolute; inset: 1px 5px 1px -5px; z-index: -1; border-radius: 20px; background: color-mix(in srgb, var(--sc, var(--sec)) 60%, var(--piano)); pointer-events: none; }
+.chip.stack { margin-inline-start: 8px; }
+.chip.stack::before, .chip.stack::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: -1; border-radius: inherit; background: var(--sc, var(--sec)); pointer-events: none; }
+.chip.stack::before { left: -8px; right: 8px; opacity: .45; }
+.chip.stack::after { left: -4px; right: 4px; opacity: .9; }
 .chip.stack img { position: relative; z-index: 1; }
 .tip { position: fixed; z-index: 20; height: 30px; border-radius: 15px; background: var(--k-383838); color: var(--ghost); font-size: 13px; font-weight: 600; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 .tip[hidden] { display: none; }
