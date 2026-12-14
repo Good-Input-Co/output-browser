@@ -37,6 +37,12 @@ const OBP = (() => {
       }
     } catch (e) {}
     for (const p of ps) { p.current = p.dir === prof; p.main = p.dir === main; p.running = await running(p.dir); }
+    // A profile started from somewhere else (a copy, a test) is still this
+    // window's profile, so the pages always have one to show.
+    if (!ps.some(p => p.current)) {
+      log("this profile (" + prof + ") is not one of the install's; shown as its own");
+      ps.push({ id: "this", dir: prof, name: PathUtils.filename(prof), colour: COLOURS[ps.length % COLOURS.length], current: true, main: false, running: true });
+    }
     return ps;
   }
   async function save(ps) {
