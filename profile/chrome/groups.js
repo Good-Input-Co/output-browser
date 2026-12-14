@@ -106,7 +106,14 @@
   let hoverTimer = 0, leaveTimer = 0, hoverOpened = null, menusOpen = 0;
   // While any menu is open, resting the mouse fans and folds nothing.
   doc.addEventListener("popupshown", e => { if (e.target.localName !== "tooltip") menusOpen++; });
-  doc.addEventListener("popuphidden", e => { if (e.target.localName !== "tooltip") menusOpen = Math.max(0, menusOpen - 1); });
+  doc.addEventListener("popuphidden", e => {
+    if (e.target.localName === "tooltip") return;
+    menusOpen = Math.max(0, menusOpen - 1);
+    // A menu closed (Esc, or a pick) over a group the mouse fanned and has
+    // since left: it folds, as leaving it would have.
+    const g = hoverOpened;
+    if (g && !menusOpen) setTimeout(() => { if (hoverOpened === g && !menusOpen && !g.matches(":hover")) fold(g, "mouse had moved away"); }, 250);
+  });
   const fan = (g, why) => {
     if (!g || !g.collapsed) return;
     g.collapsed = false;

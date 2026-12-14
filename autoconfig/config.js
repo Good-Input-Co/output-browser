@@ -10,6 +10,9 @@ defaultPref("toolkit.telemetry.archive.enabled", false);
 // distance, apart from studies; Output keeps what a person sees in its own
 // hands. A person can still turn them back on in about:config.
 defaultPref("nimbus.rollouts.enabled", false);
+// Pinned tabs wait asleep until tapped, after a restart and when a Space
+// brings its pinned area back.
+defaultPref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
 // Protected video (DRM) plays from the start, as streaming sites expect. A
 // build without Mozilla's own branding has it off. Firefox's settings page can
 // turn it off again.

@@ -31,7 +31,9 @@ function windowFor(bc) {
   try { w = bc?.topChromeWindow || null; } catch (e) {}
   if (!w) {
     try {
-      const top = bc?.top?.embedderElement?.ownerGlobal;
+      const el = bc?.top?.embedderElement;
+      // Firefox 162 calls it documentGlobal; older ones ownerGlobal.
+      const top = (el?.ownerGlobal ?? el?.documentGlobal ?? el?.ownerDocument?.defaultView);
       if (top?.obBoxes) w = top;
     } catch (e) {}
   }
