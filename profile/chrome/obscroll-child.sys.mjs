@@ -11,7 +11,7 @@ export class OBScrollChild extends JSWindowActorChild {
     const win = this.contentWindow;
     if (!win || e.target !== win.document) return;
     const y = win.scrollY;
-    const last = this.last ?? y;
+    const last = this.last ?? 0;
     let dir = this.dir || "up";
     if (y <= 40) dir = "up";
     else if (y > last + 12) dir = "down";
