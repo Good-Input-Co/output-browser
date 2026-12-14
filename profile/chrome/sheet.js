@@ -556,7 +556,15 @@
 
   function translate(ev) {
     const P = window.FullPageTranslationsPanel;
-    if (P?.open) return P.open({ target: doc.getElementById("PanelUI-menu-button"), type: "command" });
+    // Firefox's panel wants a real event (it stops it, and hands it on as the
+    // popup's trigger); one from outside its own button anchors the panel to
+    // the menu button.
+    const e = ev instanceof window.Event ? ev : new window.MouseEvent("click", { button: 0 });
+    if (P?.open) {
+      return Promise.resolve(P.open(e)).then(() => log("translation panel opened"),
+        err => { log("translation panel: " + err); doc.getElementById("cmd_translate")?.doCommand(); });
+    }
+    log("no translation panel in this Firefox");
     doc.getElementById("cmd_translate")?.doCommand();
   }
   function passwords() {

@@ -342,7 +342,9 @@
       for (const [x, ic] of items) {
         const f = el("div", "fi"); f.append(ic);
         cmd(p, x.name, async () => {
-          await OB.search().setDefault(x, Components.interfaces.nsISearchService.CHANGE_REASON_USER);
+          const SS2 = OB.search();
+          await SS2.setDefault(x, SS2.CHANGE_REASON?.USER || Components.interfaces.nsISearchService?.CHANGE_REASON_USER || "user");
+          Services.prefs.setBoolPref("outputbrowser.search.defaultSet", true);
           log("new tab: search engine " + x.name);
           q.focus();
         }, { cur: x.name === engine?.name, lead: f, small: x.name === engine?.name ? "Default" : "" });

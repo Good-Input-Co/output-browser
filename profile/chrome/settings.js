@@ -306,7 +306,7 @@
           get: async () => (await OB.search().getDefault())?.name || "",
           set: async name => {
             const e = (await OB.search().getVisibleEngines()).find(x => x.name === name);
-            if (e) await OB.search().setDefault(e, searchReason());
+            if (e) { await OB.search().setDefault(e, searchReason()); Services.prefs.setBoolPref("outputbrowser.search.defaultSet", true); }
             log("settings: search engine " + name); draw();
           } }),
         pick("Default search engine in private windows", "", null, "", [], {
