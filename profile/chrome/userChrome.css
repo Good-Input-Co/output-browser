@@ -1335,6 +1335,8 @@
   position: relative !important; margin-inline: 0 6px !important; gap: 0 !important;
   border-radius: 11px !important;
 }
+/* Folded, a group is only as wide as its piece (its fanned width). */
+#TabsToolbar#TabsToolbar tab-group[collapsed] { flex: 0 0 auto !important; }
 
 /* Folded: the piece. 12 px at its left edge hold the two colour edges. */
 /* The edges stop where the tab begins: a tab you're not on is see-through,
