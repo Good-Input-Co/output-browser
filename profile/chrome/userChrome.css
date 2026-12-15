@@ -1370,12 +1370,12 @@
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab:not([selected])[fadein]:not([closing]) {
   flex: 0 0 36px !important; width: 36px !important; min-width: 36px !important; max-width: 36px !important;
 }
-#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab.tabbrowser-tab[ob-top][fadein]:not([closing]) {
-  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: 220px !important;
-}
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab.tabbrowser-tab[ob-top][fadein]:not([closing]),
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab[selected][fadein]:not([closing]) {
-  flex: 1 1 0 !important; min-width: 170px !important; max-width: 260px !important;
+  flex: 0 0 200px !important; width: 200px !important; min-width: 200px !important; max-width: 200px !important;
 }
+/* The tray is only as long as what's on it. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-content { padding: 0 !important; justify-content: center !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) :is(.tab-label-container, .tab-close-button) { display: none !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-icon-stack { margin: 0 !important; }
