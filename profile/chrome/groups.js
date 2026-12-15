@@ -137,10 +137,6 @@
   // needs the mouse to have moved since; after a fold, nothing fans again
   // until the mouse moves.
   let movedAt = 0, fannedAt = 0, foldedAt = 0, mx = -1, my = -1, cx = -1;
-  const withinFan = (g, x) => {
-    const r = g.getBoundingClientRect();
-    return x < 0 || x <= r.left + fannedSpan(g);
-  };
   const stillSince = t => movedAt <= t;
   window.addEventListener("mousemove", e => {
     if (e.screenX === mx && e.screenY === my) return;
@@ -168,6 +164,8 @@
   });
   const fan = (g, why) => {
     if (!g || !g.collapsed) return;
+    const w = Math.round(g.getBoundingClientRect().width);
+    if (w > 0) g.style.setProperty("--ob-fold-w", w + "px");
     g.collapsed = false; fannedAt = performance.now();
     setTimeout(() => { if (!g.collapsed) { const w = g.getBoundingClientRect().width; if (w > 20) { fanWidth.set(g, w); g.style.setProperty("--ob-fan-w", Math.round(w) + "px"); } } }, 400);
     log("fanned " + nameOf(g) + " (" + why + "), " + g.tabs.length + " tabs");
@@ -232,8 +230,6 @@
       hoverTimer = 0;
       if (!g.collapsed || !g.matches(":hover") || menusOpen || window.obPulling) return;
       if (stillSince(foldedAt)) { log("rest on " + nameOf(g) + " ignored: the mouse hasn't moved since a fold"); return; }
-      // Past where its fanned tabs would end: no fan (a move back in rests again).
-      if (!withinFan(g, cx)) return;
       foldAllBut(g, "another group fanned");
       fan(g, "mouse rested");
       hoverOpened = g;

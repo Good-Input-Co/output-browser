@@ -1361,17 +1361,14 @@
   flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
   margin-inline: 0 !important; overflow: visible !important;
 }
-/* The piece shows its page's icon and name, never an icon only. The name
-   ends where the group's tabs end when fanned (groups.js measures that), so
-   where it stops tells the group's span; at least a short name always
-   shows. The count sits right after the name. */
+/* The piece shows its page's icon and name, never an icon only, with the
+   count right after the name. */
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content {
   padding-inline: 12px 10px !important; justify-content: flex-start !important;
 }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-label-container {
   display: flex !important; flex: 0 1 auto !important; min-width: 0 !important;
-  /* fanned width, less the colour edges, padding, icon and count */
-  max-width: max(96px, calc(var(--ob-fan-w, 240px) - 76px)) !important;
+  width: max-content !important; max-width: 100% !important;
 }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-close-button { display: none !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
@@ -1427,7 +1424,10 @@
   flex: 0 0 200px !important; width: 200px !important; min-width: 200px !important; max-width: 200px !important;
 }
 /* The tray is only as long as what's on it. */
-#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) { flex: 0 0 auto !important; width: auto !important; min-width: var(--ob-fold-w, 0px) !important; max-width: none !important; }
+/* Fanned, the tray keeps at least the width the group had folded, so it
+   never shrinks away from the mouse; its tabs keep their places at its
+   start (groups.js notes the folded width as it fans). */
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-content { padding: 0 !important; justify-content: center !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) :is(.tab-label-container, .tab-close-button) { display: none !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-icon-stack { margin: 0 !important; }
