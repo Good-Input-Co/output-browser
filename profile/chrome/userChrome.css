@@ -1260,16 +1260,18 @@
    under the address row's chin. Both move by transform only. */
 #navigator-toolbox { position: relative; z-index: 3 !important; }
 #navigator-toolbox[ob-folded] #TabsToolbar { margin-bottom: -38px !important; }
-#browser { overflow: clip !important; }
-#tabbrowser-tabbox { transition: transform 180ms cubic-bezier(.2,0,0,1), border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
-:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox { transform: translateY(38px); }
+#browser { transition: transform 180ms cubic-bezier(.2,0,0,1) !important; }
+#tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
+/* The whole page area moves (not just the page box), so nothing of it lies
+   over the row while the row shows. */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #browser { transform: translateY(38px); }
 /* The row slides under the address row, never over it: it drops behind
    straight away when it leaves, and only comes back in front once it has
    fully arrived (the raise is held for the length of the slide). Fade and
    slide take the same time, so no half-faded frame shows through. */
 #TabsToolbar { transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
 #navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
-@media (prefers-reduced-motion: reduce) { #TabsToolbar, #tabbrowser-tabbox { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser { transition: none !important; } }
 
 /* ---- Firefox's import dialog (opened from Saved sites and Settings): its
    buttons fill with Firefox's violet-grey under the pointer and when pressed.
