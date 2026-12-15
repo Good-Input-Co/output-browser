@@ -510,6 +510,10 @@
         pick("Content process limit", "More uses more memory", "dom.ipc.processCount", 8, [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n]),
           { depOff: "browser.preferences.defaultPerformanceSettings.enabled" }),
         sw("Unload tabs when memory runs low", "Tabs you haven't looked at in a while reload when you come back", "browser.tabs.unloadOnLowMemory", true)]],
+      ["Saving power", [
+        sw("Rest when idle", "When you haven't used Output for a moment, busy pages redraw less often. Anything playing or full screen is left alone.", "outputbrowser.rest.idle", true, { tag: "New" }),
+        seg("Put unused tabs to sleep", "A sleeping tab reloads when you open it. Pinned tabs and tabs playing sound never sleep.", "outputbrowser.rest.sleepMinutes", 60,
+          [["Never", 0], ["15 min", 15], ["1 hour", 60], ["4 hours", 240]], { tag: "New" })]],
     ], []] },
 
     { id: "ai", t: "AI controls", s: "Firefox's AI features. Each one works on this computer unless it says otherwise.", cols: [[
