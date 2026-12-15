@@ -156,6 +156,8 @@ exec "$DEST/firefox/output-browser-gecko" --name output-browser-gecko --class ou
 RUN
 chmod +x "$DEST/run.sh"
 cp "$HERE/helper/workspace-helper.py" "$DEST/workspace-helper.py"
+# Help's Uninstall runs this copy once the browser has closed.
+cp "$HERE/uninstall.sh" "$DEST/uninstall.sh"
 # The app's icon: the Output icon set, installed into the user's icon theme.
 ICONS=${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor
 mkdir -p "$ICONS"
