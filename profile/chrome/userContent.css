@@ -1,0 +1,39 @@
+/* Output's look inside Firefox's own content pages. */
+
+/* PDF viewer (pdf.js): Firefox's "PDFs just got easier" banner goes; the
+   toolbar's buttons become Output's pills: pages left, zoom in the middle,
+   drawing tools together in one pill group, print, and Save as the white
+   pill. */
+@-moz-document url-prefix("resource://pdf.js/"), url-prefix("chrome://pdf.js/") {
+  #pdfFeaturesNotification { display: none !important; }
+  :root {
+    --toolbar-bg-color: #141414 !important; --toolbar-border-color: transparent !important; --toolbar-box-shadow: none !important;
+    --button-hover-color: #3a3a3c !important; --toggled-btn-bg-color: #f8f8ff !important; --toggled-btn-color: #141414 !important;
+    --field-bg-color: #242424 !important; --field-border-color: transparent !important; --dropdown-btn-bg-color: #242424 !important;
+    --dropdown-btn-border: none !important; --separator-color: transparent !important; }
+  #toolbarContainer { padding: 6px 8px !important; height: auto !important; }
+  #toolbarViewer { gap: 6px; }
+  #toolbarViewer .toolbarButton, #toolbarViewer .dropdownToolbarButton, #pageNumber {
+    height: 36px !important; min-width: 36px !important; border-radius: 18px !important; background-color: #242424 !important;
+    border: none !important; margin: 0 3px !important; }
+  #toolbarViewer .toolbarButton:hover { background-color: #3a3a3c !important; }
+  #toolbarViewer .toolbarButton.toggled { background-color: #f8f8ff !important; color: #141414 !important; }
+  #toolbarViewer .verticalToolbarSeparator, #editorModeSeparator, .splitToolbarButtonSeparator { display: none !important; }
+  #pageNumber { width: 56px !important; text-align: center; padding: 0 !important; }
+  #scaleSelectContainer, #scaleSelect { border-radius: 18px !important; height: 36px !important; border: none !important; }
+  #editorModeButtons { background: #242424; border-radius: 18px; padding: 0 2px; gap: 0; }
+  #editorModeButtons .toolbarButton { background-color: transparent !important; margin: 0 !important; }
+  #editorModeButtons .toolbarButton.toggled { background-color: #f8f8ff !important; }
+  #downloadButton { background-color: #f8f8ff !important; }
+  #downloadButton::before { background-color: #141414 !important; }
+  #downloadButton:hover { filter: brightness(.92); }
+  /* Output's light look. */
+  @media (prefers-color-scheme: light) {
+    :root { --toolbar-bg-color: #f4f4f6 !important; --button-hover-color: #d6d6da !important; --toggled-btn-bg-color: #141414 !important;
+      --toggled-btn-color: #f8f8ff !important; --field-bg-color: #e2e2e6 !important; --dropdown-btn-bg-color: #e2e2e6 !important; }
+    #toolbarViewer .toolbarButton, #toolbarViewer .dropdownToolbarButton, #pageNumber, #editorModeButtons { background-color: #e2e2e6 !important; }
+    #toolbarViewer .toolbarButton:hover { background-color: #d6d6da !important; }
+    #toolbarViewer .toolbarButton.toggled, #downloadButton { background-color: #141414 !important; }
+    #downloadButton::before { background-color: #f8f8ff !important; }
+  }
+}
