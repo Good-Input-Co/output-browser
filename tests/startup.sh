@@ -25,5 +25,6 @@ grep -aq "\[output-browser\] search engine: " "$LOG" || { echo "startup: start-u
 if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
   echo "startup: a part of Output threw while starting (above)"; fail=1
 fi
+[ $fail = 1 ] && { echo "--- run.log"; tail -n 60 "$LOG"; }
 [ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
 exit $fail
