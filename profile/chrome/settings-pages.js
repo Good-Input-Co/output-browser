@@ -176,6 +176,9 @@
   }
   let chosenSite = "";
   P.pages.permissions = { sec: "perm", reset: () => { chosenSite = ""; }, draw: async (body, ctx) => {
+    // Opened from a site's info sheet: #perm/permissions/<origin> picks it.
+    const asked = decodeURIComponent(location.hash.slice(1).split("/")[2] || "");
+    if (/^https?:\/\//.test(asked)) { chosenSite = asked; history.replaceState(null, "", "#perm/permissions"); }
     const { seg, sw, rowEl, get, set } = S();
     const all = [
       seg("Location", "", "permissions.default.geo", 0, [["Ask", 0], ["Block", 2]]),

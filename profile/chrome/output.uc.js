@@ -2330,6 +2330,7 @@
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/logins.js", window); } catch (e) { log("logins: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/dlpill.js", window); } catch (e) { log("downloads pill: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/asks.js", window); } catch (e) { log("asks: " + e); }
+    try { Services.scriptloader.loadSubScript("resource://outputbrowser/siteinfo.js", window); } catch (e) { log("site info: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/sheet.js", window); } catch (e) { log("sheet: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabrow.js", window); } catch (e) { log("tab row: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/groups.js", window); } catch (e) { log("groups: " + e); }

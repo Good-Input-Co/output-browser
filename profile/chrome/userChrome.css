@@ -1498,6 +1498,10 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 #trustpanel-toggle-section { border-radius: 14px 14px 0 0 !important; }
 #trustpanel-clear-cookies-footer { border-radius: 0 0 14px 14px !important; padding: 4px !important; margin-bottom: 8px !important; }
 #trustpanel-clear-cookies-button { border-radius: 10px !important; margin: 0 !important; }
+#ob-perms { border-radius: 10px !important; margin: 0 !important; min-height: 44px; }
+#ob-perms .ob-perms-text { flex: 1; min-width: 0; }
+#ob-perms .ob-perms-title { margin: 0 !important; }
+#ob-perms .ob-perms-said { margin: 2px 0 0 !important; color: var(--k-a9adb7, #a9adb7); font-size: 12px; }
 #trustpanel-etp-description { color: var(--k-a9adb7, #a9adb7) !important; font-size: 12px; margin-top: 4px !important; }
 #trustpanel-privacy-link {
   appearance: none !important; align-self: flex-end; height: 36px !important; min-height: 0 !important; border-radius: 18px !important;
