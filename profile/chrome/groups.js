@@ -181,8 +181,14 @@
     for (const g of groups()) {
       const held = parseFloat(g.style.getPropertyValue("--ob-fold-w")) || 0;
       if (g.collapsed || !held) continue;
-      const over = Math.ceil(sb.scrollWidth - sb.clientWidth);
-      if (over <= 0) return;
+      // Overflow only counts when a tab really sits past the row's end
+      // (loose tabs shrink to their smallest first); scrollWidth alone
+      // reports a few spare pixels even with room to spare.
+      const end = sb.getBoundingClientRect().right;
+      const last = [...strip.arrowScrollbox.children].filter(el =>
+        (el.localName === "tab-group" || el.classList?.contains("tabbrowser-tab")) && !el.closing && el.getBoundingClientRect().width > 0).pop();
+      const over = last ? Math.ceil(last.getBoundingClientRect().right - end) : 0;
+      if (over <= 1) return;
       const w = Math.max(0, held - over);
       g.style.setProperty("--ob-fold-w", w + "px");
       log("tray " + nameOf(g) + " gave back " + Math.round(held - w) + "px so the row fits");
