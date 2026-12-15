@@ -1414,3 +1414,17 @@
    line and address label are Firefox's look, and the Space pill already says
    which Space is on show. */
 .tab-context-line, #userContext-indicator, #userContext-label { display: none !important; }
+
+/* The download pill (dlpill.js), at the end of the address, without Shuffle. */
+#ob-dl { height: 24px; border-radius: 12px; padding: 0 10px 0 6px; margin-inline: 4px 2px; gap: 6px;
+  background: var(--k-2c2c2e, #2c2c2e); color: var(--ob-ghost, #f8f8ff); font-size: 12px; font-weight: 500; max-width: 220px; }
+#ob-dl:hover { background: var(--k-3a3a3c, #3a3a3c); }
+#ob-dl .ob-dl-ring { width: 14px; height: 14px; border-radius: 7px; flex: none;
+  background: conic-gradient(var(--ob-accent, #f8f8ff) 0 var(--p, 0%), rgba(248,248,255,.22) var(--p, 0%) 100%);
+  mask: radial-gradient(circle, transparent 4px, #000 4.5px); }
+#ob-dl .ob-dl-ring[unknown] { animation: ob-dl-spin 1.2s linear infinite; }
+@keyframes ob-dl-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #ob-dl .ob-dl-ring[unknown] { animation: none; } }
+#ob-dl .ob-dl-name { margin: 0; min-width: 0; flex: 0 1 auto; }
+#ob-dl .ob-dl-pct { margin: 0; color: var(--k-a9adb7, #a9adb7); flex: none; }
+#ob-dl[finished] .ob-dl-pct { color: inherit; font-weight: 600; }
