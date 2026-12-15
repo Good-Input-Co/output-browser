@@ -1428,3 +1428,47 @@
 #ob-dl .ob-dl-name { margin: 0; min-width: 0; flex: 0 1 auto; }
 #ob-dl .ob-dl-pct { margin: 0; color: var(--k-a9adb7, #a9adb7); flex: none; }
 #ob-dl[finished] .ob-dl-pct { color: inherit; font-weight: 600; }
+
+/* Site asks (asks.js): Output's sheet, pill buttons, "Allow this visit" the
+   white pill, no remember box and no Learn more. */
+#notification-popup { --panel-background: var(--k-1c1c1e, #1c1c1e) !important; --panel-border-radius: 18px !important; --panel-border-color: transparent !important; }
+popupnotification[ob-ask] .popup-notification-checkbox,
+popupnotification[ob-ask] .popup-notification-learnmore-link { display: none !important; }
+popupnotification[ob-ask] .popup-notification-button {
+  appearance: none !important; min-height: 36px !important; border-radius: 18px !important; padding: 0 15px !important;
+  border: none !important; background: #242424 !important; color: var(--ob-ghost, #f8f8ff) !important; font-weight: 500 !important; margin-inline-start: 8px !important; }
+popupnotification[ob-ask] .popup-notification-button:hover { background: #3a3a3c !important; }
+popupnotification[ob-ask] .popup-notification-primary-button { background: var(--ob-accent, #f8f8ff) !important; color: var(--ob-on-accent, #141414) !important; font-weight: 600 !important; }
+popupnotification[ob-ask] .popup-notification-primary-button:hover { filter: brightness(.92); }
+
+/* Find in page: one floating pill inside the page box:
+   the field, up and down, the match count, the options as chips, close. The
+   page doesn't move when it opens. Match diacritics is left out of the pill. */
+.browserContainer { position: relative; }
+findbar {
+  position: absolute !important; bottom: 12px; left: 0; right: 0; margin-inline: auto !important; z-index: 3;
+  width: fit-content; max-width: calc(100% - 24px); border: none !important; border-radius: 28px !important;
+  background: var(--k-1c1c1e, #1c1c1e) !important; color: var(--ob-ghost, #f8f8ff) !important; padding: 6px !important; }
+findbar[hidden] { display: none !important; }
+findbar .findbar-container { gap: 6px; padding: 0 !important; height: auto !important; }
+findbar [anonid="findbar-textbox-wrapper"] { gap: 6px; }
+findbar .findbar-textbox {
+  appearance: none !important; height: 36px !important; width: 240px !important; border-radius: 18px !important; border: none !important;
+  outline: none !important; background: #242424 !important; color: inherit !important; padding: 0 14px !important; font-size: 13px !important; }
+findbar .findbar-textbox[status="notfound"] { background: color-mix(in srgb, #ff8fa3 22%, #242424) !important; }
+findbar .findbar-find-previous, findbar .findbar-find-next, findbar .findbar-closebutton {
+  appearance: none !important; width: 36px !important; height: 36px !important; border-radius: 18px !important; border: none !important;
+  margin: 0 !important; padding: 10px !important; background: #242424 !important; }
+findbar .findbar-closebutton { background: transparent !important; }
+findbar .findbar-find-previous:hover, findbar .findbar-find-next:hover, findbar .findbar-closebutton:hover { background: #3a3a3c !important; }
+findbar .found-matches { order: 1; margin: 0 6px !important; color: var(--k-a9adb7, #a9adb7); font-size: 12px; }
+findbar .findbar-highlight { order: 2; } findbar .findbar-case-sensitive { order: 3; } findbar .findbar-entire-word { order: 4; }
+findbar .findbar-find-status, findbar .find-status-icon { order: 5; }
+findbar .findbar-match-diacritics, findbar [anonid="match-diacritics-status"] { display: none !important; }
+findbar checkbox {
+  appearance: none !important; height: 30px; border-radius: 15px; padding: 0 12px !important; margin: 0 !important;
+  background: #242424; font-size: 12.5px; }
+findbar checkbox:hover { background: #3a3a3c; }
+findbar checkbox[checked] { background: var(--ob-accent, #f8f8ff); color: var(--ob-on-accent, #141414); font-weight: 600; }
+findbar checkbox .checkbox-check { display: none !important; }
+findbar checkbox .checkbox-label { margin: 0 !important; }
