@@ -1079,24 +1079,26 @@
 }
 /* On the open pinned tab, a tap anywhere on it mutes or unmutes (sheet.js). */
 /* Firefox's own speaker button comes out empty and 0 px wide on a pinned tab,
-   so the speaker is drawn on the button itself, at the site icon's size. */
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])) .tab-audio-button {
+   so the speaker is drawn on the button itself, at the site icon's size.
+   A grouped tab isn't pinned to Firefox, which draws that one's speaker
+   itself; drawing ours there too gave two. */
+#TabsToolbar#TabsToolbar .tabbrowser-tab[pinned] .tab-audio-button {
   width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important;
   padding: 0 !important; background: center / 12px no-repeat !important;
   -moz-context-properties: fill, fill-opacity !important; fill: currentColor !important;
 }
 /* Firefox's own button inside, with its off-centre hover circle, is not
    shown; the tab's own highlight is the only one. */
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])) .tab-audio-button::part(button) {
+#TabsToolbar#TabsToolbar .tabbrowser-tab[pinned] .tab-audio-button::part(button) {
   display: none !important;
 }
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])) .tab-audio-button[soundplaying] {
+#TabsToolbar#TabsToolbar .tabbrowser-tab[pinned] .tab-audio-button[soundplaying] {
   background-image: url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg") !important;
 }
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])) .tab-audio-button[muted] {
+#TabsToolbar#TabsToolbar .tabbrowser-tab[pinned] .tab-audio-button[muted] {
   background-image: url("chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg") !important;
 }
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])) .tab-audio-button[activemedia-blocked] {
+#TabsToolbar#TabsToolbar .tabbrowser-tab[pinned] .tab-audio-button[activemedia-blocked] {
   background-image: url("chrome://browser/skin/tabbrowser/tab-audio-blocked-circle-12.svg") !important;
 }
 
