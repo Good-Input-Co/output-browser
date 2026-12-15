@@ -1072,8 +1072,13 @@
     const ext = (await (imp("resource://gre/modules/AddonManager.sys.mjs").AddonManager.getAddonsByTypes(["extension"]))).filter(a => a.isActive && !a.hidden);
     const profDir = Services.dirsvc.get("ProfD", Ci.nsIFile);
     let policies = 0; try { policies = Object.keys(Services.policies.getActivePolicies() || {}).length; } catch (e) {}
+    // The Output row carries the app's own icon, the one in the app drawer.
+    const outRow = row("Output", "", el("div", "val info", outputBuild() || "Unknown"));
+    const appIcon = el("img", "appicon"); appIcon.src = "output-icon.svg"; appIcon.alt = "";
+    appIcon.onerror = () => appIcon.remove();
+    outRow.prepend(appIcon);
     ab.append(
-      row("Output", "", el("div", "val info", outputBuild() || "Unknown")),
+      outRow,
       updatesRow(),
       firefoxRow(),
       row("System", "", el("div", "val info", Services.sysinfo.getProperty("name") + " " + String(Services.sysinfo.getProperty("version")).split("-")[0])),

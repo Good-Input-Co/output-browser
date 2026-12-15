@@ -7,6 +7,7 @@ HERE=$(dirname "$(readlink -f "$0")")
 SRC="$HERE/output"
 VER=$(tr -d ' \n' < "$SRC/VERSION" 2>/dev/null || echo "")
 TITLE="Output Browser ${VER}"
+ICON="$HERE/co.goodinput.output.png"   # Output's icon on every dialog
 DEST=${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko
 LOG=${XDG_CACHE_HOME:-$HOME/.cache}/output-browser-install.log
 mkdir -p "${LOG%/*}"
@@ -19,23 +20,23 @@ elif command -v kdialog >/dev/null; then UI=kde
 else UI=none; fi
 say() {   # say "text"
   case $UI in
-    kde) kdialog --title "$TITLE" --msgbox "$1" ;;
-    gnome) zenity --info --title="$TITLE" --width=420 --text="$1" ;;
-    *) command -v notify-send >/dev/null && notify-send "$TITLE" "$1"; echo "$1" ;;
+    kde) kdialog --icon "$ICON" --title "$TITLE" --msgbox "$1" ;;
+    gnome) zenity --info --window-icon="$ICON" --title="$TITLE" --width=420 --text="$1" ;;
+    *) command -v notify-send >/dev/null && notify-send -i "$ICON" "$TITLE" "$1"; echo "$1" ;;
   esac
 }
 ask() {   # ask "question" "yes label" "no label"; true for yes
   case $UI in
-    kde) kdialog --title "$TITLE" --yes-label "$2" --no-label "$3" --yesno "$1" ;;
-    gnome) zenity --question --title="$TITLE" --width=420 --ok-label="$2" --cancel-label="$3" --text="$1" ;;
+    kde) kdialog --icon "$ICON" --title "$TITLE" --yes-label "$2" --no-label "$3" --yesno "$1" ;;
+    gnome) zenity --question --window-icon="$ICON" --title="$TITLE" --width=420 --ok-label="$2" --cancel-label="$3" --text="$1" ;;
     *) return 1 ;;
   esac
 }
 busy() {  # busy "text" command...: runs the command with a moving bar
   local text=$1; shift
   case $UI in
-    gnome) ( "$@"; echo $? > "$LOG.rc" ) | zenity --progress --pulsate --auto-close --no-cancel --title="$TITLE" --text="$text" --width=420 ;;
-    kde) command -v notify-send >/dev/null && notify-send -a "Output Browser" "$TITLE" "$text"; "$@"; echo $? > "$LOG.rc" ;;
+    gnome) ( "$@"; echo $? > "$LOG.rc" ) | zenity --progress --pulsate --auto-close --no-cancel --window-icon="$ICON" --title="$TITLE" --text="$text" --width=420 ;;
+    kde) command -v notify-send >/dev/null && notify-send -a "Output Browser" -i "$ICON" "$TITLE" "$text"; "$@"; echo $? > "$LOG.rc" ;;
     *) echo "$text"; "$@"; echo $? > "$LOG.rc" ;;
   esac
   return "$(cat "$LOG.rc" 2>/dev/null || echo 1)"

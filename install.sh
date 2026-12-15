@@ -72,6 +72,8 @@ chmod +x "$DEST/refresh-firefox.sh"
 "$DEST/refresh-firefox.sh"
 mkdir -p "$DEST/profile/chrome"
 cp "$HERE"/profile/chrome/* "$DEST/profile/chrome/"
+# The app icon, for Output's own pages (Help shows it).
+cp "$HERE/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$DEST/profile/chrome/output-icon.svg"
 # Output's version (VERSION) and, from a git checkout, its commit.
 V=$(tr -d ' \n' < "$HERE/VERSION" 2>/dev/null || true)
 C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)

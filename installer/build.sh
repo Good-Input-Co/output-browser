@@ -14,7 +14,9 @@ mkdir -p "$APP/output" "$OUT"
 git -C "$HERE" archive HEAD | tar -x -C "$APP/output"
 cp "$HERE/installer/AppRun" "$APP/AppRun"; chmod +x "$APP/AppRun"
 [ -n "$FF" ] && cp -a "$FF" "$APP/firefox"
-cp "$HERE/icons/hicolor/128x128/apps/co.goodinput.output.png" "$APP/co.goodinput.output.png"
+# The installer file shows Output's icon in the file manager.
+cp "$HERE/icons/hicolor/256x256/apps/co.goodinput.output.png" "$APP/co.goodinput.output.png"
+ln -s co.goodinput.output.png "$APP/.DirIcon"
 cat > "$APP/output-browser-installer.desktop" <<DESK
 [Desktop Entry]
 Type=Application
