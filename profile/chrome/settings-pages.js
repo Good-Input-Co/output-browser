@@ -896,6 +896,29 @@
     } catch (e) {}
     return "";
   }
+  // Firefox underneath: its version, whether Output has been checked on it
+  // (firefox-tested.txt holds the newest major version checked), and a
+  // restart when a newer one waits.
+  function firefoxRow() {
+    const v = Services.appinfo.version, major = parseInt(v, 10);
+    let tested = 0;
+    try { const f = Services.dirsvc.get("UChrm", Ci.nsIFile); f.append("firefox-tested.txt"); if (f.exists()) tested = parseInt(readFile(f), 10) || 0; } catch (e) {}
+    const U = win()?.obUpdates;
+    let note = "Your system's Firefox, updated with the system";
+    if (tested && major > tested) note = "Firefox " + major + " is newer than Output has been checked on (" + tested + "). Tell us if anything looks wrong.";
+    const ctl = [el("div", "val info", v + " · " + Services.appinfo.appBuildID)];
+    if (U?.firefox) { note = "Firefox " + U.firefox + " is installed and waits for a restart. Your tabs come back."; ctl.push(pill("Restart", () => U.restartForFirefox())); }
+    return row("Firefox underneath", note, ...ctl);
+  }
+  function readFile(f) {
+    const s = Cc["@mozilla.org/network/file-input-stream;1"].createInstance(Ci.nsIFileInputStream);
+    s.init(f, -1, 0, 0);
+    const t = Cc["@mozilla.org/scriptableinputstream;1"].createInstance(Ci.nsIScriptableInputStream);
+    t.init(s);
+    const v = t.read(t.available()).trim();
+    s.close();
+    return v;
+  }
   // Updates for Output itself (updates.js): what's out, and one tap to get it.
   function updatesRow() {
     const U = win()?.obUpdates;
@@ -1049,7 +1072,7 @@
     ab.append(
       row("Output", "", el("div", "val info", outputBuild() || "Unknown")),
       updatesRow(),
-      row("Firefox underneath", "Your system's Firefox, updated with the system", el("div", "val info", Services.appinfo.version + " · " + Services.appinfo.appBuildID)),
+      firefoxRow(),
       row("System", "", el("div", "val info", Services.sysinfo.getProperty("name") + " " + String(Services.sysinfo.getProperty("version")).split("-")[0])),
       row("Profile folder", profDir.path, pill("Open folder", () => { try { profDir.reveal(); } catch (e) { profDir.launch(); } })),
       row("Extensions", ext.length ? ext.map(a => a.name).join(", ") : "None on", pill("Manage", () => win().BrowserAddonUI?.openAddonsMgr("addons://list/extension"))),

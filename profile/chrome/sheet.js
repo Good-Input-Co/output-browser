@@ -157,7 +157,11 @@
     parts.profile.hidden = true;
     // An update for Output itself (updates.js): shown only when one is out,
     // it opens Help, where the update asks before it starts.
-    parts.update = btn("ob-pill ob-update", "update Output", () => openPage("settings", "help"));
+    parts.update = btn("ob-pill ob-update", "update Output", () => {
+      const U = window.obUpdates;
+      if (!U?.latest && U?.firefox) { log("restart for Firefox " + U.firefox); U.restartForFirefox(); }
+      else openPage("settings", "help");
+    });
     parts.update.hidden = true;
     foot.append(clear, el("div", "ob-sp"), parts.update, parts.ext, gear, parts.profile);
 
@@ -633,9 +637,10 @@
     for (const b of [parts.star, parts.translate, parts.print, parts.find]) b.disabled = !web;
     parts.popout.disabled = gBrowser.visibleTabs.length < 2;
     parts.popout.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
-    const up = window.obUpdates?.latest;
-    parts.update.hidden = !up;
+    const up = window.obUpdates?.latest, ff = window.obUpdates?.firefox;
+    parts.update.hidden = !up && !ff;
     if (up) parts.update.textContent = "Update to " + up.v;
+    else if (ff) parts.update.textContent = "Restart for Firefox " + ff;
     showStar(); showZoom();
     parts.hist.textContent = "…"; parts.saved.textContent = "…"; parts.pw.textContent = "…";
     // Passwords for this site.
