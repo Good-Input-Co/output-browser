@@ -235,6 +235,8 @@
       ["Top row", [
         seg("Extensions beside the address", "The rest stay in the puzzle list", "outputbrowser.extensions.shown", 2, [["None", 0], ["1", 1], ["2", 2]]),
         info("Window buttons", "Follow the desktop's side", buttonsSide)]],
+      ["Spaces and logins", [
+        sw("Each Space keeps its own logins", "Sign in to a site in one Space and the others stay signed out. Your first Space uses the logins you already have.", "outputbrowser.spaces.ownLogins", true, { tag: "New" })]],
       // Only with Shuffle: without it these do nothing, so they aren't shown.
       ...(withShuffle() ? [
       ["Spaces", [

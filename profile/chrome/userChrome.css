@@ -1409,3 +1409,8 @@
   top: 6px !important; bottom: 6px !important; width: 1px !important; background: var(--k-3a3a3a) !important;
 }
 #TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[ob-pin-line] > .tab-stack::after { inset-inline-end: -11px !important; }
+
+/* Spaces' own logins (logins.js) use Firefox containers; their coloured tab
+   line and address label are Firefox's look, and the Space pill already says
+   which Space is on show. */
+.tab-context-line, #userContext-indicator, #userContext-label { display: none !important; }
