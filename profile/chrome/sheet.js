@@ -437,6 +437,22 @@
     }
     gBrowser.selectedTab = gBrowser.addTrustedTab(want);
   }
+  window.obOpenPage = openPage;
+  // Passwords: every way Firefox opens its password manager (this menu, the
+  // key in the address, "Manage passwords" under a filled-in field) opens
+  // Output's own Saved passwords page instead. Patched once, for all windows;
+  // a window without Output's pages still gets Firefox's.
+  try {
+    const LH = LoginHelper;
+    if (LH && !LH.obFirefoxOpen) {
+      LH.obFirefoxOpen = LH.openPasswordManager;
+      LH.openPasswordManager = function (w, opts) {
+        const target = w?.obOpenPage ? w : Services.wm.getMostRecentWindow("navigator:browser");
+        if (target?.obOpenPage) { target.obOpenPage("settings", "key/logins"); console.log("[output-browser] passwords: Output's page"); return; }
+        return LH.obFirefoxOpen.call(this, w, opts);
+      };
+    }
+  } catch (e) { log("passwords: " + e); }
   // Settings: Output's own page, in place of Firefox's. A request for one of
   // Firefox's whole panes opens the matching section, and a link to one part
   // of Firefox's page opens the section or page that holds that part in
