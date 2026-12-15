@@ -14,6 +14,10 @@ svg { flex: none; }
 body.side #page { margin-left: 320px; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; height: 52px; }
 .rt { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+/* The Space name sits as close to the profile as profile to settings: its
+   pill has no end padding; on hover the fill reaches to the profile's edge. */
+.rt > .pill { padding-inline-end: 0; margin-inline-end: 0; }
+.rt > .pill:hover, .rt > .pill.on { padding-inline-end: 8px; margin-inline-end: -8px; }
 .ib { width: 36px; height: 36px; border-radius: 18px; background: var(--on); display: grid; place-items: center; color: var(--ghost); }
 .ib:hover { background: var(--k-333333); }
 .ib svg { width: 18px; height: 18px; }
