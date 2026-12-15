@@ -137,7 +137,8 @@
   // A known update from an earlier check shows straight away; the check
   // itself runs once a day, a little after start.
   const known = P.getStringPref(AVAIL, "");
-  if (known && newer(known, mine())) latest = { v: known, tarball: "https://api.github.com/repos/" + REPO + "/tarball/v" + known, page: "" };
+  // (A test can name its own download with outputbrowser.updates.testTarball.)
+  if (known && newer(known, mine())) latest = { v: known, tarball: P.getStringPref("outputbrowser.updates.testTarball", "") || "https://api.github.com/repos/" + REPO + "/tarball/v" + known, page: "" };
   else if (known) P.clearUserPref(AVAIL);
   const due = () => P.getBoolPref(CHECK, true) && Date.now() / 1000 - P.getIntPref(LAST, 0) > DAY;
   setTimeout(() => { if (due()) check("daily"); }, 20000);
