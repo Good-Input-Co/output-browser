@@ -45,6 +45,12 @@
       pill.hidden = false;
     } else pill.hidden = true;
   }
+  // A finished file stays offered long enough to reach for it: 15 seconds,
+  // and never while the pointer rests on the pill.
+  const STAY = 15000;
+  function later() { clearTimeout(doneTimer); doneTimer = setTimeout(() => { done = null; draw(); }, STAY); }
+  pill.addEventListener("mouseenter", () => clearTimeout(doneTimer));
+  pill.addEventListener("mouseleave", () => { if (done) later(); });
   pill.addEventListener("click", () => {
     if (done && ![...running].some(d => !d.stopped)) { try { done.launch(); } catch (e) { log("open: " + e); } done = null; draw(); return; }
     try { window.obOpenPage ? window.obOpenPage("downloads") : DownloadsPanel.showDownloadsHistory(); } catch (e) { log("page: " + e); }
@@ -56,8 +62,7 @@
       if (d.stopped) {
         running.delete(d);
         if (d.succeeded) {
-          done = d; clearTimeout(doneTimer);
-          doneTimer = setTimeout(() => { done = null; draw(); }, 6000);
+          done = d; later();
           log("finished " + base(d));
         }
       }
