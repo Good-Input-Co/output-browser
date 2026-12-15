@@ -23,3 +23,15 @@ Firefox itself is not part of this: it updates with the system's Firefox, or
 with each build of Output's own Firefox.
 
 The download is checked by HTTPS only; releases are not yet signed.
+
+## Firefox underneath
+
+`profile/chrome/firefox-tested.txt` holds the newest Firefox major version
+Output has been checked on. When the Firefox underneath is newer, Help says so
+(Output still runs it: holding back Firefox would hold back its security
+fixes). Raise the number once a new Firefox passes the Tablet check.
+
+When the system's Firefox (or Output's own build) updates while Output is
+open, Output keeps running the old copy. Within half an hour Help and the ⋯
+menu offer "Restart for Firefox <version>"; the restart goes through the
+launcher, which makes the new copy, and the session comes back.

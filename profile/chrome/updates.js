@@ -127,7 +127,45 @@
     }
   }
 
+  // ---- Firefox underneath. The launcher brings the system's newer Firefox
+  // (or a newer own build) into Output's copy at each start; while Output
+  // stays open it keeps running the old one. When a newer one waits, Output
+  // says so and offers a restart, which goes through the launcher so the copy
+  // is made and the session comes back.
+  const fromDir = () => (readText(PathUtils.join(kit(), "refresh-firefox.sh")).match(/^SRC="([^"]+)"/m) || [])[1] || "";
+  let firefoxWaiting = null;
+  function watchFirefox(why) {
+    const src = fromDir();
+    if (!src) return;
+    const v = (readText(PathUtils.join(src, "application.ini")).match(/^Version=(.+)$/m) || [])[1]?.trim() || "";
+    const now = Services.appinfo.version;
+    const next = v && v !== now && newer(v, now) ? v : null;
+    if (next !== firefoxWaiting) {
+      firefoxWaiting = next;
+      log(next ? "Firefox " + next + " is waiting; this window runs " + now + " (" + why + ")" : "Firefox is current at " + now);
+      tell();
+    }
+  }
+  function restartForFirefox() {
+    // The session comes back after the launcher's start, as after any restart.
+    P.setBoolPref("browser.sessionstore.resume_session_once", true);
+    const k = kit();
+    const script = 'while pgrep -f "$1/firefox/" >/dev/null 2>&1; do sleep 0.5; done; exec "$1/run.sh"';
+    const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    f.initWithPath("/usr/bin/env");
+    const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+    p.init(f);
+    const args = ["setsid", "-f", "bash", "-c", script, "output-restart", k];
+    p.runAsync(args, args.length);
+    log("restarting through the launcher for Firefox " + firefoxWaiting);
+    Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+  }
+  setTimeout(() => watchFirefox("start"), 15000);
+  setInterval(() => watchFirefox("every 30 minutes"), 30 * 60 * 1000);
+
   window.obUpdates = {
+    get firefox() { return firefoxWaiting; },
+    restartForFirefox,
     version: mine,
     get latest() { return latest; },
     check: () => check("asked"),
