@@ -906,7 +906,7 @@
         const v = U.latest.v;
         OB.ask("Update Output to " + v + "?", "Output downloads " + v + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
           b.textContent = "Updating…";
-          if (!(await U.apply())) throw new Error("the update stopped part way, and nothing was changed");
+          if (!(await U.apply())) { show(U.latest); throw new Error("the update stopped part way, and nothing was changed"); }
         });
       } else {
         b.textContent = "Checking…";
