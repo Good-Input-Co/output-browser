@@ -1361,8 +1361,8 @@
   flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
   margin-inline: 0 !important; overflow: visible !important;
 }
-/* The piece shows its page's icon and name, never an icon only, with the
-   count right after the name. */
+/* The piece shows its page in full, name and all, never as an icon only;
+   the count sits at its right end. */
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content {
   padding-inline: 12px 10px !important; justify-content: flex-start !important;
 }
@@ -1373,7 +1373,7 @@
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-close-button { display: none !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content[ob-n]::after {
-  content: attr(ob-n) !important; margin-inline-start: 0 !important; padding-inline-start: 8px !important; flex: none !important;
+  content: attr(ob-n) !important; margin-inline-start: auto !important; padding-inline-start: 8px !important; flex: none !important;
   font-size: 12px !important; font-weight: 700 !important; color: var(--tab-group-color) !important;
 }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-background { outline: none !important; }
