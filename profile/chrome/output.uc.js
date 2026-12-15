@@ -2315,6 +2315,13 @@
     try { lookEverywhere(); } catch (e) { log("look: " + e); }
     try { importDialogLook(); } catch (e) { log("import dialog: " + e); }
     try { ChromeUtils.importESModule("resource://outputbrowser/boxes.sys.mjs").startBoxes(); } catch (e) { log("boxes: " + e); }
+    // Rest (rest.sys.mjs): any use of this window lifts the idle frame cap.
+    try {
+      const rest = ChromeUtils.importESModule("resource://outputbrowser/rest.sys.mjs");
+      rest.startRest();
+      for (const t of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"])
+        window.addEventListener(t, rest.noteInput, { capture: true, passive: true, mozSystemGroup: true });
+    } catch (e) { log("rest: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/boxes.js", window); } catch (e) { log("boxes: " + e); }
     try { joinTabs(); } catch (e) { log("joined tab: " + e); }
     try { watchClosing(); } catch (e) { log("closing: " + e); }
