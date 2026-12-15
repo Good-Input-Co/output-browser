@@ -1784,7 +1784,7 @@
       const g = label?.closest("tab-group");
       if (!g) {
         const inGroup = e.target.closest?.("tab-group");
-        if (inGroup && !e.target.closest?.(".tabbrowser-tab"))
+        if (inGroup && !e.target.closest?.(".tabbrowser-tab") && !window.obPullMoved)
           log("group: tap missed the mark, on " + e.target.localName + "." + (e.target.className || ""));
         return;
       }
@@ -1879,7 +1879,7 @@
       if (restoring || busy) { log("group: '" + (g.label || "") + "' stays folded, the session is being put back (" + why + ")"); return; }
       // A group is one piece now (groups.js): a tab joining a folded group
       // adds to its count, and the page you're on shows on top; it stays folded.
-      if (window.obGroups) { log("group: '" + (g.label || "") + "' stays folded as one piece, a tab joined it (" + why + ")"); return; }
+      if (window.obGroups) { if (g.collapsed) log("group: '" + (g.label || "") + "' stays folded as one piece, a tab joined it (" + why + ")"); return; }
       // Once Firefox has finished placing the tab: it may fold the group
       // again as it settles, so look twice.
       for (const ms of [0, 250]) setTimeout(() => {
