@@ -28,7 +28,7 @@
       always.addEventListener("command", () => {
         if (!box.checked) box.click();
         log(kind + ": always allowed");
-        allow.doCommand();
+        allow.click();
       });
       allow.before(always);
     }

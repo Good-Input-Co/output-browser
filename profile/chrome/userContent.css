@@ -4,9 +4,11 @@
    toolbar's buttons become Output's pills: pages left, zoom in the middle,
    drawing tools together in one pill group, print, and Save as the white
    pill. */
-@-moz-document url-prefix("resource://pdf.js/"), url-prefix("chrome://pdf.js/") {
+/* Firefox shows a PDF at the file's own address, so the viewer is found by
+   its own parts, not by address. */
+html:has(> body > #outerContainer #toolbarContainer) {
   #pdfFeaturesNotification { display: none !important; }
-  :root {
+  & {
     --toolbar-bg-color: #141414 !important; --toolbar-border-color: transparent !important; --toolbar-box-shadow: none !important;
     --button-hover-color: #3a3a3c !important; --toggled-btn-bg-color: #f8f8ff !important; --toggled-btn-color: #141414 !important;
     --field-bg-color: #242424 !important; --field-border-color: transparent !important; --dropdown-btn-bg-color: #242424 !important;
@@ -29,7 +31,7 @@
   #downloadButton:hover { filter: brightness(.92); }
   /* Output's light look. */
   @media (prefers-color-scheme: light) {
-    :root { --toolbar-bg-color: #f4f4f6 !important; --button-hover-color: #d6d6da !important; --toggled-btn-bg-color: #141414 !important;
+    & { --toolbar-bg-color: #f4f4f6 !important; --button-hover-color: #d6d6da !important; --toggled-btn-bg-color: #141414 !important;
       --toggled-btn-color: #f8f8ff !important; --field-bg-color: #e2e2e6 !important; --dropdown-btn-bg-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton, #toolbarViewer .dropdownToolbarButton, #pageNumber, #editorModeButtons { background-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton:hover { background-color: #d6d6da !important; }
