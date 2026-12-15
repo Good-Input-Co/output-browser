@@ -769,6 +769,7 @@
                // Taken from a folded group, the whole group is in hand; known
                // now, before the press picks the tab (which may open it).
                grp: tab.group?.collapsed ? tab.group : null,
+               trace: Services.prefs.getBoolPref("outputbrowser.debug.pull", false),
                gx: e.clientX - tab.getBoundingClientRect().left, fx: e.clientX - face.left,
                bottom: doc.getElementById("TabsToolbar").getBoundingClientRect().bottom,
                tabBottom: face.bottom,
@@ -962,11 +963,16 @@
       // group at once, once its middle passes the group's middle.
       // A loose tab carried onto an open group's first or last tab joins the
       // group there; a folded group it passes whole.
-      // It joins once its middle is over that tab.
-      else if (!tab.group && after?.group && !after.group.collapsed && mid > after.getBoundingClientRect().left) to = ["Join", after, "Before"];
-      else if (!tab.group && before?.group && !before.group.collapsed && mid < before.getBoundingClientRect().right) to = ["Join", before, "After"];
+      // It joins once the pointer is over that tab: a wide tab's middle may
+      // never reach a small open-group tab.
+      else if (!tab.group && after?.group && !after.group.collapsed && x > after.getBoundingClientRect().left) to = ["Join", after, "Before"];
+      else if (!tab.group && before?.group && !before.group.collapsed && x < before.getBoundingClientRect().right) to = ["Join", before, "After"];
       else if (!tab.group && after?.group && mid > groupMiddle(after.group)) to = ["After", after.group];
       else if (!tab.group && before?.group && mid < groupMiddle(before.group)) to = ["Before", before.group];
+      if (hold.trace) log("mouse: move x " + Math.round(x) + ", middle " + Math.round(mid) + ", before " +
+        (before ? (before.group ? (before.group.label || "") + ":" : "") + Math.round(before.getBoundingClientRect().left) + "-" + Math.round(before.getBoundingClientRect().right) : "none") +
+        ", after " + (after ? (after.group ? (after.group.label || "") + ":" : "") + Math.round(after.getBoundingClientRect().left) + "-" + Math.round(after.getBoundingClientRect().right) : "none") +
+        ", " + (to ? to[0] + (Date.now() - (hold.swapped || 0) > 60 ? "" : " (too soon)") : "no swap"));
       if (to && Date.now() - (hold.swapped || 0) > 60) {
         const others = row.filter(t => t !== tab).map(t => [t, t.getBoundingClientRect().left]);
         tab.style.transform = "";
