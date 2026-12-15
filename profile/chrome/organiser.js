@@ -684,9 +684,31 @@
     }
     // "o": shown on the bar as its icon alone, and so in Search too.
     const shown = data.iconOnly || [];
+    // A saved group: "gr" and its colour as #rrggbb, so Search shows it as a
+    // group and opens it as one.
+    const groups = new Set(data.stacks || []), names = stackColours(), colourOf = new Map();
+    const hexOf = n => {
+      const name = n.cn || names[n.g];
+      let v = name ? "var(--tab-group-color-" + name + ")" : n.c || "";
+      if (!v) return "";
+      if (!colourOf.has(v)) {
+        let hex = "";
+        try {
+          const probe = document.createElementNS("http://www.w3.org/1999/xhtml", "span");
+          probe.style.color = v;
+          document.documentElement.appendChild(probe);
+          const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(probe).color);
+          probe.remove();
+          if (m) hex = "#" + m.slice(1, 4).map(x => (+x).toString(16).padStart(2, "0")).join("");
+        } catch (e) {}
+        colourOf.set(v, hex);
+      }
+      return colourOf.get(v);
+    };
     const plain = async l => { const out = [];
       for (const n of l) {
-        if (n.k) out.push({ t: n.t || "", k: await plain(n.k) });
+        if (n.k && groups.has(n.g)) { const o = { t: n.t || "", k: await plain(n.k), gr: 1 }; const hx = hexOf(n); if (hx) o.c = hx; out.push(o); }
+        else if (n.k) out.push({ t: n.t || "", k: await plain(n.k) });
         else if (n.u) { const o = { t: await siteName(n), u: n.u }; const ic = await iconFor(n.u, icons[n.u]); if (ic) { o.i = ic.i; o.s = ic.s; } if (shown.includes(n.g)) o.o = true; out.push(o); }
       } return out; };
     const body = { v: 1, space: data.space.t, all: SAVED, favorites: await plain(data.bar),
