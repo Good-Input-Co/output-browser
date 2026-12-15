@@ -35,7 +35,8 @@ ask() {   # ask "question" "yes label" "no label"; true for yes
 busy() {  # busy "text" command...: runs the command with a moving bar
   local text=$1; shift
   case $UI in
-    gnome) ( "$@"; echo $? > "$LOG.rc" ) | zenity --progress --pulsate --auto-close --no-cancel --window-icon="$ICON" --title="$TITLE" --text="$text" --width=420 ;;
+    # The command's own output goes to the log, not into the bar's pipe.
+    gnome) ( "$@" >> "$LOG" 2>&1; echo $? > "$LOG.rc" ) | zenity --progress --pulsate --auto-close --no-cancel --window-icon="$ICON" --title="$TITLE" --text="$text" --width=420 ;;
     kde) command -v notify-send >/dev/null && notify-send -a "Output Browser" -i "$ICON" "$TITLE" "$text"; "$@"; echo $? > "$LOG.rc" ;;
     *) echo "$text"; "$@"; echo $? > "$LOG.rc" ;;
   esac
