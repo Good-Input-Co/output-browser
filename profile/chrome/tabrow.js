@@ -113,7 +113,9 @@
   function draw() {
     const text = q.value.trim().toLowerCase();
     list.textContent = "";
-    const tabs = gBrowser.visibleTabs.filter(t => !t.closing && (!text ||
+    // Every tab of this Space, a folded group's too (Firefox counts those as
+    // not visible).
+    const tabs = gBrowser.tabs.filter(t => !t.closing && !t.hidden && (!text ||
       (t.label || "").toLowerCase().includes(text) || (t.linkedBrowser.currentURI?.spec || "").toLowerCase().includes(text)));
     let group = undefined, n = 0;
     for (const t of tabs) {
