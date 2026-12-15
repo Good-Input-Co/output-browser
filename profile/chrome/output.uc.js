@@ -1018,6 +1018,12 @@
         hold = null; return;
       }
       if (!h.mouse && h.picked && !h.moved && Date.now() - h.at >= 450) { letGo(h.tab); hold = null; openHoldMenu(h.tab, h.x, h.y, "pointer"); return; }
+      // The let go's own place counts too: a quick hand can land far from
+      // the last move the row saw.
+      if (h.moved && !h.swipe && !piece && (h.mouse || h.rode) && e.type === "pointerup") {
+        try { for (let k = 0; k < 8; k++) { const before = h.tab._tPos; h.swapped = 0; ride(e.clientX); if (h.tab._tPos === before) break; } }
+        catch (err) { log("mouse: last place: " + err); }
+      }
       if ((h.mouse || h.rode) && !piece) try { acrossDivider(h, e); } catch (err) { log("divider: " + err); }
       else if (h.moved) log("divider: not checked (" + (piece ? "carried as a piece" : "not a row pull") + ")");
       if (h.mouse || h.rode) settle(h.tab, !piece); else letGo(h.tab);
