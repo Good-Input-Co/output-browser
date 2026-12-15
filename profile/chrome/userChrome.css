@@ -1472,3 +1472,34 @@ findbar checkbox:hover { background: #3a3a3c; }
 findbar checkbox[checked] { background: var(--ob-accent, #f8f8ff); color: var(--ob-on-accent, #141414); font-weight: 600; }
 findbar checkbox .checkbox-check { display: none !important; }
 findbar checkbox .checkbox-label { margin: 0 !important; }
+
+/* Site info (Firefox's trust panel), in Output's look: one dark sheet; the
+   host and a small "secure" pill; Firefox's "on guard" advert left out (the
+   warning for an insecure site and the blocked-trackers card stay); the
+   protection switch and Clear cookies as rows of one raised list; Privacy
+   settings as a pill. */
+#trustpanel-popup {
+  --panel-background: var(--k-1c1c1e, #1c1c1e) !important; --panel-border-radius: 18px !important; --panel-border-color: transparent !important;
+  --toggle-background-color-pressed: var(--ob-accent, #f8f8ff); --toggle-dot-background-color-on-pressed: var(--ob-on-accent, #141414);
+  --toggle-border-color: transparent; --toggle-background-color: #3a3a3c; --toggle-dot-background-color: var(--k-a9adb7, #a9adb7); }
+#trustpanel-popup-mainView { padding: 12px !important; }
+#trustpanel-header-section toolbarseparator { display: none !important; }
+#trustpanel-header-row { padding: 4px 6px 10px !important; align-items: center; }
+#trustpanel-popup-host { font-weight: 600; }
+#trustpanel-popup-connection {
+  appearance: none !important; height: 32px !important; min-height: 0 !important; border-radius: 16px !important; padding: 0 12px !important;
+  background: #242424 !important; margin: 0 !important; flex: none; }
+#trustpanel-popup-connection:hover { background: #3a3a3c !important; }
+#trustpanel-popup:not([connection="not-secure"]):not([connection="cert-error-page"]) #trustpanel-graphic-section .trustpanel-card-main { display: none !important; }
+#trustpanel-graphic-section { background: var(--k-2a2a2c, #2a2a2c) !important; border: none !important; border-radius: 14px !important; margin: 0 0 8px !important; }
+#trustpanel-popup:not([connection="not-secure"]):not([connection="cert-error-page"]) #trustpanel-graphic-section:not(:has(#trustpanel-blocker-section:not([hidden]))) { display: none !important; }
+#trustpanel-toggle-section, #trustpanel-clear-cookies-footer {
+  background: var(--k-2a2a2c, #2a2a2c) !important; margin: 0 !important; padding: 12px 14px !important; }
+#trustpanel-toggle-section { border-radius: 14px 14px 0 0 !important; }
+#trustpanel-clear-cookies-footer { border-radius: 0 0 14px 14px !important; padding: 4px !important; margin-bottom: 8px !important; }
+#trustpanel-clear-cookies-button { border-radius: 10px !important; margin: 0 !important; }
+#trustpanel-etp-description { color: var(--k-a9adb7, #a9adb7) !important; font-size: 12px; margin-top: 4px !important; }
+#trustpanel-privacy-link {
+  appearance: none !important; align-self: flex-end; height: 36px !important; min-height: 0 !important; border-radius: 18px !important;
+  padding: 0 15px !important; margin: 0 !important; background: #242424 !important; font-weight: 500; }
+#trustpanel-privacy-link:hover { background: #3a3a3c !important; }
