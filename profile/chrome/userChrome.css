@@ -1062,16 +1062,17 @@
 #TabsToolbar .tabbrowser-tab[ob-lifted] { margin-inline: 0 !important; }
 #tabs-newtab-button { margin-inline-start: 0 !important; }
 
-/* A pin-sized tab (pinned, or a grouped tab you're not on) that makes sound,
+/* A pin-sized tab (pinned, a grouped tab you're not on, or the face of a
+   folded pinned group, even the tab you're on) that makes sound,
    or is muted, shows only its speaker in place of the site's icon, at the
    same size. */
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])):is([soundplaying], [muted], [activemedia-blocked]) .tab-icon-stack {
+#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected]), tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top]):is([soundplaying], [muted], [activemedia-blocked]) .tab-icon-stack {
   display: none !important;
 }
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])):is([soundplaying], [muted], [activemedia-blocked]) .tab-content {
+#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected]), tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top]):is([soundplaying], [muted], [activemedia-blocked]) .tab-content {
   padding: 0 !important; justify-content: center !important; gap: 0 !important;
 }
-#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected])):is([soundplaying], [muted], [activemedia-blocked]) .tab-audio-button {
+#TabsToolbar#TabsToolbar :is(.tabbrowser-tab[pinned], tab-group .tabbrowser-tab:not([selected]), tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top]):is([soundplaying], [muted], [activemedia-blocked]) .tab-audio-button {
   display: flex !important; margin: 0 !important;
   /* Only a sign while you're on another tab: a tap opens the tab. Mute is in
      the tab's hold menu. */
