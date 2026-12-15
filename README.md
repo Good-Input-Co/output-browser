@@ -60,7 +60,13 @@ Firefox's own keyboard shortcuts all work.
 
 ## Install
 
-**Quick start** with your distribution's Firefox installed:
+**Without a terminal:** download the installer, `Output-Browser-<version>-x86_64.AppImage`,
+from the [latest release](https://github.com/Good-Input-Co/output-browser/releases/latest),
+allow it to run once (Plasma: Properties > Permissions > "Allow executing file as program";
+GNOME: Properties > "Executable as Program"), and open it. It asks before it installs and
+opens Output when it's done. *(No release has been published yet.)*
+
+**Quick start** from a terminal, with your distribution's Firefox installed:
 
 ```bash
 git clone https://github.com/Good-Input-Co/output-browser.git
@@ -78,7 +84,8 @@ Output Browser is then in your app launcher. Every step, explained, is below.
 - Firefox from your distribution's own package, at the current release
   (Arch, CachyOS, Fedora, openSUSE Tumbleweed, Linux Mint). A Snap or Flatpak
   Firefox, or an older ESR one, is not supported yet.
-- For Space follows Workspace: KDE Plasma 6.
+- Any desktop: KDE Plasma, GNOME and others. Space follows Workspace,
+  saved sites in Search and pop-out cards come with Shuffle.
 
 ### 2. Download
 
@@ -108,12 +115,16 @@ bash install.sh
 ```
 
 Then quit and reopen the browser. Your tabs, sign-ins, bookmarks and
-extensions are kept.
+extensions are kept. Installed from a release, Output checks for its own
+updates once a day and offers them in Help and the ⋯ menu; it asks first.
 
 Firefox updates need nothing from you: when your system's Firefox updates,
-Output takes the same version the next time it starts.
+Output takes the same version at its next start, and offers a restart when one
+is waiting.
 
 ### 5. Uninstall
+
+Settings > Help > Uninstall Output, or:
 
 ```
 bash uninstall.sh          # keeps your profile
