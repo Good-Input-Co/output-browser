@@ -1054,7 +1054,10 @@
       row("Restart with extensions off", "Firefox's Troubleshoot Mode. It also switches Output's look off, so it shows plain Firefox until you restart.",
         sure("Restart…", "Restart with extensions off", () => S().restart("safe"), "", "Output shows plain Firefox until you restart it again.")),
       row("Reset Output", "Puts every setting on these pages and Output's look back to new. Keeps saved sites, passwords, history and open tabs.",
-        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")));
+        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")),
+      row("Uninstall Output", "Removes Output from this computer. Firefox itself isn't touched.",
+        sure("Uninstall…", "Uninstall", () => uninstall(false), "", "Output closes and is removed. Your profile (sign-ins, saved sites, history) is kept, so installing again brings it back."),
+        sure("Remove everything…", "Uninstall and remove everything", () => uninstall(true), "red", "Output closes and is removed with your profile: sign-ins, saved sites, passwords and history on this computer. This can't be undone.")));
     L.append(h3("Something not working?"), fix);
     const gh = list();
     gh.append(
@@ -1092,6 +1095,21 @@
     body.append(cols(L, R));
   } };
 
+  // Uninstall: uninstall.sh (kept in the install's folder) runs once this
+  // browser has closed; it removes the launcher, icons and Firefox copy, and
+  // the profile too when asked.
+  function uninstall(all) {
+    const kit = Services.dirsvc.get("GreD", Ci.nsIFile).parent.path;
+    const script = 'while pgrep -f "$1/firefox/" >/dev/null 2>&1; do sleep 0.5; done; bash "$1/uninstall.sh" $2 "$1" >> "$1/../output-browser-uninstall.log" 2>&1';
+    const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    f.initWithPath("/usr/bin/env");
+    const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+    p.init(f);
+    const args = ["setsid", "-f", "bash", "-c", script, "output-uninstall", kit, all ? "--all" : ""];
+    p.runAsync(args, args.length);
+    log("settings: uninstalling" + (all ? " with the profile" : ""));
+    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+  }
   // Reset Output: every setting the Settings pages show goes back to its
   // default, as do Output's own settings and look; Output's install values
   // come back on the restart that follows.
