@@ -11,6 +11,10 @@ export class OBScrollChild extends JSWindowActorChild {
     const win = this.contentWindow;
     if (!win || e.target !== win.document) return;
     const y = win.scrollY;
+    // The row sliding in or out changes the page's height, which scrolls the
+    // page a little by itself. For a moment after each change, only follow
+    // the page, so the row doesn't bounce back the other way.
+    if (Date.now() < (this.calm || 0)) { this.last = y; return; }
     const last = this.last ?? 0;
     let dir = this.dir || "up";
     if (y <= 40) dir = "up";
@@ -20,6 +24,7 @@ export class OBScrollChild extends JSWindowActorChild {
     this.last = y;
     if (dir === this.dir) return;
     this.dir = dir;
+    this.calm = Date.now() + 300;
     try { this.sendAsyncMessage("OBScroll:dir", { dir }); } catch (err) {}
   }
 }

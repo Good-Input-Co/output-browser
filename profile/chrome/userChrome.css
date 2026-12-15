@@ -1226,8 +1226,12 @@
 /* ---- Hide the tab row while scrolling: it slides up under the address row
    as you read down a page and slides back when you scroll up. */
 #nav-bar { position: relative; z-index: 2; }
-#TabsToolbar { transition: margin-top 180ms cubic-bezier(.2,0,0,1), opacity 140ms linear; }
-#navigator-toolbox[ob-scrolled-away] #TabsToolbar { margin-top: -50px !important; opacity: 0; pointer-events: none; }
+/* The row slides under the address row, never over it: it drops behind
+   straight away when it leaves, and only comes back in front once it has
+   fully arrived (the raise is held for the length of the slide). Fade and
+   slide take the same time, so no half-faded frame shows through. */
+#TabsToolbar { transition: margin-top 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
+#navigator-toolbox[ob-scrolled-away] #TabsToolbar { margin-top: -50px !important; opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
 @media (prefers-reduced-motion: reduce) { #TabsToolbar { transition: none; } }
 
 /* ---- Firefox's import dialog (opened from Saved sites and Settings): its
