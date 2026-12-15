@@ -155,7 +155,11 @@
     // The profile button waits for Output's own profiles page: Firefox's
     // about:profiles lists the system Firefox's profiles, not Output's.
     parts.profile.hidden = true;
-    foot.append(clear, el("div", "ob-sp"), parts.ext, gear, parts.profile);
+    // An update for Output itself (updates.js): shown only when one is out,
+    // it opens Help, where the update asks before it starts.
+    parts.update = btn("ob-pill ob-update", "update Output", () => openPage("settings", "help"));
+    parts.update.hidden = true;
+    foot.append(clear, el("div", "ob-sp"), parts.update, parts.ext, gear, parts.profile);
 
     sheet.append(page, tools, big, grid, foot);
     views.main = sheet;
@@ -629,6 +633,9 @@
     for (const b of [parts.star, parts.translate, parts.print, parts.find]) b.disabled = !web;
     parts.popout.disabled = gBrowser.visibleTabs.length < 2;
     parts.popout.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
+    const up = window.obUpdates?.latest;
+    parts.update.hidden = !up;
+    if (up) parts.update.textContent = "Update to " + up.v;
     showStar(); showZoom();
     parts.hist.textContent = "…"; parts.saved.textContent = "…"; parts.pw.textContent = "…";
     // Passwords for this site.

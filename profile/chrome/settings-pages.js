@@ -896,6 +896,35 @@
     } catch (e) {}
     return "";
   }
+  // Updates for Output itself (updates.js): what's out, and one tap to get it.
+  function updatesRow() {
+    const U = win()?.obUpdates;
+    if (!U) return row("Output updates", "Not available in this window");
+    let note = null;
+    const b = pill("Check now", async () => {
+      if (U.latest) {
+        const v = U.latest.v;
+        OB.ask("Update Output to " + v + "?", "Output downloads " + v + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
+          b.textContent = "Updating…";
+          if (!(await U.apply())) throw new Error("the update stopped part way, and nothing was changed");
+        });
+      } else {
+        b.textContent = "Checking…";
+        await U.check();
+        if (!U.latest) { b.textContent = "Up to date"; setTimeout(() => show(null), 3000); }
+      }
+    });
+    const r = row("Output updates", "Checked once a day", b);
+    note = r.querySelector(".tx span");
+    function show(l) {
+      if (!note) return;
+      note.hidden = false;
+      if (l) { note.textContent = "Output " + l.v + " is ready. Output restarts to finish, and your tabs come back."; b.textContent = "Update to " + l.v; }
+      else { note.textContent = "Checked once a day"; b.textContent = "Check now"; }
+    }
+    U.watch(show);
+    return r;
+  }
   async function details() {
     let snap = {};
     try { snap = await imp("resource://gre/modules/Troubleshoot.sys.mjs").Troubleshoot.snapshot(); } catch (e) { log("settings: snapshot " + e); }
@@ -1018,7 +1047,8 @@
     const profDir = Services.dirsvc.get("ProfD", Ci.nsIFile);
     let policies = 0; try { policies = Object.keys(Services.policies.getActivePolicies() || {}).length; } catch (e) {}
     ab.append(
-      row("Output", "", el("div", "val info", outputBuild() ? "Build " + outputBuild() : "Unknown")),
+      row("Output", "", el("div", "val info", outputBuild() || "Unknown")),
+      updatesRow(),
       row("Firefox underneath", "Your system's Firefox, updated with the system", el("div", "val info", Services.appinfo.version + " · " + Services.appinfo.appBuildID)),
       row("System", "", el("div", "val info", Services.sysinfo.getProperty("name") + " " + String(Services.sysinfo.getProperty("version")).split("-")[0])),
       row("Profile folder", profDir.path, pill("Open folder", () => { try { profDir.reveal(); } catch (e) { profDir.launch(); } })),

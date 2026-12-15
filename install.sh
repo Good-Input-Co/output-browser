@@ -72,7 +72,10 @@ chmod +x "$DEST/refresh-firefox.sh"
 "$DEST/refresh-firefox.sh"
 mkdir -p "$DEST/profile/chrome"
 cp "$HERE"/profile/chrome/* "$DEST/profile/chrome/"
-git -C "$HERE" rev-parse --short HEAD > "$DEST/profile/chrome/version.txt" 2>/dev/null || true
+# Output's version (VERSION) and, from a git checkout, its commit.
+V=$(tr -d ' \n' < "$HERE/VERSION" 2>/dev/null || true)
+C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)
+echo "${V:-0.0.0}${C:+ ($C)}" > "$DEST/profile/chrome/version.txt"
 # Firefox keeps compiled copies of the code it loads; drop them so the files
 # just copied are the ones it runs.
 rm -rf "$DEST/profile/startupCache"

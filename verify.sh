@@ -29,5 +29,6 @@ python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" helper/workspac
 if git grep -nE "\bJ's\b|\bJ (said|asked|approved|wants|picked)\b" -- . ':!verify.sh' >/dev/null; then
   git grep -nE "\bJ's\b|\bJ (said|asked|approved|wants|picked)\b" -- . ':!verify.sh'; echo "FAIL: public text names a person"; fail=1
 fi
+grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' VERSION || { echo "FAIL: VERSION is not x.y.z"; fail=1; }
 [ "$fail" = 0 ] && echo "verify: all checks passed"
 exit $fail
