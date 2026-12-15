@@ -121,6 +121,22 @@
 
   // ---- Fan and fold.
   let hoverTimer = 0, leaveTimer = 0, hoverOpened = null, menusOpen = 0;
+  // Fanning and folding change the row's shape under a resting mouse, which
+  // makes the browser report the mouse entering and leaving things it never
+  // moved over. Only real movement counts: a rest fans once, and a fold
+  // needs the mouse to have moved since; after a fold, nothing fans again
+  // until the mouse moves.
+  let movedAt = 0, fannedAt = 0, foldedAt = 0, mx = -1, my = -1;
+  const stillSince = t => movedAt <= t;
+  window.addEventListener("mousemove", e => {
+    if (e.screenX === mx && e.screenY === my) return;
+    mx = e.screenX; my = e.screenY; movedAt = performance.now();
+    // Moved off a group the rest fanned, where no leave was reported (the
+    // leave came while the mouse was still): it folds now.
+    const g = hoverOpened;
+    if (g && !leaveTimer && !menusOpen && !window.obPulling && !g.matches(":hover"))
+      leaveTimer = setTimeout(() => { leaveTimer = 0; if (hoverOpened === g && !g.matches(":hover") && !menusOpen) fold(g, "mouse moved away"); }, 250);
+  }, true);
   // While any menu is open, resting the mouse fans and folds nothing.
   doc.addEventListener("popupshown", e => { if (e.target.localName !== "tooltip") menusOpen++; });
   doc.addEventListener("popuphidden", e => {
@@ -133,13 +149,13 @@
   });
   const fan = (g, why) => {
     if (!g || !g.collapsed) return;
-    g.collapsed = false;
+    g.collapsed = false; fannedAt = performance.now();
     log("fanned " + nameOf(g) + " (" + why + "), " + g.tabs.length + " tabs");
   };
   const fold = (g, why) => {
     if (hoverOpened === g) hoverOpened = null;
     if (!g || g.collapsed) return;
-    g.collapsed = true;
+    g.collapsed = true; foldedAt = performance.now();
     log("folded " + nameOf(g) + " (" + why + "), showing " + JSON.stringify(topOf(g)?.label || ""));
   };
   const foldAllBut = (keep, why) => { for (const g of groups()) if (g !== keep && !g.collapsed) fold(g, why); };
@@ -192,6 +208,7 @@
     hoverTimer = setTimeout(() => {
       hoverTimer = 0;
       if (!g.collapsed || !g.matches(":hover") || menusOpen || window.obPulling) return;
+      if (stillSince(foldedAt)) { log("rest on " + nameOf(g) + " ignored: the mouse hasn't moved since a fold"); return; }
       foldAllBut(g, "another group fanned");
       fan(g, "mouse rested");
       hoverOpened = g;
@@ -203,6 +220,8 @@
     const to = e.relatedTarget?.closest?.("tab-group");
     if (hoverTimer && from && from !== to) { clearTimeout(hoverTimer); hoverTimer = 0; }
     if (hoverOpened && from === hoverOpened && to !== hoverOpened) {
+      // The group shrank away from a still mouse: not a leave.
+      if (stillSince(fannedAt)) return;
       clearTimeout(leaveTimer);
       const g = hoverOpened;
       leaveTimer = setTimeout(() => { leaveTimer = 0; if (hoverOpened === g && !g.matches(":hover") && !menusOpen) fold(g, "mouse moved away"); }, 250);
