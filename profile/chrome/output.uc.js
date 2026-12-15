@@ -766,6 +766,9 @@
       // and keeps the pointer from whoever would carry the tab's window.
       const face = (tab.querySelector(".tab-background") || tab).getBoundingClientRect();
       hold = { tab, x: e.screenX, y: e.screenY, id: e.pointerId, moved: false, mouse, shift: 0, at: Date.now(),
+               // Taken from a folded group, the whole group is in hand; known
+               // now, before the press picks the tab (which may open it).
+               grp: tab.group?.collapsed ? tab.group : null,
                gx: e.clientX - tab.getBoundingClientRect().left, fx: e.clientX - face.left,
                bottom: doc.getElementById("TabsToolbar").getBoundingClientRect().bottom,
                tabBottom: face.bottom,
@@ -900,8 +903,10 @@
     // the pointer over the pinned area is meant for it.
     function acrossDivider(h, e) {
       if (!h.moved || isNaN(h.divX)) return;
-      const tab = h.tab, g = tab.group?.collapsed ? tab.group : null;
+      const tab = h.tab, g = h.grp && tab.group === h.grp ? h.grp : null;
       const mid = e.clientX;
+      log("divider: let go at " + Math.round(mid) + ", divider " + Math.round(h.divX) + ", " + (g ? "group " + JSON.stringify(g.label || "") : "tab") +
+          (g ? (window.obGroupPins?.has(g) ? " (pinned)" : "") : tab.pinned ? " (pinned)" : ""));
       const pins = window.obGroupPins;
       const isPinned = g ? !!pins?.has(g) : tab.pinned;
       if (!isPinned && !(tab.group && !g) && mid < h.divX - 4) {
@@ -914,7 +919,10 @@
     }
     function ride(x) {
       const tab = hold.tab;
-      if (tab.group?.collapsed) { rideGroup(x, tab.group); return; }
+      if (hold.grp && tab.group === hold.grp) {
+        if (!hold.grp.collapsed) { hold.grp.collapsed = true; log("mouse: the group in hand stays folded"); }
+        rideGroup(x, hold.grp); return;
+      }
       tab.setAttribute("ob-held", "true");
       let slot = slotOf(tab, hold.shift);
       const mid = x - hold.gx + slot.width / 2;
