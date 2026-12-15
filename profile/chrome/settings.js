@@ -59,6 +59,13 @@
     else prefs.setStringPref(name, String(v));
     log("settings: " + name + " = " + v);
   }
+  const withShuffle = () => {
+    const w = win(); if (w && typeof w.obShuffle === "boolean") return w.obShuffle;
+    for (const p of ["/usr/share/kadunce", "/usr/local/share/kadunce"]) {
+      try { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(p); if (f.exists()) return true; } catch (e) {}
+    }
+    return false;
+  };
   const has = name => prefs.getPrefType(name) !== prefs.PREF_INVALID;
   const locked = name => { try { return prefs.prefIsLocked(name); } catch (e) { return false; } };
   // A string setting's own value, or "" while it keeps Firefox's default.
@@ -228,12 +235,14 @@
       ["Top row", [
         seg("Extensions beside the address", "The rest stay in the puzzle list", "outputbrowser.extensions.shown", 2, [["None", 0], ["1", 1], ["2", 2]]),
         info("Window buttons", "Follow the desktop's side", buttonsSide)]],
+      // Only with Shuffle: without it these do nothing, so they aren't shown.
+      ...(withShuffle() ? [
       ["Spaces", [
         sw("Space follows Workspace", "Each desktop Workspace opens its own Space", "outputbrowser.spaces.followWorkspace", true, { tag: "With Shuffle" })]],
       ["With Shuffle", [
         sw("Saved sites in Search", "Favorites and shelves appear in Shuffle Search", "outputbrowser.search.savedSites", true),
         sw("Pop out a tab as a card", "Pane button and dragging a tab out", "outputbrowser.tabs.popOut", true, {
-          set: v => { set("outputbrowser.tabs.popOut", v); set("browser.tabs.allowTabDetach", v); } })]],
+          set: v => { set("outputbrowser.tabs.popOut", v); set("browser.tabs.allowTabDetach", v); } })]]] : []),
     ]] },
 
     { id: "gen", t: "General", s: "Firefox's everyday options.", cols: [[
@@ -246,7 +255,7 @@
         text("New tab address", "The page every new tab opens", "outputbrowser.newtab.url", "", {
           show: () => { const h = get("outputbrowser.newtab.url", ""); return !!h && h !== "about:blank"; }, placeholder: "https://…" }),
         // Sets the default only when tapped; drawing the row only reads it.
-        btn("Default browser", "Output opens your links", async () => { const s = await shell(); let d = false; try { d = s?.isDefaultBrowser(false, false); } catch (e) {} return d ? "Output is default" : "Make default"; }, async () => {
+        btn("Default browser", "The browser that opens links from other apps", async () => { const s = await shell(); let d = false; try { d = s?.isDefaultBrowser(false, false); } catch (e) {} return d ? "Output is default" : "Make default"; }, async () => {
           const s = await shell(); if (!s) return;
           try { if (s.isDefaultBrowser(false, false)) return; } catch (e) {}
           try { s.setDefaultBrowser(false); } catch (e) { log("default: " + e); }
