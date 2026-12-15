@@ -70,7 +70,21 @@
       pinnedTabs.at(-1).setAttribute("ob-pin-end", "");
       pinnedTabs.at(-1).setAttribute("ob-pin-line", "");
     }
+    stick(pg);
     place();
+  };
+  // Pinned groups stay in view while the row scrolls under them: each sticks
+  // at the scroll box's start, after Firefox's pinned tabs (which Firefox
+  // holds still itself) and the pinned groups before it.
+  const stick = pg => {
+    let x = 0;
+    if (strip.hasAttribute("positionpinnedtabs"))
+      for (const t of gBrowser.tabs) if (t.pinned && !t.closing) x += t.getBoundingClientRect().width;
+    for (const g of groups()) {
+      if (!pg.includes(g)) { if (g.style.left) g.style.left = ""; continue; }
+      g.style.left = Math.round(x) + "px";
+      x += g.getBoundingClientRect().width;
+    }
   };
   const soon = (() => { let t = 0; return () => { if (!t) t = setTimeout(() => { t = 0; try { refresh(); } catch (e) { log("refresh: " + e); } }, 0); }; })();
 
@@ -99,6 +113,7 @@
   for (const ev of ["TabOpen", "TabClose", "TabSelect", "TabMove", "TabPinned", "TabUnpinned", "TabGrouped", "TabUngrouped",
                     "TabGroupCreate", "TabGroupRemoved", "TabGroupCollapse", "TabGroupExpand", "TabAttrModified"])
     strip.addEventListener(ev, e => { if (ev !== "TabAttrModified" || e.detail?.changed?.includes("selected")) soon(); });
+  new MutationObserver(() => soon()).observe(strip, { attributes: true, attributeFilter: ["overflow", "positionpinnedtabs"] });
   window.SessionStore?.promiseAllWindowsRestored?.then(() => { loadPins(); soon(); });
   setTimeout(soon, 500);
 

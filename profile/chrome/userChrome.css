@@ -1391,6 +1391,9 @@
 /* Pinned groups sit in the pinned area at pinned-tab size: the page's icon
    with the colour card behind it. Fanned, they open like any group. */
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] { flex: 0 0 auto !important; min-width: 0 !important; }
+/* Pinned groups stay in view while the row scrolls under them (groups.js
+   sets each one's left). The row's own colour behind them hides what passes. */
+#TabsToolbar#TabsToolbar tab-group[ob-pinned] { position: sticky !important; z-index: 3; background: var(--ob-chrome); }
 #TabsToolbar#TabsToolbar tab-group[ob-pinned][collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
   flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important;
 }
