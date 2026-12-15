@@ -814,6 +814,7 @@
         } else log((hold.mouse ? "mouse" : "touch") + ": tab follows");
       }
       if (!hold.moved) return;
+      hold.lastX = e.clientX;
       if (hold.swipe) {
         const w = hold.swipe, now = Date.now();
         if (w.sb) w.sb.scrollLeft = w.from - dx;
@@ -1008,6 +1009,8 @@
       if (!hold || e.pointerId !== hold.id) return;
       clearTimeout(hold.timer);
       const h = hold;
+      if (h.moved && h.mouse) log("mouse: pull ends by " + e.type + " at " + Math.round(e.clientX) + "," + Math.round(e.clientY) +
+        (h.lastX !== undefined ? ", last move seen at " + Math.round(h.lastX) : ""));
       if (h.swipe) {
         // Let go mid-swipe, the row glides on a little and slows to a stop.
         const w = h.swipe; let v = -w.v * 16;
