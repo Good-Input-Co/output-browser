@@ -21,7 +21,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q desktop-file-utils
+        # Ubuntu's own lists are all this needs; a third-party list on the
+        # runner image (Microsoft's, refused with a 403 on 15 Dec) must not
+        # stop the build.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update -q || true
+          sudo apt-get install -y -q desktop-file-utils
       - name: Build
         id: build
         run: echo "file=$(bash installer/build.sh dist | tail -1)" >> "$GITHUB_OUTPUT"
