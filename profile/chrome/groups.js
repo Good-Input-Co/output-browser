@@ -90,7 +90,8 @@
 
   // Pinned groups come first, in their own order, before anything loose.
   const place = () => {
-    if (placing) return;
+    // Not while a tab or group is in hand: the let go decides (output.uc.js).
+    if (placing || window.obPulling) return;
     const pg = groups().filter(g => pinned.has(g.id));
     if (!pg.length) return;
     const box = strip.arrowScrollbox || doc.getElementById("tabbrowser-arrowscrollbox");
@@ -113,6 +114,7 @@
   for (const ev of ["TabOpen", "TabClose", "TabSelect", "TabMove", "TabPinned", "TabUnpinned", "TabGrouped", "TabUngrouped",
                     "TabGroupCreate", "TabGroupRemoved", "TabGroupCollapse", "TabGroupExpand", "TabAttrModified"])
     strip.addEventListener(ev, e => { if (ev !== "TabAttrModified" || e.detail?.changed?.includes("selected")) soon(); });
+  window.addEventListener("pointerup", () => setTimeout(soon, 50), true);
   new MutationObserver(() => soon()).observe(strip, { attributes: true, attributeFilter: ["overflow", "positionpinnedtabs"] });
   window.SessionStore?.promiseAllWindowsRestored?.then(() => { loadPins(); soon(); });
   setTimeout(soon, 500);
@@ -152,6 +154,8 @@
   // top (on press); the tap fans the group.
   strip.addEventListener("click", e => {
     if (e.button !== 0) return;
+    // The end of a tab pull (output.uc.js) is not a tap.
+    if (window.obPullMoved) return;
     if (e.target.closest?.(".tab-close-button, .tab-audio-button, .tab-icon-overlay")) return;
     const g = pieceGroup(e.target);
     if (!g) return;
@@ -162,22 +166,32 @@
 
   // Anywhere outside a fanned group folds it: the tab row, the toolbar, the
   // page (told by the page watcher, obscroll-child). Menus don't count.
+  // A press on a tab may start a pull instead (carrying a tab into the
+  // group), so there the fold waits for the let go and happens only if the
+  // tab wasn't pulled.
   window.addEventListener("pointerdown", e => {
     if (inPopup(e.target)) return;
-    for (const g of groups()) if (!g.collapsed && !g.contains(e.target)) fold(g, "tap outside");
+    const open = groups().filter(g => !g.collapsed && !g.contains(e.target));
+    if (!open.length) return;
+    if (!e.target.closest?.(".tabbrowser-tab")) { for (const g of open) fold(g, "tap outside"); return; }
+    window.addEventListener("pointerup", () => setTimeout(() => {
+      if (!window.obPullMoved) for (const g of open) fold(g, "tap outside");
+    }, 0), { once: true, capture: true });
   }, true);
 
   // Mouse: resting on a folded group fans it; leaving it folds it, if the
   // rest is what fanned it.
   strip.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse") return;
+    // Nothing fans under a tab being pulled.
+    if (e.buttons & 1) return;
     const inside = e.target.closest?.("tab-group");
     if (hoverOpened && inside === hoverOpened) { clearTimeout(leaveTimer); leaveTimer = 0; }
     const g = pieceGroup(e.target);
     if (!g || hoverTimer) return;
     hoverTimer = setTimeout(() => {
       hoverTimer = 0;
-      if (!g.collapsed || !g.matches(":hover") || menusOpen) return;
+      if (!g.collapsed || !g.matches(":hover") || menusOpen || window.obPulling) return;
       foldAllBut(g, "another group fanned");
       fan(g, "mouse rested");
       hoverOpened = g;

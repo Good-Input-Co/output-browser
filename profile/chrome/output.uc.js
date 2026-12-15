@@ -782,6 +782,8 @@
                  log("touch: tab lifted, drag to move it or let go for its menu");
                }, 300) };
       if (mouse) { try { strip.previewPanel?.deactivate?.(); } catch (err) {} }
+      // For groups.js: whether this press became a pull (no tap, no fan).
+      window.obPullMoved = false; window.obPulling = true;
     }, true);
     // Nothing pops up over a tab in hand: Firefox's tab preview and tooltip
     // open under the pointer as it rests, are windows of their own to the
@@ -799,7 +801,7 @@
       if (hold.mouse && !(e.buttons & 1)) { end(e); return; }
       const dx = e.screenX - hold.x, dy = e.screenY - hold.y;
       if (!hold.moved && Math.hypot(dx, dy) > (hold.mouse ? 6 : 10)) {
-        hold.moved = true; clearTimeout(hold.timer);
+        hold.moved = true; clearTimeout(hold.timer); window.obPullMoved = true;
         // A finger that sweeps sideways straight away scrolls the row; a tab
         // is moved by holding it a moment first, then dragging.
         if (!hold.mouse && !hold.picked && Math.abs(dx) > Math.abs(dy)) {
@@ -894,16 +896,18 @@
     }
     // Let go across the divider: pinned or unpinned (groups.js keeps which
     // groups are pinned).
-    function acrossDivider(h) {
+    // Measured by the pointer, not the tab's middle: a wide tab let go with
+    // the pointer over the pinned area is meant for it.
+    function acrossDivider(h, e) {
       if (!h.moved || isNaN(h.divX)) return;
       const tab = h.tab, g = tab.group?.collapsed ? tab.group : null;
-      const r = tab.getBoundingClientRect(), mid = r.left + r.width / 2;
+      const mid = e.clientX;
       const pins = window.obGroupPins;
       const isPinned = g ? !!pins?.has(g) : tab.pinned;
       if (!isPinned && !(tab.group && !g) && mid < h.divX - 4) {
         if (g) pins?.set(g, true); else gBrowser.pinTab(tab);
         log("mouse: let go left of the divider, " + (g ? "group" : "tab") + " pinned");
-      } else if (isPinned && mid > h.divX + r.width / 2) {
+      } else if (isPinned && mid > h.divX + 24) {
         if (g) pins?.set(g, false, true); else gBrowser.unpinTab(tab);
         log("mouse: let go right of the divider, " + (g ? "group" : "tab") + " unpinned");
       }
@@ -989,12 +993,15 @@
         hold = null; return;
       }
       if (!h.mouse && h.picked && !h.moved && Date.now() - h.at >= 450) { letGo(h.tab); hold = null; openHoldMenu(h.tab, h.x, h.y, "pointer"); return; }
-      if ((h.mouse || h.rode) && !piece) try { acrossDivider(h); } catch (err) { log("divider: " + err); }
+      if ((h.mouse || h.rode) && !piece) try { acrossDivider(h, e); } catch (err) { log("divider: " + err); }
+      else if (h.moved) log("divider: not checked (" + (piece ? "carried as a piece" : "not a row pull") + ")");
       if (h.mouse || h.rode) settle(h.tab, !piece); else letGo(h.tab);
       hold = null;
       if (piece && !piece.pulled) dropPiece(true, "let go before it was out");
     };
     window.addEventListener("pointerup", end, true);
+    // However a pull ends (let go, carried out, cancelled), it is over.
+    for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () => setTimeout(() => { window.obPulling = false; }, 0), true);
     window.addEventListener("pointercancel", end, true);
 
     // The touch-event path that J confirmed opens the menu, kept alongside;
@@ -2529,6 +2536,8 @@
     const groupsFirst = () => {
       timer = 0;
       if (ordering) return;
+      // A tab in hand is placed when it is let go.
+      if (window.obPulling) { timer = setTimeout(groupsFirst, 200); return; }
       const looseAhead = () => {
         const tabs = [...gBrowser.tabs].filter(t => !t.pinned && !t.closing);
         let last = -1;
