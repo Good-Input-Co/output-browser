@@ -12,8 +12,12 @@
   if (window.obLogins) return;
   const log = m => console.log("[output-browser] logins: " + m);
   const ON = "outputbrowser.spaces.ownLogins", MAP = "outputbrowser.spaces.containers";
-  const { ContextualIdentityService: CIS } = ChromeUtils.importESModule("resource://gre/modules/ContextualIdentityService.sys.mjs");
-  const { PrivateBrowsingUtils: PBU } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+  // Both are already in every browser window; the module paths are the
+  // fallback (Firefox has moved them before).
+  const mod = (name, paths) => { for (const p of paths) { try { return ChromeUtils.importESModule(p)[name]; } catch (e) {} } return null; };
+  const CIS = window.ContextualIdentityService || mod("ContextualIdentityService", ["resource://gre/modules/ContextualIdentityService.sys.mjs", "resource://gre/modules/contextualidentity/ContextualIdentityService.sys.mjs"]);
+  const PBU = window.PrivateBrowsingUtils || mod("PrivateBrowsingUtils", ["resource://gre/modules/PrivateBrowsingUtils.sys.mjs"]);
+  if (!CIS || !PBU) { log("Firefox's containers aren't reachable; Spaces share logins"); return; }
   // Firefox's container colours nearest the Spaces' own.
   const COLOUR = { "#6fa8c9": "blue", "#7fc8a9": "green", "#9b86c9": "purple", "#d9a35b": "orange", "#c98a9b": "pink", "#8fb86f": "green", "#c9b86f": "yellow", "#6fc9c2": "turquoise" };
   const json = (k, d) => { try { return JSON.parse(Services.prefs.getStringPref(k, "")); } catch (e) { return d; } };
