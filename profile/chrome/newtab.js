@@ -269,6 +269,20 @@
       coll.append(card);
     }
     if (!data.spaces.length) coll.append(el("div", "none", "No shelves in this Space yet. A shelf keeps a set of sites together."));
+    mosaicWatch ||= new ResizeObserver(() => requestAnimationFrame(mosaic));
+    for (const c of coll.children) mosaicWatch.observe(c);
+    mosaic();
+  }
+  // Mosaic: shelves keep their order left to right, but each one sits right
+  // under the shelf above it, with no gap left by a taller neighbour. The
+  // grid's rows are 1 px; each shelf spans its own height plus the gap.
+  var mosaicWatch;
+  function mosaic() {
+    const GAP = 10;
+    for (const c of $("coll").children) {
+      if (!c.classList.contains("space")) { c.style.gridRowEnd = ""; continue; }
+      c.style.gridRowEnd = "span " + Math.ceil(c.getBoundingClientRect().height + GAP);
+    }
   }
   $("newShelf").addEventListener("click", async () => { await act({ c: "newShelf", t: "New shelf" }); W().obOpenOrganiser?.(); });
   $("openSaved").addEventListener("click", () => W().obOpenOrganiser?.());
