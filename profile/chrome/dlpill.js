@@ -1,4 +1,4 @@
-// The download pill (J passed 15 Dec, panels mock): while something
+// The download pill: while something
 // downloads, a pill at the end of the address shows a ring, the file's name
 // and how far it is ("3 files · 42%" for several). Once done it reads
 // "name · Open" for a few seconds, then leaves. Tapping it opens the file
