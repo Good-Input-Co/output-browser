@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Start-up check: installs Output over a given Firefox into a throwaway home,
+# starts it with no screen, and fails when Output's frame didn't load or one of
+# its parts threw while starting. CI runs it against Mozilla's current Firefox,
+# so a Firefox release that breaks Output shows here before it reaches people.
+#   tests/startup.sh /path/to/firefox-folder
+set -uo pipefail
+FF=$(readlink -f "${1:?give the Firefox folder}")
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/home/.config" XDG_CACHE_HOME="$T/home/.cache"
+mkdir -p "$HOME"
+KIT="$XDG_DATA_HOME/output-browser-gecko"
+env OUTPUT_DEFAULT=no FIREFOX_DIR="$FF" bash "$HERE/install.sh" "$KIT" > "$T/install.log" 2>&1 || { cat "$T/install.log"; echo "startup: install failed"; exit 1; }
+# Two starts: the first makes the profile, the second is an ordinary start.
+for n in 1 2; do
+  OB_SCOPED=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
+  pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
+done
+LOG="$KIT/run.log"
+grep -a "\[output-browser\]" "$LOG" | tail -n 80
+fail=0
+grep -aq "\[output-browser\] Shuffle isn't here" "$LOG" || { echo "startup: Output's window script never ran"; fail=1; }
+grep -aq "\[output-browser\] search engine: " "$LOG" || { echo "startup: start-up stopped before its last step"; fail=1; }
+if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
+  echo "startup: a part of Output threw while starting (above)"; fail=1
+fi
+[ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
+exit $fail
