@@ -292,26 +292,21 @@
 }
 #ob-tabs .ob-ico { width: 22px; height: 22px; display: block; color: var(--ob-ghost); }
 #ob-tabs .ob-mark { width: 22px; height: 22px; display: block; overflow: visible; }
-/* One drawing that moves between its three states. The mark's cards sit
-   5.25 x 3.5 apart around the centre (10,10); stacked, they sit half that
-   apart and stay centred, so each travels a quarter of the offset toward the
-   other; single, both meet at the centre. */
-#ob-tabs .ob-mark * { transition-duration: 220ms; transition-timing-function: cubic-bezier(.3,.7,.2,1); }
-#ob-tabs .ob-back { fill-opacity: .4; transition-property: transform, opacity; }
-#ob-tabs .ob-front { fill-opacity: .65; transition-property: transform, fill-opacity; }
-#ob-tabs .ob-o { transform-box: view-box; transform-origin: 10px 10px; transition-property: opacity, transform; }
+/* One box that moves between its three states (shapes from the approved
+   tab button mock, round 9 "slimmer band"; times as the Shuffle pearls). */
+#ob-tabs .ob-mark * { transition-duration: 360ms; transition-timing-function: cubic-bezier(.33,1,.68,1);
+  transition-property: x, y, width, height, rx, opacity; }
+#ob-tabs .ob-under { fill-opacity: .4; }
 #ob-tabs #ob-count {
-  fill: var(--ob-chrome); font: 700 7.6px Inter, system-ui, sans-serif; letter-spacing: -.02em;
-  transform-box: view-box; transform-origin: 11.3125px 9.125px; opacity: 0; transform: scale(.6);
-  transition-property: opacity, transform;
+  fill: currentColor; font: 600 6.4px Inter, system-ui, sans-serif; letter-spacing: -.01em;
+  opacity: 0; transition-duration: 220ms;
 }
-#ob-tabs #ob-count[ob-two] { font-size: 6.6px; }
-#ob-tabs[checked]:not([ob-single]) .ob-back { transform: translate(1.3125px, -.875px); }
-#ob-tabs[checked]:not([ob-single]) .ob-front { transform: translate(-1.3125px, .875px); fill-opacity: 1; }
-#ob-tabs[checked]:not([ob-single]) #ob-count { opacity: 1; transform: none; }
-#ob-tabs:is([checked], [ob-single]) .ob-o { opacity: 0; transform: scale(.6); }
-#ob-tabs[ob-single] .ob-back { transform: translate(2.625px, -1.75px); opacity: 0; }
-#ob-tabs[ob-single] .ob-front { transform: translate(-2.625px, 1.75px); fill-opacity: 1; }
+#ob-tabs #ob-count[ob-two] { font-size: 5.6px; }
+#ob-tabs[checked]:not([ob-single]) .ob-under { y: 2.5px; height: 15px; }
+#ob-tabs[checked]:not([ob-single]) .ob-card { y: 2.5px; height: 3.5px; rx: .5px; }
+#ob-tabs[checked]:not([ob-single]) #ob-count { opacity: 1; }
+#ob-tabs[ob-single] .ob-under { y: 4.5px; height: 11px; }
+#ob-tabs[ob-single] .ob-card { y: 4.5px; }
 @media (prefers-reduced-motion: reduce) { #ob-tabs .ob-mark * { transition-duration: 0ms !important; } }
 
 /* ---- window buttons, in the row, on the side the desktop setting puts them */
