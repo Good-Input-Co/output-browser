@@ -146,7 +146,6 @@
 :root[sizemode="fullscreen"] #tabbrowser-tabbox { margin: 0 !important; border-radius: 0 !important; }
 /* The page's corner under a joined tab at the far left (or right) is square,
    so the tab and the page make one straight side (output.uc.js, joinTabs). */
-#tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
 /* The page box tucks 1 px under the tab strip, so a joined tab and its page
    overlap and no edge pixel can show between them. */
 #tabbrowser-tabbox[ob-tucked] { margin-top: -1px !important; }
@@ -1253,13 +1252,24 @@
 /* ---- Hide the tab row while scrolling: it slides up under the address row
    as you read down a page and slides back when you scroll up. */
 #nav-bar { position: relative; z-index: 2; }
+/* The page keeps one size whether the tab row is out or not, so it never
+   lays itself out again: the row takes no room of its own (it sits over the
+   top of the page box's space) and the page box slides down under it while
+   it shows, its bottom edge going off the window. When the row hides, it
+   slides up under the address row and the page slides back up to just
+   under the address row's chin. Both move by transform only. */
+#navigator-toolbox { position: relative; z-index: 3 !important; }
+#navigator-toolbox[ob-folded] #TabsToolbar { margin-bottom: -38px !important; }
+#browser { overflow: clip !important; }
+#tabbrowser-tabbox { transition: transform 180ms cubic-bezier(.2,0,0,1), border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox { transform: translateY(38px); }
 /* The row slides under the address row, never over it: it drops behind
    straight away when it leaves, and only comes back in front once it has
    fully arrived (the raise is held for the length of the slide). Fade and
    slide take the same time, so no half-faded frame shows through. */
-#TabsToolbar { transition: margin-top 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
-#navigator-toolbox[ob-scrolled-away] #TabsToolbar { margin-top: -50px !important; opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
-@media (prefers-reduced-motion: reduce) { #TabsToolbar { transition: none; } }
+#TabsToolbar { transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
+#navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
+@media (prefers-reduced-motion: reduce) { #TabsToolbar, #tabbrowser-tabbox { transition: none !important; } }
 
 /* ---- Firefox's import dialog (opened from Saved sites and Settings): its
    buttons fill with Firefox's violet-grey under the pointer and when pressed.
