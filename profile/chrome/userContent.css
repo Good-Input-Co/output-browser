@@ -26,16 +26,16 @@ html:has(> body > #outerContainer #toolbarContainer) {
   #editorModeButtons { background: #242424; border-radius: 18px; padding: 0 2px; gap: 0; }
   #editorModeButtons .toolbarButton { background-color: transparent !important; margin: 0 !important; }
   #editorModeButtons .toolbarButton.toggled { background-color: #f8f8ff !important; }
-  #downloadButton { background-color: #f8f8ff !important; }
-  #downloadButton::before { background-color: #141414 !important; }
-  #downloadButton:hover { filter: brightness(.92); }
+  #toolbarViewer #downloadButton { background-color: #f8f8ff !important; }
+  #toolbarViewer #downloadButton::before { background-color: #141414 !important; }
+  #toolbarViewer #downloadButton:hover { background-color: #f8f8ff !important; filter: brightness(.92); }
   /* Output's light look. */
   @media (prefers-color-scheme: light) {
     & { --toolbar-bg-color: #f4f4f6 !important; --button-hover-color: #d6d6da !important; --toggled-btn-bg-color: #141414 !important;
       --toggled-btn-color: #f8f8ff !important; --field-bg-color: #e2e2e6 !important; --dropdown-btn-bg-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton, #toolbarViewer .dropdownToolbarButton, #pageNumber, #editorModeButtons { background-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton:hover { background-color: #d6d6da !important; }
-    #toolbarViewer .toolbarButton.toggled, #downloadButton { background-color: #141414 !important; }
-    #downloadButton::before { background-color: #f8f8ff !important; }
+    #toolbarViewer .toolbarButton.toggled, #toolbarViewer #downloadButton { background-color: #141414 !important; }
+    #toolbarViewer #downloadButton::before { background-color: #f8f8ff !important; }
   }
 }

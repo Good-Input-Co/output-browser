@@ -1447,7 +1447,7 @@ popupnotification[ob-ask] .popup-notification-primary-button:hover { filter: bri
 .browserContainer { position: relative; }
 findbar {
   position: absolute !important; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3;
-  width: max-content !important; max-width: calc(100% - 24px); min-height: 0 !important; border: none !important; border-radius: 28px !important;
+  width: max-content !important; max-width: calc(100% - 24px); min-height: 0 !important; contain: none !important; overflow: visible !important; border: none !important; border-radius: 28px !important;
   background: var(--k-1c1c1e, #1c1c1e) !important; color: var(--ob-ghost, #f8f8ff) !important; padding: 6px !important; }
 findbar[hidden] { display: none !important; }
 findbar .findbar-container { flex: none !important; overflow: visible !important; gap: 6px; padding: 0 !important; margin: 0 !important; height: auto !important; }
