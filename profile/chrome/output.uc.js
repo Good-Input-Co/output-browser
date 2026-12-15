@@ -141,17 +141,17 @@
       b.className = "toolbarbutton-1 chromeclass-toolbar-additional";
       b.setAttribute("tooltiptext", "Tabs");
       // The Output mark, which is also the count and the single card: one
-      // drawing whose parts move (on a 20 grid at 22 px). At rest, the grey
-      // card behind and the lighter card in front with the O where they
-      // overlap. With the strip out, the cards close up to half their offset,
-      // the front card lights to white and the O becomes the count. In a
-      // pulled-out tab's window, the grey card slides fully under and goes,
-      // and the white card sits centred.
-      const MARK = '<defs><clipPath id="ob-cut"><path clip-rule="evenodd" d="M-2 -2 H22 V22 H-2 Z M11.315 8.685 A1.859 2.406 -45 1 1 8.685 11.315 A1.859 2.406 -45 1 1 11.315 8.685 Z"/></clipPath></defs>' +
-        '<rect class="ob-back" x="1.25" y="6.5" width="12.25" height="10.5" rx="2.625" fill="currentColor" clip-path="url(#ob-cut)"/>' +
-        '<rect class="ob-front" x="6.5" y="3" width="12.25" height="10.5" rx="2.625" fill="currentColor"/>' +
-        '<path class="ob-o" fill="currentColor" fill-rule="evenodd" d="M6.5 6.5 H10 A3.5 3.5 0 0 1 13.5 10 V13.5 H10 A3.5 3.5 0 0 1 6.5 10 Z M11.315 8.685 A1.859 2.406 -45 1 1 8.685 11.315 A1.859 2.406 -45 1 1 11.315 8.685 Z"/>' +
-        '<text id="ob-count" x="11.3125" y="9.125" text-anchor="middle" dominant-baseline="central">1</text>';
+      // box on a 20 grid at 22 px whose parts move. Hidden strip: a solid card
+      // with a thin edge of the faint under part showing beneath it. Strip
+      // out: the card shrinks to a band across the top (rounded top corners,
+      // nearly flat bottom ones) while the under part grows down, and the
+      // count shows on the under part; the box grows up as much as down, so
+      // it stays level with the back arrow. In a pulled-out tab's window the
+      // under part slides up behind the card: one card, one tab.
+      const MARK = '<defs><clipPath id="ob-box"><rect class="ob-under" x="3" y="3.835" width="14" height="12.33" rx="3.2"/></clipPath></defs>' +
+        '<rect class="ob-under" x="3" y="3.835" width="14" height="12.33" rx="3.2" fill="currentColor"/>' +
+        '<g clip-path="url(#ob-box)"><rect class="ob-card" x="3" y="3.835" width="14" height="11" rx="3.2" fill="currentColor"/></g>' +
+        '<text id="ob-count" x="10" y="11.9" text-anchor="middle" dominant-baseline="central">1</text>';
       const wrap = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
       wrap.className = "ob-ico";
       const svg = new DOMParser().parseFromString(
