@@ -261,6 +261,7 @@
           try { s.setDefaultBrowser(false); } catch (e) { log("default: " + e); }
           setTimeout(draw, 800);
         }),
+        sw("Check for Output updates", "Once a day, from Output's page on GitHub. Nothing downloads until you choose Update.", "outputbrowser.updates.check", true),
         btn("Import browser data", "Bookmarks, passwords and history from another browser", "Import…", () => {
           const w = win();
           try { (w.MigrationUtils || imp("resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
