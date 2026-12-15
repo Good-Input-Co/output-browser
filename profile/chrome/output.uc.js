@@ -2327,6 +2327,7 @@
     try { watchClosing(); } catch (e) { log("closing: " + e); }
     try { defaultBrowserIsOutput(); } catch (e) { log("default browser: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/updates.js", window); } catch (e) { log("updates: " + e); }
+    try { Services.scriptloader.loadSubScript("resource://outputbrowser/logins.js", window); } catch (e) { log("logins: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/sheet.js", window); } catch (e) { log("sheet: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabrow.js", window); } catch (e) { log("tab row: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/groups.js", window); } catch (e) { log("groups: " + e); }
