@@ -11,6 +11,16 @@
   window.__outputBrowserLoaded = true;
   const doc = document;
   const log = m => console.log("[output-browser] " + m);
+  // Is Shuffle here? Cards (Kadunce) installs its own data folder. Without
+  // it, the parts that only work with Shuffle (pop out as a card, Space
+  // follows Workspace, saved sites in Search) are left out, not shown off.
+  window.obShuffle = (() => {
+    for (const p of ["/usr/share/kadunce", "/usr/local/share/kadunce"]) {
+      try { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(p); if (f.exists()) return true; } catch (e) {}
+    }
+    return false;
+  })();
+  log("Shuffle " + (window.obShuffle ? "is here" : "isn't here: Shuffle-only parts are left out"));
 
   // Our start page: start.html next to this file.
   const chromeDir = Services.dirsvc.get("UChrm", Ci.nsIFile);
@@ -469,7 +479,7 @@
       try { gBrowser.replaceTabWithWindow(tab); log("menu: popped the tab out as a pane"); } catch (e) { log("menu: pop out: " + e); }
     });
     pop.toggleAttribute("disabled", gBrowser.visibleTabs.length < 2);
-    pop.hidden = !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
+    pop.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
     const ext = row("ob-extensions", "Extensions", () => setTimeout(openExtensionsList, 0));
     ext.toggleAttribute("ob-attention", !!doc.getElementById("unified-extensions-button")?.hasAttribute("attention"));
     // The star fills, and the row reads Remove from favorites, on a favorite.

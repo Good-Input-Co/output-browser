@@ -628,7 +628,7 @@
     else parts.fav.textContent = (web ? host[0] : "O").toUpperCase();
     for (const b of [parts.star, parts.translate, parts.print, parts.find]) b.disabled = !web;
     parts.popout.disabled = gBrowser.visibleTabs.length < 2;
-    parts.popout.hidden = !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
+    parts.popout.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
     showStar(); showZoom();
     parts.hist.textContent = "…"; parts.saved.textContent = "…"; parts.pw.textContent = "…";
     // Passwords for this site.

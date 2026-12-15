@@ -13,10 +13,17 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # Its own folder. ~/.local/share/output-browser held an earlier engine's
 # data and is never touched.
 DEST=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko}
+# Where the system keeps Firefox: Arch and Debian /usr/lib/firefox, Fedora and
+# openSUSE /usr/lib64/firefox, ESR builds firefox-esr, Mozilla's tarball /opt.
+if [ -z "${FIREFOX_DIR:-}" ]; then
+  for d in /usr/lib/firefox /usr/lib64/firefox /usr/lib/firefox-esr /usr/lib64/firefox-esr /opt/firefox; do
+    if [ -x "$d/firefox" ] || [ -x "$d/output-browser" ]; then FIREFOX_DIR=$d; break; fi
+  done
+fi
 SRC=${FIREFOX_DIR:-/usr/lib/firefox}
 # The program is "firefox" in Mozilla's builds and "output-browser" in Output's own.
 BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
-[ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox at $SRC. Install firefox, or set FIREFOX_DIR."; exit 1; }
+[ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox found (looked in /usr/lib, /usr/lib64 and /opt). Install firefox, or set FIREFOX_DIR."; exit 1; }
 mkdir -p "$DEST/kit"
 # Output's own files for the Firefox copy, kept with the install so the
 # launcher can lay them on a fresh copy without this checkout.
