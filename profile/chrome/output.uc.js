@@ -962,8 +962,9 @@
       // group at once, once its middle passes the group's middle.
       // A loose tab carried onto an open group's first or last tab joins the
       // group there; a folded group it passes whole.
-      else if (!tab.group && after?.group && !after.group.collapsed && mid > middle(after) - near) to = ["Join", after, "Before"];
-      else if (!tab.group && before?.group && !before.group.collapsed && mid < middle(before) + near) to = ["Join", before, "After"];
+      // It joins once its middle is over that tab.
+      else if (!tab.group && after?.group && !after.group.collapsed && mid > after.getBoundingClientRect().left) to = ["Join", after, "Before"];
+      else if (!tab.group && before?.group && !before.group.collapsed && mid < before.getBoundingClientRect().right) to = ["Join", before, "After"];
       else if (!tab.group && after?.group && mid > groupMiddle(after.group)) to = ["After", after.group];
       else if (!tab.group && before?.group && mid < groupMiddle(before.group)) to = ["Before", before.group];
       if (to && Date.now() - (hold.swapped || 0) > 60) {
