@@ -179,7 +179,7 @@
    the field gives way before that empty bar does. Open, the results sheet
    stays solid (Firefox's own background, below). */
 #urlbar-container {
-  margin-inline: auto 0 !important; padding: 0 !important;
+  margin-inline: var(--ob-field-left, auto) 0 !important; padding: 0 !important;
   height: 32px !important; align-self: center !important;
   flex: 0 1 auto !important; min-width: 0 !important;
   width: clamp(240px, 50vw, calc(100vw - 440px)) !important;
@@ -197,8 +197,9 @@
 /* In use (focused, typing, favorites showing) the field is solid as before. */
 #urlbar-container:has(#urlbar:is([focused], [open], [ob-surface])) { background: var(--ob-raised) !important; }
 #urlbar-container:has(#urlbar:is([focused], [open], [ob-surface]))::before { display: none; }
-/* The other half of the centring: the space after the field and its
-   extensions matches the space before it. */
+/* The space after the field and its extensions takes what is left; the
+   space before it is set so the field is in the middle of the window
+   (output.uc.js). */
 #nav-bar #nav-bar-customization-target > #unified-extensions-button { margin-inline-start: auto !important; }
 #urlbar:not([open]) { --toolbar-field-border-color: transparent !important; --toolbar-field-focus-border-color: transparent !important; }
 #urlbar:not([open]), #urlbar:not([open]) :is(#urlbar-background, .urlbar-background) {

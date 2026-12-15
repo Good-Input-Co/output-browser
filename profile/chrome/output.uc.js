@@ -86,6 +86,30 @@
     capExtensions();
     placePuzzle();
 
+    // The address field sits in the middle of the window, not of the space
+    // left between the buttons either side: the space before it is worked
+    // out here, and the space after it (before the menu) takes the rest.
+    {
+      const field = doc.getElementById("urlbar-container");
+      let left = 0, busy = false;
+      field?.style.setProperty("--ob-field-left", "0px");
+      const centre = () => {
+        if (busy || !field) return; busy = true;
+        window.requestAnimationFrame(() => {
+          busy = false;
+          const r = field.getBoundingClientRect();
+          if (!r.width) return;
+          const natural = r.left - left;
+          const want = Math.max(8, Math.round((window.innerWidth - r.width) / 2 - natural));
+          if (want !== left) { left = want; field.style.setProperty("--ob-field-left", want + "px"); }
+        });
+      };
+      window.addEventListener("resize", centre);
+      new ResizeObserver(centre).observe(doc.getElementById("nav-bar"));
+      new ResizeObserver(centre).observe(field);
+      centre();
+    }
+
     const menu = doc.getElementById("PanelUI-button");
 
     // The star moves out of the address, to after it, as in the mock-up.
