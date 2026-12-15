@@ -298,7 +298,8 @@
    it closes again while the row is scrolled away, opening as it returns. */
 #ob-tabs .ob-mark * { transition-duration: 180ms; transition-timing-function: cubic-bezier(.2,0,0,1);
   transition-property: x, y, width, height, rx, opacity; }
-#ob-tabs .ob-under { fill-opacity: .4; }
+#ob-tabs .ob-under { fill-opacity: .4; x: 3px; y: 3.835px; width: 14px; height: 12.33px; rx: 3.2px; }
+#ob-tabs .ob-card { x: 3px; y: 3.835px; width: 14px; height: 11px; rx: 3.2px; }
 #ob-tabs #ob-count {
   fill: currentColor; font: 600 6.4px Inter, system-ui, sans-serif; letter-spacing: -.01em;
   opacity: 0;
