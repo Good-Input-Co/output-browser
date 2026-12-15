@@ -171,6 +171,21 @@
     log("fanned " + nameOf(g) + " (" + why + "), " + g.tabs.length + " tabs");
     requestAnimationFrame(() => requestAnimationFrame(fitTrays));
   };
+  // Whatever opens a group (a tap on its label is Firefox's own toggle, not
+  // fan()), the tray must know how wide it was folded: every folded group's
+  // width is kept current as the row reflows.
+  const foldSizes = new ResizeObserver(entries => {
+    for (const e of entries) {
+      const g = e.target;
+      if (!g.collapsed || !g.isConnected) continue;
+      const w = Math.round(g.getBoundingClientRect().width);
+      if (w > 0) g.style.setProperty("--ob-fold-w", w + "px");
+    }
+  });
+  const watchFolds = () => { for (const g of groups()) foldSizes.observe(g); };
+  for (const ev of ["TabGroupCreate", "TabGroupCollapse", "TabGrouped"]) strip.addEventListener(ev, () => setTimeout(watchFolds, 0));
+  setTimeout(watchFolds, 500);
+  window.SessionStore?.promiseAllWindowsRestored?.then(() => setTimeout(watchFolds, 0));
   // A fanned tray keeps the folded width only while the row has room for it:
   // when holding that width would push other tabs out of the row (a narrow
   // window, a tab opened beside it), the tray gives the difference back, so
