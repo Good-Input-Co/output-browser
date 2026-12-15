@@ -35,7 +35,7 @@ html:has(> body > #outerContainer #toolbarContainer) {
       --toggled-btn-color: #f8f8ff !important; --field-bg-color: #e2e2e6 !important; --dropdown-btn-bg-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton, #toolbarViewer .dropdownToolbarButton, #pageNumber, #editorModeButtons { background-color: #e2e2e6 !important; }
     #toolbarViewer .toolbarButton:hover { background-color: #d6d6da !important; }
-    #toolbarViewer .toolbarButton.toggled, #toolbarViewer #downloadButton { background-color: #141414 !important; }
+    #toolbarViewer .toolbarButton.toggled, #toolbarViewer #downloadButton, #toolbarViewer #downloadButton:hover { background-color: #141414 !important; }
     #toolbarViewer #downloadButton::before { background-color: #f8f8ff !important; }
   }
 }
