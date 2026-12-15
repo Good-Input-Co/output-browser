@@ -23,7 +23,7 @@ for page in ("start.html", "saved.html"):
         print("FAIL:", page, "script", i); bad = 1
 sys.exit(bad)
 PY
-for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
+for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh installer/build.sh installer/AppRun; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
 python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" helper/workspace-helper.py || { echo "FAIL: helper/workspace-helper.py"; fail=1; }
 # Public text: no attribution to a person by name or initial.
 if git grep -nE "\bJ's\b|\bJ (said|asked|approved|wants|picked)\b" -- . ':!verify.sh' >/dev/null; then

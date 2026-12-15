@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Output Browser installer: one downloaded file that installs Output for this
+# person (no administrator password), in a window, with no terminal. It runs
+# the same install.sh as a git checkout, from the copy of Output inside it.
+set -uo pipefail
+HERE=$(dirname "$(readlink -f "$0")")
+SRC="$HERE/output"
+VER=$(tr -d ' \n' < "$SRC/VERSION" 2>/dev/null || echo "")
+TITLE="Output Browser ${VER}"
+DEST=${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko
+LOG=${XDG_CACHE_HOME:-$HOME/.cache}/output-browser-install.log
+mkdir -p "${LOG%/*}"
+
+# The desktop's own dialogs: KDE's on Plasma, GNOME's elsewhere; with
+# neither, a notification, and the log has the rest.
+if command -v kdialog >/dev/null && [ "${XDG_CURRENT_DESKTOP:-}" != GNOME ]; then UI=kde
+elif command -v zenity >/dev/null; then UI=gnome
+elif command -v kdialog >/dev/null; then UI=kde
+else UI=none; fi
+say() {   # say "text"
+  case $UI in
+    kde) kdialog --title "$TITLE" --msgbox "$1" ;;
+    gnome) zenity --info --title="$TITLE" --width=420 --text="$1" ;;
+    *) command -v notify-send >/dev/null && notify-send "$TITLE" "$1"; echo "$1" ;;
+  esac
+}
+ask() {   # ask "question" "yes label" "no label"; true for yes
+  case $UI in
+    kde) kdialog --title "$TITLE" --yes-label "$2" --no-label "$3" --yesno "$1" ;;
+    gnome) zenity --question --title="$TITLE" --width=420 --ok-label="$2" --cancel-label="$3" --text="$1" ;;
+    *) return 1 ;;
+  esac
+}
+busy() {  # busy "text" command...: runs the command with a moving bar
+  local text=$1; shift
+  case $UI in
+    gnome) ( "$@"; echo $? > "$LOG.rc" ) | zenity --progress --pulsate --auto-close --no-cancel --title="$TITLE" --text="$text" --width=420 ;;
+    kde) command -v notify-send >/dev/null && notify-send -a "Output Browser" "$TITLE" "$text"; "$@"; echo $? > "$LOG.rc" ;;
+    *) echo "$text"; "$@"; echo $? > "$LOG.rc" ;;
+  esac
+  return "$(cat "$LOG.rc" 2>/dev/null || echo 1)"
+}
+
+# Output runs on Firefox: the system's, or Output's own build when it ships
+# inside this file.
+FF=""
+if [ -x "$HERE/firefox/output-browser" ]; then FF="$HERE/firefox"
+else
+  for d in /usr/lib/firefox /usr/lib64/firefox /usr/lib/firefox-esr /usr/lib64/firefox-esr /opt/firefox; do
+    [ -x "$d/firefox" ] && { FF=$d; break; }
+  done
+fi
+if [ -z "$FF" ]; then
+  say "Output Browser runs on Firefox, and this computer doesn't have it yet.
+
+Install Firefox from your software store (Discover, GNOME Software, or your system's package manager), then open this installer again.
+
+Firefox installed as a Flatpak or Snap can't be used; it needs the system's own Firefox package."
+  exit 1
+fi
+
+AGAIN=""; [ -x "$DEST/run.sh" ] && AGAIN=1
+if [ -n "$AGAIN" ]; then
+  ask "Output Browser is already installed. Update it to ${VER:-this version}?
+
+Your tabs, sign-ins, history and settings stay." "Update" "Cancel" || exit 0
+else
+  ask "Install Output Browser ${VER} for you on this computer?
+
+It uses this computer's Firefox underneath, without changing Firefox or its profiles. Nothing needs an administrator password." "Install" "Cancel" || exit 0
+fi
+
+DEFAULT=no
+if [ -z "$AGAIN" ] && ask "Make Output Browser your default browser, so links from other apps open in it?" "Make default" "Not now"; then DEFAULT=yes; fi
+
+# Output's own Firefox, when it comes inside this file, is kept beside the
+# install: this file's contents disappear when it closes.
+if [ "$FF" = "$HERE/firefox" ]; then
+  mkdir -p "$DEST"
+  rm -rf "$DEST/firefox-own.new"
+  cp -a "$HERE/firefox" "$DEST/firefox-own.new" && rm -rf "$DEST/firefox-own" && mv "$DEST/firefox-own.new" "$DEST/firefox-own" && FF="$DEST/firefox-own"
+fi
+{ echo "--- $(date -Is) installer ${VER}, Firefox from $FF"; } >> "$LOG"
+if ! busy "Installing Output Browser…" env OUTPUT_DEFAULT=$DEFAULT FIREFOX_DIR="$FF" bash "$SRC/install.sh" >> "$LOG" 2>&1; then
+  say "Output Browser couldn't be installed. Nothing you had was changed.
+
+The details are in $LOG"
+  exit 1
+fi
+if ask "Output Browser ${VER} is installed. You'll find it with your other apps." "Open Output" "Close"; then
+  setsid -f "$DEST/run.sh" >/dev/null 2>&1 < /dev/null || "$DEST/run.sh" >/dev/null 2>&1 &
+fi
+exit 0

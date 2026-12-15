@@ -35,3 +35,18 @@ When the system's Firefox (or Output's own build) updates while Output is
 open, Output keeps running the old copy. Within half an hour Help and the ⋯
 menu offer "Restart for Firefox <version>"; the restart goes through the
 launcher, which makes the new copy, and the session comes back.
+
+## The installer
+
+`installer/build.sh` makes `Output-Browser-<version>-x86_64.AppImage`, one
+file that installs Output in a window, with the desktop's own dialogs (KDE's
+or GNOME's) and no terminal or administrator password. It carries Output's
+files and, once the own Firefox build ships, that Firefox too; until then it
+uses the system's Firefox and explains how to get it when it's missing.
+Publishing a release attaches the installer to it (the Installer workflow),
+so the Good Input page can link to the latest release's file. Run again, it
+updates an installed Output.
+
+The browser saves downloads without permission to run them, so the page asks
+people to allow it once: Properties › Permissions › "Allow executing" on
+Plasma; on GNOME, right-click › Properties › "Executable as Program".

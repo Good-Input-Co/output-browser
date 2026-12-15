@@ -1,0 +1,39 @@
+name: Installer
+
+# Builds the one-file installer (installer/build.sh). On a published release
+# it is attached to that release, where the Good Input page links to it; on a
+# pull request that touches the installer it is kept as a test download.
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths: ["installer/**", "install.sh", "VERSION"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    name: Build installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q desktop-file-utils
+      - name: Build
+        id: build
+        run: echo "file=$(bash installer/build.sh dist | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.build.outputs.file }}" --clobber
+      - name: Keep as a test download
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-browser-installer
+          path: dist/*.AppImage
+          retention-days: 7
