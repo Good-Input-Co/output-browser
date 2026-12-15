@@ -769,6 +769,10 @@
                gx: e.clientX - tab.getBoundingClientRect().left, fx: e.clientX - face.left,
                bottom: doc.getElementById("TabsToolbar").getBoundingClientRect().bottom,
                tabBottom: face.bottom,
+               // The divider after the pinned area, where it stood when the tab
+               // was taken: let go left of it, a tab or group is pinned; a
+               // pinned one let go clearly right of it is unpinned.
+               divX: (() => { const d = doc.querySelector("#TabsToolbar [ob-pin-line]"); return d ? d.getBoundingClientRect().right : NaN; })(),
                // Held still a moment, a finger's tab lifts: it can now be
                // dragged along the row. Let go without moving and its menu
                // opens (the menu waits for the lift, so it never catches the drag).
@@ -862,8 +866,51 @@
     const sliding = new WeakMap();
     const middle = t => { const k = sliding.get(t); if (k && Date.now() < k.until) return k.mid; const r = t.getBoundingClientRect(); return r.left + r.width / 2; };
     const groupMiddle = g => { const r = g.getBoundingClientRect(); return r.left + r.width / 2; };
+    // A folded group rides as one piece: its top tab under the pointer, the
+    // whole group taking a neighbour's place.
+    function rideGroup(x, g) {
+      const tab = hold.tab;
+      tab.setAttribute("ob-held", "true");
+      let slot = slotOf(tab, hold.shift);
+      const mid = x - hold.gx + slot.width / 2;
+      const row = gBrowser.visibleTabs.filter(t => t.isConnected && !t.closing && !t.hidden && !t.pinned
+        && (t === tab || (t.group !== g && t.getBoundingClientRect().width > 1)));
+      const i = row.indexOf(tab), before = row[i - 1], after = row[i + 1];
+      const near = slot.width * 0.15;
+      const mOf = t => t.group && t.group !== g ? groupMiddle(t.group) : middle(t);
+      let to = null;
+      if (after && mid > mOf(after) - near) to = ["After", after.group || after];
+      else if (before && mid < mOf(before) + near) to = ["Before", before.group || before];
+      if (to && Date.now() - (hold.swapped || 0) > 60) {
+        tab.style.transform = "";
+        try { gBrowser["moveTab" + to[0]](g, to[1]); log("mouse: group moved " + to[0].toLowerCase() + (to[1].localName === "tab-group" ? " a group" : " a tab")); }
+        catch (err) { log("mouse: group not moved: " + err); }
+        hold.swapped = Date.now();
+        hold.shift = 0;
+        slot = slotOf(tab, 0);
+      }
+      hold.shift = x - hold.gx - slot.left;
+      tab.style.transform = "translateX(" + hold.shift.toFixed(1) + "px)";
+    }
+    // Let go across the divider: pinned or unpinned (groups.js keeps which
+    // groups are pinned).
+    function acrossDivider(h) {
+      if (!h.moved || isNaN(h.divX)) return;
+      const tab = h.tab, g = tab.group?.collapsed ? tab.group : null;
+      const r = tab.getBoundingClientRect(), mid = r.left + r.width / 2;
+      const pins = window.obGroupPins;
+      const isPinned = g ? !!pins?.has(g) : tab.pinned;
+      if (!isPinned && !(tab.group && !g) && mid < h.divX - 4) {
+        if (g) pins?.set(g, true); else gBrowser.pinTab(tab);
+        log("mouse: let go left of the divider, " + (g ? "group" : "tab") + " pinned");
+      } else if (isPinned && mid > h.divX + r.width / 2) {
+        if (g) pins?.set(g, false, true); else gBrowser.unpinTab(tab);
+        log("mouse: let go right of the divider, " + (g ? "group" : "tab") + " unpinned");
+      }
+    }
     function ride(x) {
       const tab = hold.tab;
+      if (tab.group?.collapsed) { rideGroup(x, tab.group); return; }
       tab.setAttribute("ob-held", "true");
       let slot = slotOf(tab, hold.shift);
       const mid = x - hold.gx + slot.width / 2;
@@ -883,6 +930,10 @@
       else if (tab.group && (!before || before.group !== tab.group) && mid < own - slot.width * 0.6) to = ["Before", tab.group];
       // A loose tab never lands between a group's tabs: it passes the whole
       // group at once, once its middle passes the group's middle.
+      // A loose tab carried onto an open group's first or last tab joins the
+      // group there; a folded group it passes whole.
+      else if (!tab.group && after?.group && !after.group.collapsed && mid > middle(after) - near) to = ["Join", after, "Before"];
+      else if (!tab.group && before?.group && !before.group.collapsed && mid < middle(before) + near) to = ["Join", before, "After"];
       else if (!tab.group && after?.group && mid > groupMiddle(after.group)) to = ["After", after.group];
       else if (!tab.group && before?.group && mid < groupMiddle(before.group)) to = ["Before", before.group];
       if (to && Date.now() - (hold.swapped || 0) > 60) {
@@ -891,10 +942,14 @@
         try {
           const move = gBrowser["moveTab" + to[0]];
           const wasLoose = !tab.group;
-          if (move) move.call(gBrowser, tab, to[1]);
+          if (to[0] === "Join") {
+            to[1].group.addTabs([tab]);
+            gBrowser["moveTab" + to[2]](tab, to[1]);
+            log("mouse: tab joined the open group");
+          } else if (move) move.call(gBrowser, tab, to[1]);
           else if (to[1].localName === "tab") gBrowser.moveTabTo(tab, to[1]._tPos);
           // Passing a group, a loose tab stays loose.
-          if (wasLoose && tab.group) { try { gBrowser.ungroupTab ? gBrowser.ungroupTab(tab) : tab.group.removeTab?.(tab); } catch (e) {} log("mouse: tab kept out of the group it passed"); }
+          if (to[0] !== "Join" && wasLoose && tab.group) { try { gBrowser.ungroupTab ? gBrowser.ungroupTab(tab) : tab.group.removeTab?.(tab); } catch (e) {} log("mouse: tab kept out of the group it passed"); }
         } catch (err) { log("mouse: tab not moved: " + err); }
         hold.swapped = Date.now();
         hold.shift = 0;
@@ -907,7 +962,7 @@
           sliding.set(t, { mid: r.left + r.width / 2, until: Date.now() + 150 });
           try { t.animate([{ transform: "translateX(" + d + "px)" }, { transform: "none" }], { duration: 140, easing: "ease-out" }); } catch (err) {}
         }
-        log("mouse: tab moved " + to[0].toLowerCase() + " " + (to[1].localName === "tab" ? "a tab" : "its group"));
+        if (to[0] !== "Join") log("mouse: tab moved " + to[0].toLowerCase() + " " + (to[1].localName === "tab" ? "a tab" : "its group"));
       }
       hold.shift = x - hold.gx - slot.left;
       tab.style.transform = "translateX(" + hold.shift.toFixed(1) + "px)";
@@ -934,6 +989,7 @@
         hold = null; return;
       }
       if (!h.mouse && h.picked && !h.moved && Date.now() - h.at >= 450) { letGo(h.tab); hold = null; openHoldMenu(h.tab, h.x, h.y, "pointer"); return; }
+      if ((h.mouse || h.rode) && !piece) try { acrossDivider(h); } catch (err) { log("divider: " + err); }
       if (h.mouse || h.rode) settle(h.tab, !piece); else letGo(h.tab);
       hold = null;
       if (piece && !piece.pulled) dropPiece(true, "let go before it was out");

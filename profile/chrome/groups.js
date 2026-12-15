@@ -99,30 +99,6 @@
   for (const ev of ["TabOpen", "TabClose", "TabSelect", "TabMove", "TabPinned", "TabUnpinned", "TabGrouped", "TabUngrouped",
                     "TabGroupCreate", "TabGroupRemoved", "TabGroupCollapse", "TabGroupExpand", "TabAttrModified"])
     strip.addEventListener(ev, e => { if (ev !== "TabAttrModified" || e.detail?.changed?.includes("selected")) soon(); });
-  // ---- Dragging across the divider. A loose tab or group let go in front of
-  // a pinned group is pinned; a pinned group let go after something loose is
-  // unpinned. Only moves made by a drag count, so the placing above never
-  // pins or unpins anything.
-  let dragging = false;
-  strip.addEventListener("dragstart", () => { dragging = true; }, true);
-  doc.addEventListener("dragend", () => setTimeout(() => { dragging = false; }, 300), true);
-  strip.addEventListener("TabMove", e => {
-    if (!dragging || placing) return;
-    const t = e.target, g = t?.group || null;
-    const box = strip.arrowScrollbox || doc.getElementById("tabbrowser-arrowscrollbox");
-    const items = [...(box?.children || [])].filter(el =>
-      (el.localName === "tab-group" || (el.classList?.contains("tabbrowser-tab") && !el.pinned)) && !el.closing);
-    const piece = g || t;
-    const at = items.indexOf(piece);
-    if (at < 0) return;
-    const pinnedAfter = items.slice(at + 1).some(el => el.localName === "tab-group" && pinned.has(el.id));
-    const looseBefore = items.slice(0, at).some(el => !(el.localName === "tab-group" && pinned.has(el.id)));
-    setTimeout(() => {
-      if (g && !pinned.has(g.id) && pinnedAfter) { log("dragged " + nameOf(g) + " into the pinned area"); setPinned(g, true); }
-      else if (g && pinned.has(g.id) && looseBefore) { log("dragged " + nameOf(g) + " out of the pinned area"); setPinned(g, false, true); }
-      else if (!g && !t.pinned && pinnedAfter) { log("dragged a tab into the pinned area"); try { gBrowser.pinTab(t); } catch (err) { log("pin: " + err); } }
-    }, 0);
-  });
   window.SessionStore?.promiseAllWindowsRestored?.then(() => { loadPins(); soon(); });
   setTimeout(soon, 500);
 
@@ -232,6 +208,8 @@
     }
     soon();
   };
+  // For the tab pull (output.uc.js): pinning by dragging across the divider.
+  window.obGroupPins = { has: g => !!g && pinned.has(g.id), set: setPinned };
   doc.addEventListener("popupshowing", e => {
     const p = panel();
     if (!p || e.target !== p) return;
