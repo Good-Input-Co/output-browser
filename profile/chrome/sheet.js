@@ -453,6 +453,19 @@
       };
     }
   } catch (e) { log("passwords: " + e); }
+  // Typing about:logins in the address, or a link to it, lands on the same
+  // page: the tab that would show Firefox's manager shows Output's instead.
+  try {
+    gBrowser.addTabsProgressListener({
+      onLocationChange(browser, wp, req, loc) {
+        if (!wp?.isTopLevel || !loc || loc.spec.split(/[?#]/)[0] !== "about:logins") return;
+        const want = PAGES.settings + "#key/logins";
+        browser.loadURI(Services.io.newURI(want), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          loadFlags: Ci.nsIWebNavigation.LOAD_FLAGS_REPLACE_HISTORY });
+        log("passwords: about:logins went to Output's page");
+      },
+    });
+  } catch (e) { log("passwords: " + e); }
   // Settings: Output's own page, in place of Firefox's. A request for one of
   // Firefox's whole panes opens the matching section, and a link to one part
   // of Firefox's page opens the section or page that holds that part in
