@@ -25,6 +25,7 @@ grep -aq "\[output-browser\] search engine: " "$LOG" || { echo "startup: start-u
 grep -aq "\[output-browser\] downloads pill: ready" "$LOG" || { echo "startup: the downloads pill never started"; fail=1; }
 grep -aq "\[output-browser\] logins: ready" "$LOG" || { echo "startup: Spaces' logins never started"; fail=1; }
 grep -aq "\[output-browser\] site info: ready" "$LOG" || { echo "startup: site info never started"; fail=1; }
+grep -aq "\[output-browser\] tab row: media details reader ready" "$LOG" || { echo "startup: media details reader never started"; fail=1; }
 grep -aq "\[output-browser\] rest: idle: drawing capped" "$LOG" || { echo "startup: an idle window never rested"; fail=1; }
 if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
   echo "startup: a part of Output threw while starting (above)"; fail=1
