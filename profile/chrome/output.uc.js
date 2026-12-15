@@ -775,7 +775,7 @@
                // The divider after the pinned area, where it stood when the tab
                // was taken: let go left of it, a tab or group is pinned; a
                // pinned one let go clearly right of it is unpinned.
-               divX: (() => { const d = doc.querySelector("#TabsToolbar [ob-pin-line]"); return d ? d.getBoundingClientRect().right : NaN; })(),
+               divX: divider(tab),
                // Held still a moment, a finger's tab lifts: it can now be
                // dragged along the row. Let go without moving and its menu
                // opens (the menu waits for the lift, so it never catches the drag).
@@ -899,10 +899,21 @@
     }
     // Let go across the divider: pinned or unpinned (groups.js keeps which
     // groups are pinned).
+    // The divider: the right edge of the pinned area (pinned tabs and pinned
+    // groups), leaving out what is being taken. None when nothing is pinned.
+    function divider(tab) {
+      const own = tab.group?.collapsed ? tab.group : null;
+      let x = NaN;
+      const take = el => { const r = el.getBoundingClientRect(); if (r.width > 1 && !(r.right <= x)) x = r.right; };
+      for (const t of gBrowser.tabs) if (t.pinned && !t.closing && t !== tab) take(t);
+      for (const g of doc.querySelectorAll("#tabbrowser-tabs tab-group")) if (g !== own && window.obGroupPins?.has(g)) take(g);
+      return x;
+    }
     // Measured by the pointer, not the tab's middle: a wide tab let go with
     // the pointer over the pinned area is meant for it.
     function acrossDivider(h, e) {
-      if (!h.moved || isNaN(h.divX)) return;
+      if (!h.moved) return;
+      if (isNaN(h.divX)) { log("divider: none, nothing is pinned"); return; }
       const tab = h.tab, g = h.grp && tab.group === h.grp ? h.grp : null;
       const mid = e.clientX;
       log("divider: let go at " + Math.round(mid) + ", divider " + Math.round(h.divX) + ", " + (g ? "group " + JSON.stringify(g.label || "") : "tab") +
@@ -930,6 +941,12 @@
         && (t === tab || t.getBoundingClientRect().width > 1));
       const i = row.indexOf(tab), before = row[i - 1], after = row[i + 1];
       const own = slot.left + slot.width / 2;
+      // For the self-check: each time a group becomes the tab's neighbour.
+      const nb = (before?.group ? "before:" + (before.group.label || "") + (before.group.collapsed ? "/folded" : "/open") : "") +
+                 (after?.group ? " after:" + (after.group.label || "") + (after.group.collapsed ? "/folded" : "/open") : "");
+      if (nb && nb !== hold.nb) log("mouse: next to a group, " + nb.trim() + ", tab middle " + Math.round(mid) +
+        (before?.group ? ", before's middle " + Math.round(middle(before)) + ", its group's " + Math.round(groupMiddle(before.group)) : ""));
+      hold.nb = nb;
       let to = null;
       // It takes a neighbour's place a little before their middles meet, so
       // carried back to where it started it is back in its own place.
