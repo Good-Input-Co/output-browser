@@ -1364,6 +1364,24 @@
 #TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab[selected] .tab-background {
   outline: 2px solid var(--tab-group-color) !important; outline-offset: -2px !important;
 }
+/* Icons only on the tray: the tab you're on keeps its name (or, if you're
+   not in the group, the one that was on top); every other tab is its
+   page's icon in a square, so an open group stays short in the row. */
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab:not([selected])[fadein]:not([closing]) {
+  flex: 0 0 36px !important; width: 36px !important; min-width: 36px !important; max-width: 36px !important;
+}
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab.tabbrowser-tab[ob-top][fadein]:not([closing]) {
+  flex: 1 1 0 !important; width: auto !important; min-width: 120px !important; max-width: 220px !important;
+}
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab.tabbrowser-tab[selected][fadein]:not([closing]) {
+  flex: 1 1 0 !important; min-width: 170px !important; max-width: 260px !important;
+}
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-content { padding: 0 !important; justify-content: center !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) :is(.tab-label-container, .tab-close-button) { display: none !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]) .tabbrowser-tab:not([selected]) .tab-icon-stack { margin: 0 !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab[ob-top] .tab-content { padding-inline: 12px 8px !important; justify-content: flex-start !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab[ob-top] .tab-label-container { display: flex !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar tab-group:not([collapsed]):not(:has(.tabbrowser-tab[selected])) .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
 
 /* Pinned groups sit in the pinned area at pinned-tab size: the page's icon
    with the colour card behind it. Fanned, they open like any group. */
