@@ -195,7 +195,7 @@
 #urlbar-input, #urlbar .urlbar-input { margin-inline: var(--ob-field-in, 14px) 6px !important; }
 /* The caret and the words in the field start on the same line as the
    surface's labels and chips below; the surface measures and keeps it so. */
-#tracking-protection-icon-container, #page-action-buttons > :not(#urlbar-zoom-button),
+#tracking-protection-icon-container, #page-action-buttons > :not(#urlbar-zoom-button, #ob-dl),
 #identity-icon-label, #urlbar-label-box, #urlbar-search-mode-indicator,
 #urlbar-searchmode-switcher, .searchmode-switcher, #searchmode-switcher-chicklet { display: none !important; }
 
