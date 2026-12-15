@@ -796,7 +796,10 @@
 
 /* ---- A tab whose page is unloaded (asleep until you tap it) shows a dimmed,
    grey icon and name. */
-#TabsToolbar .tabbrowser-tab[pending]:not([selected]) :is(.tab-icon-image, .tab-icon-stack) { opacity: .42 !important; filter: grayscale(1) !important; }
+#TabsToolbar .tabbrowser-tab[pending]:not([selected]) .tab-icon-stack { opacity: .42 !important; filter: grayscale(1) !important; }
+/* Once only: the icon inside the stack (and Firefox's own unloaded-tab fade
+   on it) would dim it a second time, so it reads as a fade-out. */
+#TabsToolbar .tabbrowser-tab[pending] .tab-icon-image { opacity: 1 !important; filter: none !important; }
 #TabsToolbar .tabbrowser-tab[pending]:not([selected]) .tab-label-container { opacity: .6 !important; }
 
 /* ---- Too many tabs: every tab gives up width before the row scrolls. Tabs
