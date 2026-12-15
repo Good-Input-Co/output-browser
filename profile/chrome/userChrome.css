@@ -1335,8 +1335,6 @@
   position: relative !important; margin-inline: 0 6px !important; gap: 0 !important;
   border-radius: 11px !important;
 }
-/* Folded, a group is only as wide as its piece (its fanned width). */
-#TabsToolbar#TabsToolbar tab-group[collapsed] { flex: 0 0 auto !important; }
 
 /* Folded: the piece. 12 px at its left edge hold the two colour edges. */
 /* The edges stop where the tab begins: a tab you're not on is see-through,
@@ -1360,17 +1358,21 @@
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab:not([ob-top]) { display: none !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top][fadein]:not([closing]) {
   display: flex !important; visibility: visible !important; position: relative !important; z-index: 1 !important;
-  /* As wide as the group is fanned, never so narrow that the name goes. */
-  flex: 0 1 var(--ob-fan-w, 240px) !important; width: var(--ob-fan-w, 240px) !important;
-  min-width: 160px !important; max-width: max(160px, var(--ob-fan-w, 240px)) !important;
+  flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important;
   margin-inline: 0 !important; overflow: visible !important;
 }
-/* The piece shows its page's icon and name (shortened like any tab's name),
-   never an icon only, with the count right after the name. */
+/* The piece shows its page's icon and name, never an icon only. The name
+   ends where the group's tabs end when fanned (groups.js measures that), so
+   where it stops tells the group's span; at least a short name always
+   shows. The count sits right after the name. */
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content {
   padding-inline: 12px 10px !important; justify-content: flex-start !important;
 }
-#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-label-container { display: flex !important; flex: 0 1 auto !important; min-width: 0 !important; }
+#TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-label-container {
+  display: flex !important; flex: 0 1 auto !important; min-width: 0 !important;
+  /* fanned width, less the colour edges, padding, icon and count */
+  max-width: max(96px, calc(var(--ob-fan-w, 240px) - 76px)) !important;
+}
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-close-button { display: none !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-icon-stack { margin-inline-end: 8px !important; }
 #TabsToolbar#TabsToolbar tab-group[collapsed] .tabbrowser-tab[ob-top] .tab-content[ob-n]::after {
