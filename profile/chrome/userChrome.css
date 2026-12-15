@@ -1258,8 +1258,10 @@
    it shows, its bottom edge going off the window. When the row hides, it
    slides up under the address row and the page slides back up to just
    under the address row's chin. Both move by transform only. */
-#navigator-toolbox { position: relative; z-index: 3 !important; }
-#navigator-toolbox[ob-folded] #TabsToolbar { margin-bottom: -38px !important; }
+/* The page area starts under the address row whatever the row does (it is
+   pulled up by the row's height), and moves down only by transform. The
+   row itself keeps its place in the toolbar, which clips anything outside. */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #browser { margin-top: -38px !important; }
 #browser { transition: transform 180ms cubic-bezier(.2,0,0,1) !important; }
 #tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
 /* The whole page area moves (not just the page box), so nothing of it lies
