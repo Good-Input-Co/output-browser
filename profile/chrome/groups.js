@@ -42,6 +42,15 @@
     return tabs.find(t => t.selected) ||
       tabs.reduce((a, b) => ((b.lastSeenActive || 0) > (a?.lastSeenActive || 0) ? b : a), tabs[0]);
   };
+  // A folded group takes the width it has fanned (no wider), so its tabs
+  // open where it lay; the folded piece's name shortens to fit. The width is
+  // measured each time it fans; until then it is worked out from its tabs.
+  const fanWidth = new WeakMap();
+  const fannedSpan = g => {
+    if (fanWidth.has(g)) return fanWidth.get(g);
+    const n = g.tabs.filter(t => !t.closing).length;
+    return n * 40 + (g.tabs.includes(gBrowser.selectedTab) ? 164 : 0) + 12;
+  };
   let placing = false;
   const refresh = () => {
     const all = groups();
@@ -57,6 +66,7 @@
       }
       g.toggleAttribute("ob-pinned", pinned.has(g.id));
       g.style.setProperty("--ob-k", String(g.collapsed ? 1 : tabs.length));
+      g.style.setProperty("--ob-fan-w", Math.round(fannedSpan(g)) + "px");
     }
     // The divider sits after the last pinned thing.
     const pg = all.filter(g => pinned.has(g.id));
@@ -127,16 +137,6 @@
   // needs the mouse to have moved since; after a fold, nothing fans again
   // until the mouse moves.
   let movedAt = 0, fannedAt = 0, foldedAt = 0, mx = -1, my = -1, cx = -1;
-  // A folded group can be much wider than it is fanned (one tab with its
-  // name, against a row of small tabs). A rest fans it only where its fanned
-  // tabs will be, so they open under the mouse rather than away from it.
-  // The width is measured each time it fans; until then it is worked out.
-  const fanWidth = new WeakMap();
-  const fannedSpan = g => {
-    if (fanWidth.has(g)) return fanWidth.get(g);
-    const n = g.tabs.filter(t => !t.closing).length;
-    return n * 40 + (g.tabs.includes(gBrowser.selectedTab) ? 164 : 0) + 12;
-  };
   const withinFan = (g, x) => {
     const r = g.getBoundingClientRect();
     return x < 0 || x <= r.left + fannedSpan(g);
@@ -169,7 +169,7 @@
   const fan = (g, why) => {
     if (!g || !g.collapsed) return;
     g.collapsed = false; fannedAt = performance.now();
-    setTimeout(() => { if (!g.collapsed) { const w = g.getBoundingClientRect().width; if (w > 20) fanWidth.set(g, w); } }, 400);
+    setTimeout(() => { if (!g.collapsed) { const w = g.getBoundingClientRect().width; if (w > 20) { fanWidth.set(g, w); g.style.setProperty("--ob-fan-w", Math.round(w) + "px"); } } }, 400);
     log("fanned " + nameOf(g) + " (" + why + "), " + g.tabs.length + " tabs");
   };
   const fold = (g, why) => {
