@@ -22,6 +22,7 @@ grep -a "\[output-browser\]" "$LOG" | tail -n 80
 fail=0
 grep -aq "\[output-browser\] Shuffle isn't here" "$LOG" || { echo "startup: Output's window script never ran"; fail=1; }
 grep -aq "\[output-browser\] search engine: " "$LOG" || { echo "startup: start-up stopped before its last step"; fail=1; }
+grep -aq "\[output-browser\] downloads pill: ready" "$LOG" || { echo "startup: the downloads pill never started"; fail=1; }
 grep -aq "\[output-browser\] logins: ready" "$LOG" || { echo "startup: Spaces' logins never started"; fail=1; }
 grep -aq "\[output-browser\] rest: idle: drawing capped" "$LOG" || { echo "startup: an idle window never rested"; fail=1; }
 if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
