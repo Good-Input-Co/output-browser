@@ -148,9 +148,11 @@
       // count shows on the under part; the box grows up as much as down, so
       // it stays level with the back arrow. In a pulled-out tab's window the
       // under part slides up behind the card: one card, one tab.
-      const MARK = '<defs><clipPath id="ob-box"><rect class="ob-under" x="3" y="3.835" width="14" height="12.33" rx="3.2"/></clipPath></defs>' +
-        '<rect class="ob-under" x="3" y="3.835" width="14" height="12.33" rx="3.2" fill="currentColor"/>' +
-        '<g clip-path="url(#ob-box)"><rect class="ob-card" x="3" y="3.835" width="14" height="11" rx="3.2" fill="currentColor"/></g>' +
+      // Shapes live in userChrome.css only: an attribute here would beat its
+      // rules (a user sheet ranks below the page's own presentation).
+      const MARK = '<defs><clipPath id="ob-box"><rect class="ob-under"/></clipPath></defs>' +
+        '<rect class="ob-under" fill="currentColor"/>' +
+        '<g clip-path="url(#ob-box)"><rect class="ob-card" fill="currentColor"/></g>' +
         '<text id="ob-count" x="10" y="11.9" text-anchor="middle" dominant-baseline="central">1</text>';
       const wrap = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
       wrap.className = "ob-ico";
