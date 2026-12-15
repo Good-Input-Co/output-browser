@@ -61,6 +61,9 @@ F="$DEST/firefox"
 # The program under the browser's own name (a second name for the same
 # file), so nothing matches it to the system's Firefox by its file name.
 ln -f "$F/$BIN" "$F/output-browser-gecko"
+# Mozilla's own Firefox starts through a small launcher that runs the program
+# named like itself plus -bin, so that name is given too.
+[ -x "$F/$BIN-bin" ] && ln -f "$F/$BIN-bin" "$F/output-browser-gecko-bin"
 mkdir -p "$F/defaults/pref" "$F/distribution" "$F/browser/chrome/icons/default"
 cp "$DEST/kit/config-prefs.js" "$F/defaults/pref/"
 cp "$DEST/kit/config.js" "$F/config.js"
