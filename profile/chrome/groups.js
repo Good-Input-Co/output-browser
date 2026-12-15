@@ -133,6 +133,11 @@
     mx = e.screenX; my = e.screenY; movedAt = performance.now();
     // Moved off a group the rest fanned, where no leave was reported (the
     // leave came while the mouse was still): it folds now.
+    // A small move that stays on a folded group starts a rest there (no
+    // "entered" is reported when the mouse never left it).
+    if (e.pointerType === "mouse" || e.mozInputSource === MouseEvent.MOZ_SOURCE_MOUSE) {
+      if (!hoverOpened && !(e.buttons & 1) && !menusOpen && !window.obPulling) restOn(pieceGroup(e.target));
+    }
     const g = hoverOpened;
     if (g && !leaveTimer && !menusOpen && !window.obPulling && !g.matches(":hover"))
       leaveTimer = setTimeout(() => { leaveTimer = 0; if (hoverOpened === g && !g.matches(":hover") && !menusOpen) fold(g, "mouse moved away"); }, 250);
@@ -203,7 +208,9 @@
     if (e.buttons & 1) return;
     const inside = e.target.closest?.("tab-group");
     if (hoverOpened && inside === hoverOpened) { clearTimeout(leaveTimer); leaveTimer = 0; }
-    const g = pieceGroup(e.target);
+    restOn(pieceGroup(e.target));
+  });
+  function restOn(g) {
     if (!g || hoverTimer) return;
     hoverTimer = setTimeout(() => {
       hoverTimer = 0;
@@ -213,7 +220,7 @@
       fan(g, "mouse rested");
       hoverOpened = g;
     }, 300);
-  });
+  }
   strip.addEventListener("pointerout", e => {
     if (e.pointerType !== "mouse") return;
     const from = e.target.closest?.("tab-group");
