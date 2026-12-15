@@ -172,11 +172,34 @@
 /* ---- the address: a 32 px pill, with the extensions at its right end */
 /* The pill is drawn on the address's container, so it joins the extension
    buttons after it. Firefox's own background only shows for the results. */
+/* At rest the field is sunk (Itasca 2.0): one step below the bar, a dark
+   line along its top that fades round the ends into a light line along its
+   bottom. It is half the window wide and sits mid-row with its extensions,
+   leaving empty bar either side to grab the window by; on a narrow window
+   the field gives way before that empty bar does. Open, the results sheet
+   stays solid (Firefox's own background, below). */
 #urlbar-container {
-  margin-inline: 2px 0 !important; padding: 0 !important;
+  margin-inline: auto 0 !important; padding: 0 !important;
   height: 32px !important; align-self: center !important;
-  background: var(--ob-raised) !important; border-radius: 16px !important;
+  flex: 0 1 auto !important; min-width: 0 !important;
+  width: clamp(240px, 50vw, calc(100vw - 440px)) !important;
+  max-width: clamp(240px, 50vw, calc(100vw - 440px)) !important;
+  position: relative !important; border-radius: 16px !important;
+  background: var(--k-sunk) !important;
 }
+/* The edge is a ring drawn over the field, so the field keeps its size. */
+#urlbar-container::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: 1px solid transparent; border-radius: 16px;
+  background: linear-gradient(var(--k-sunk-top) 20%, var(--k-sunk-bottom) 80%) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+}
+/* In use (focused, typing, favorites showing) the field is solid as before. */
+#urlbar-container:has(#urlbar:is([focused], [open], [ob-surface])) { background: var(--ob-raised) !important; }
+#urlbar-container:has(#urlbar:is([focused], [open], [ob-surface]))::before { display: none; }
+/* The other half of the centring: the space after the field and its
+   extensions matches the space before it. */
+#nav-bar #nav-bar-customization-target > #unified-extensions-button { margin-inline-start: auto !important; }
 #urlbar:not([open]) { --toolbar-field-border-color: transparent !important; --toolbar-field-focus-border-color: transparent !important; }
 #urlbar:not([open]), #urlbar:not([open]) :is(#urlbar-background, .urlbar-background) {
   background: transparent !important; border-color: transparent !important;
