@@ -455,7 +455,9 @@
     doc.getElementById("ob-tabs")?.toggleAttribute("checked", on);
   }
   function updateCount() {
-    const n = gBrowser.visibleTabs ? gBrowser.visibleTabs.length : gBrowser.tabs.length;
+    // Every tab in this window's Space, folded groups' tabs included
+    // (visibleTabs leaves those out).
+    const n = gBrowser.tabs.filter(t => !t.hidden && !t.closing).length;
     const c = doc.getElementById("ob-count");
     if (c) { c.textContent = n > 99 ? "99" : String(n); c.toggleAttribute("ob-two", n > 9); }
     doc.getElementById("ob-tabs")?.setAttribute("tooltiptext", n === 1 ? "1 tab" : n + " tabs");

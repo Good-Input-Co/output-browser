@@ -169,7 +169,27 @@
     g.collapsed = false; fannedAt = performance.now();
     setTimeout(() => { if (!g.collapsed) { const w = g.getBoundingClientRect().width; if (w > 20) { fanWidth.set(g, w); g.style.setProperty("--ob-fan-w", Math.round(w) + "px"); } } }, 400);
     log("fanned " + nameOf(g) + " (" + why + "), " + g.tabs.length + " tabs");
+    requestAnimationFrame(() => requestAnimationFrame(fitTrays));
   };
+  // A fanned tray keeps the folded width only while the row has room for it:
+  // when holding that width would push other tabs out of the row (a narrow
+  // window, a tab opened beside it), the tray gives the difference back, so
+  // the row only scrolls when its tabs truly don't fit.
+  const fitTrays = () => {
+    const sb = strip.arrowScrollbox?.scrollbox;
+    if (!sb) return;
+    for (const g of groups()) {
+      const held = parseFloat(g.style.getPropertyValue("--ob-fold-w")) || 0;
+      if (g.collapsed || !held) continue;
+      const over = Math.ceil(sb.scrollWidth - sb.clientWidth);
+      if (over <= 0) return;
+      const w = Math.max(0, held - over);
+      g.style.setProperty("--ob-fold-w", w + "px");
+      log("tray " + nameOf(g) + " gave back " + Math.round(held - w) + "px so the row fits");
+    }
+  };
+  for (const ev of ["TabOpen", "TabClose", "TabGroupExpand"]) strip.addEventListener(ev, () => setTimeout(fitTrays, 0));
+  window.addEventListener("resize", () => setTimeout(fitTrays, 0));
   const fold = (g, why) => {
     if (hoverOpened === g) hoverOpened = null;
     if (!g || g.collapsed) return;
