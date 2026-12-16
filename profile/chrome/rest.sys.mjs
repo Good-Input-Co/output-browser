@@ -8,18 +8,17 @@
 //    through Firefox's own frame cap (gfx.display.max-frame-rate, read on
 //    every frame). The first touch, key, wheel or pointer move lifts it.
 //    A cap the person set themselves is never touched.
-//    That cap only slows the pages' own drawing. Animations the page hands to
-//    the compositor (most CSS animations, GitHub's among them) are run there
-//    on every screen refresh and never see it, so while resting they are also
-//    taken back to the page (layers.offmainthreadcomposition.async-animations
-//    off), where the cap holds them to REST_FPS too.
+//    That cap doesn't reach a page that runs an animation forever: on
+//    Wayland such a page keeps the screen redrawing at its full rate whatever
+//    cap is set (GitHub's tab bars run one that shows nothing). So while
+//    resting, the pages on show also hold their endless animations still
+//    (OBRest actor), and let them go on the first input.
 // 2. Sleeping tabs. A tab nobody has looked at for the chosen time is put to
 //    sleep (its page is unloaded; it reloads when opened, like Firefox's own
 //    low-memory unloading). Pinned tabs, the tab on show, tabs playing sound
 //    or sharing the camera, microphone or screen are never put to sleep.
 const CAP = "gfx.display.max-frame-rate";
 const OURS = "outputbrowser.rest.capped";   // set while the cap is Output's own
-const OMTA = "layers.offmainthreadcomposition.async-animations";
 const IDLE_MS = 20000, REST_FPS = 30, TICK_MS = 5000;
 const log = m => console.log("[output-browser] rest: " + m);
 let last = Date.now(), timer = null, sleepTick = 0;
@@ -39,6 +38,18 @@ function busy() {
   return "";
 }
 
+// The page on show in each window holds its endless animations while resting.
+async function holdPages(hold) {
+  let n = 0;
+  for (const w of windows()) {
+    try {
+      const actor = w.gBrowser.selectedBrowser?.browsingContext?.currentWindowGlobal?.getActor("OBRest");
+      if (actor) n += (await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free")) || 0;
+    } catch (e) {}
+  }
+  if (n) log((hold ? "held " : "let go ") + n + " endless page animation(s)");
+}
+
 function capped() { return Services.prefs.getBoolPref(OURS, false); }
 function setCap(want) {
   if (want === capped()) return;
@@ -46,12 +57,16 @@ function setCap(want) {
     // The person's own cap wins.
     if (Services.prefs.prefHasUserValue(CAP)) return;
     Services.prefs.setIntPref(CAP, REST_FPS);
-    if (!Services.prefs.prefHasUserValue(OMTA)) { Services.prefs.setBoolPref(OMTA, false); Services.prefs.setBoolPref(OURS + "Anim", true); }
+    holdPages(true);
     Services.prefs.setBoolPref(OURS, true);
-    log("idle: drawing capped at " + REST_FPS + " a second, page animations included");
+    log("idle: drawing capped at " + REST_FPS + " a second");
   } else {
     Services.prefs.clearUserPref(CAP);
-    if (Services.prefs.getBoolPref(OURS + "Anim", false)) { Services.prefs.clearUserPref(OMTA); Services.prefs.clearUserPref(OURS + "Anim"); }
+    holdPages(false);
+    // From 0.1's first try, which used a pref for this.
+    if (Services.prefs.getBoolPref(OURS + "Anim", false)) {
+      Services.prefs.clearUserPref("layers.offmainthreadcomposition.async-animations"); Services.prefs.clearUserPref(OURS + "Anim");
+    }
     Services.prefs.clearUserPref(OURS);
   }
 }
