@@ -176,6 +176,9 @@
   }
   let chosenSite = "";
   P.pages.permissions = { sec: "perm", reset: () => { chosenSite = ""; }, draw: async (body, ctx) => {
+    // Opened from a site's info sheet: #perm/permissions/<origin> picks it.
+    const asked = decodeURIComponent(location.hash.slice(1).split("/")[2] || "");
+    if (/^https?:\/\//.test(asked)) { chosenSite = asked; history.replaceState(null, "", "#perm/permissions"); }
     const { seg, sw, rowEl, get, set } = S();
     const all = [
       seg("Location", "", "permissions.default.geo", 0, [["Ask", 0], ["Block", 2]]),
@@ -896,6 +899,58 @@
     } catch (e) {}
     return "";
   }
+  // Firefox underneath: its version, whether Output has been checked on it
+  // (firefox-tested.txt holds the newest major version checked), and a
+  // restart when a newer one waits.
+  function firefoxRow() {
+    const v = Services.appinfo.version, major = parseInt(v, 10);
+    let tested = 0;
+    try { const f = Services.dirsvc.get("UChrm", Ci.nsIFile); f.append("firefox-tested.txt"); if (f.exists()) tested = parseInt(readFile(f), 10) || 0; } catch (e) {}
+    const U = win()?.obUpdates;
+    let note = "Your system's Firefox, updated with the system";
+    if (tested && major > tested) note = "Firefox " + major + " is newer than Output has been checked on (" + tested + "). Tell us if anything looks wrong.";
+    const ctl = [el("div", "val info", v + " · " + Services.appinfo.appBuildID)];
+    if (U?.firefox) { note = "Firefox " + U.firefox + " is installed and waits for a restart. Your tabs come back."; ctl.push(pill("Restart", () => U.restartForFirefox())); }
+    return row("Firefox underneath", note, ...ctl);
+  }
+  function readFile(f) {
+    const s = Cc["@mozilla.org/network/file-input-stream;1"].createInstance(Ci.nsIFileInputStream);
+    s.init(f, -1, 0, 0);
+    const t = Cc["@mozilla.org/scriptableinputstream;1"].createInstance(Ci.nsIScriptableInputStream);
+    t.init(s);
+    const v = t.read(t.available()).trim();
+    s.close();
+    return v;
+  }
+  // Updates for Output itself (updates.js): what's out, and one tap to get it.
+  function updatesRow() {
+    const U = win()?.obUpdates;
+    if (!U) return row("Output updates", "Not available in this window");
+    let note = null;
+    const b = pill("Check now", async () => {
+      if (U.latest) {
+        const v = U.latest.v;
+        OB.ask("Update Output to " + v + "?", "Output downloads " + v + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
+          b.textContent = "Updating…";
+          if (!(await U.apply())) { show(U.latest); throw new Error("the update stopped part way, and nothing was changed"); }
+        });
+      } else {
+        b.textContent = "Checking…";
+        await U.check();
+        if (!U.latest) { b.textContent = "Up to date"; setTimeout(() => show(null), 3000); }
+      }
+    });
+    const r = row("Output updates", "Checked once a day", b);
+    note = r.querySelector(".tx span");
+    function show(l) {
+      if (!note) return;
+      note.hidden = false;
+      if (l) { note.textContent = "Output " + l.v + " is ready. Output restarts to finish, and your tabs come back."; b.textContent = "Update to " + l.v; }
+      else { note.textContent = "Checked once a day"; b.textContent = "Check now"; }
+    }
+    U.watch(show);
+    return r;
+  }
   async function details() {
     let snap = {};
     try { snap = await imp("resource://gre/modules/Troubleshoot.sys.mjs").Troubleshoot.snapshot(); } catch (e) { log("settings: snapshot " + e); }
@@ -1002,7 +1057,10 @@
       row("Restart with extensions off", "Firefox's Troubleshoot Mode. It also switches Output's look off, so it shows plain Firefox until you restart.",
         sure("Restart…", "Restart with extensions off", () => S().restart("safe"), "", "Output shows plain Firefox until you restart it again.")),
       row("Reset Output", "Puts every setting on these pages and Output's look back to new. Keeps saved sites, passwords, history and open tabs.",
-        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")));
+        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")),
+      row("Uninstall Output", "Removes Output from this computer. Firefox itself isn't touched.",
+        sure("Uninstall…", "Uninstall", () => uninstall(false), "", "Output closes and is removed. Your profile (sign-ins, saved sites, history) is kept, so installing again brings it back."),
+        sure("Remove everything…", "Uninstall and remove everything", () => uninstall(true), "red", "Output closes and is removed with your profile: sign-ins, saved sites, passwords and history on this computer. This can't be undone.")));
     L.append(h3("Something not working?"), fix);
     const gh = list();
     gh.append(
@@ -1017,9 +1075,15 @@
     const ext = (await (imp("resource://gre/modules/AddonManager.sys.mjs").AddonManager.getAddonsByTypes(["extension"]))).filter(a => a.isActive && !a.hidden);
     const profDir = Services.dirsvc.get("ProfD", Ci.nsIFile);
     let policies = 0; try { policies = Object.keys(Services.policies.getActivePolicies() || {}).length; } catch (e) {}
+    // The Output row carries the app's own icon, the one in the app drawer.
+    const outRow = row("Output", "", el("div", "val info", outputBuild() || "Unknown"));
+    const appIcon = el("img", "appicon"); appIcon.src = "output-icon.svg"; appIcon.alt = "";
+    appIcon.onerror = () => appIcon.remove();
+    outRow.prepend(appIcon);
     ab.append(
-      row("Output", "", el("div", "val info", outputBuild() ? "Build " + outputBuild() : "Unknown")),
-      row("Firefox underneath", "Your system's Firefox, updated with the system", el("div", "val info", Services.appinfo.version + " · " + Services.appinfo.appBuildID)),
+      outRow,
+      updatesRow(),
+      firefoxRow(),
       row("System", "", el("div", "val info", Services.sysinfo.getProperty("name") + " " + String(Services.sysinfo.getProperty("version")).split("-")[0])),
       row("Profile folder", profDir.path, pill("Open folder", () => { try { profDir.reveal(); } catch (e) { profDir.launch(); } })),
       row("Extensions", ext.length ? ext.map(a => a.name).join(", ") : "None on", pill("Manage", () => win().BrowserAddonUI?.openAddonsMgr("addons://list/extension"))),
@@ -1039,6 +1103,21 @@
     body.append(cols(L, R));
   } };
 
+  // Uninstall: uninstall.sh (kept in the install's folder) runs once this
+  // browser has closed; it removes the launcher, icons and Firefox copy, and
+  // the profile too when asked.
+  function uninstall(all) {
+    const kit = Services.dirsvc.get("GreD", Ci.nsIFile).parent.path;
+    const script = 'while pgrep -f "$1/firefox/" >/dev/null 2>&1; do sleep 0.5; done; bash "$1/uninstall.sh" $2 "$1" >> "$1/../output-browser-uninstall.log" 2>&1';
+    const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    f.initWithPath("/usr/bin/env");
+    const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+    p.init(f);
+    const args = ["setsid", "-f", "bash", "-c", script, "output-uninstall", kit, all ? "--all" : ""];
+    p.runAsync(args, args.length);
+    log("settings: uninstalling" + (all ? " with the profile" : ""));
+    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+  }
   // Reset Output: every setting the Settings pages show goes back to its
   // default, as do Output's own settings and look; Output's install values
   // come back on the restart that follows.

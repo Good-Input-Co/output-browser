@@ -42,6 +42,16 @@ for n in 16 32 48 64 128 512; do cp "$(icon "${n}x$n")" "$BRAND/default$n.png"; 
 cp "$(icon 96x96@2)" "$BRAND/default192.png"
 cp "$(icon scalable svg)" "$BRAND/output.svg"
 cp "$HERE/build/mozconfig" "$TREE/mozconfig"
+# Google Safe Browsing (warnings for dangerous sites): Output's key, kept out
+# of the repository in a file named by OUTPUT_SAFEBROWSING_KEYFILE, default
+# ~/.config/output-browser/safebrowsing.key. Without it the lists don't update.
+KEYFILE=${OUTPUT_SAFEBROWSING_KEYFILE:-$HOME/.config/output-browser/safebrowsing.key}
+if [ -s "$KEYFILE" ]; then
+  echo "ac_add_options --with-google-safebrowsing-api-keyfile=$KEYFILE" >> "$TREE/mozconfig"
+  echo "Safe Browsing: key from $KEYFILE"
+else
+  echo "Safe Browsing: no key at $KEYFILE, so dangerous-site lists won't update in this build"
+fi
 
 cd "$TREE"
 [ -d "$HOME/.cargo/bin" ] && export PATH="$HOME/.cargo/bin:$PATH"

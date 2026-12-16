@@ -235,6 +235,8 @@
       ["Top row", [
         seg("Extensions beside the address", "The rest stay in the puzzle list", "outputbrowser.extensions.shown", 2, [["None", 0], ["1", 1], ["2", 2]]),
         info("Window buttons", "Follow the desktop's side", buttonsSide)]],
+      ["Spaces and logins", [
+        sw("Each Space keeps its own logins", "Sign in to a site in one Space and the others stay signed out. Your first Space uses the logins you already have.", "outputbrowser.spaces.ownLogins", true, { tag: "New" })]],
       // Only with Shuffle: without it these do nothing, so they aren't shown.
       ...(withShuffle() ? [
       ["Spaces", [
@@ -261,6 +263,7 @@
           try { s.setDefaultBrowser(false); } catch (e) { log("default: " + e); }
           setTimeout(draw, 800);
         }),
+        sw("Check for Output updates", "Once a day, from Output's page on GitHub. Nothing downloads until you choose Update.", "outputbrowser.updates.check", true),
         btn("Import browser data", "Bookmarks, passwords and history from another browser", "Import…", () => {
           const w = win();
           try { (w.MigrationUtils || imp("resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
@@ -509,6 +512,10 @@
         pick("Content process limit", "More uses more memory", "dom.ipc.processCount", 8, [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n]),
           { depOff: "browser.preferences.defaultPerformanceSettings.enabled" }),
         sw("Unload tabs when memory runs low", "Tabs you haven't looked at in a while reload when you come back", "browser.tabs.unloadOnLowMemory", true)]],
+      ["Saving power", [
+        sw("Rest when idle", "When you haven't used Output for a moment, busy pages redraw less often. Anything playing or full screen is left alone.", "outputbrowser.rest.idle", true, { tag: "New" }),
+        seg("Put unused tabs to sleep", "A sleeping tab reloads when you open it. Pinned tabs and tabs playing sound never sleep.", "outputbrowser.rest.sleepMinutes", 60,
+          [["Never", 0], ["15 min", 15], ["1 hour", 60], ["4 hours", 240]], { tag: "New" })]],
     ], []] },
 
     { id: "ai", t: "AI controls", s: "Firefox's AI features. Each one works on this computer unless it says otherwise.", cols: [[

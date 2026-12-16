@@ -155,7 +155,15 @@
     // The profile button waits for Output's own profiles page: Firefox's
     // about:profiles lists the system Firefox's profiles, not Output's.
     parts.profile.hidden = true;
-    foot.append(clear, el("div", "ob-sp"), parts.ext, gear, parts.profile);
+    // An update for Output itself (updates.js): shown only when one is out,
+    // it opens Help, where the update asks before it starts.
+    parts.update = btn("ob-pill ob-update", "update Output", () => {
+      const U = window.obUpdates;
+      if (!U?.latest && U?.firefox) { log("restart for Firefox " + U.firefox); U.restartForFirefox(); }
+      else openPage("settings", "help");
+    });
+    parts.update.hidden = true;
+    foot.append(clear, el("div", "ob-sp"), parts.update, parts.ext, gear, parts.profile);
 
     sheet.append(page, tools, big, grid, foot);
     views.main = sheet;
@@ -429,6 +437,35 @@
     }
     gBrowser.selectedTab = gBrowser.addTrustedTab(want);
   }
+  window.obOpenPage = openPage;
+  // Passwords: every way Firefox opens its password manager (this menu, the
+  // key in the address, "Manage passwords" under a filled-in field) opens
+  // Output's own Saved passwords page instead. Patched once, for all windows;
+  // a window without Output's pages still gets Firefox's.
+  try {
+    const LH = LoginHelper;
+    if (LH && !LH.obFirefoxOpen) {
+      LH.obFirefoxOpen = LH.openPasswordManager;
+      LH.openPasswordManager = function (w, opts) {
+        const target = w?.obOpenPage ? w : Services.wm.getMostRecentWindow("navigator:browser");
+        if (target?.obOpenPage) { target.obOpenPage("settings", "key/logins"); console.log("[output-browser] passwords: Output's page"); return; }
+        return LH.obFirefoxOpen.call(this, w, opts);
+      };
+    }
+  } catch (e) { log("passwords: " + e); }
+  // Typing about:logins in the address, or a link to it, lands on the same
+  // page: the tab that would show Firefox's manager shows Output's instead.
+  try {
+    gBrowser.addTabsProgressListener({
+      onLocationChange(browser, wp, req, loc) {
+        if (!wp?.isTopLevel || !loc || loc.spec.split(/[?#]/)[0] !== "about:logins") return;
+        const want = PAGES.settings + "#key/logins";
+        browser.loadURI(Services.io.newURI(want), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          loadFlags: Ci.nsIWebNavigation.LOAD_FLAGS_REPLACE_HISTORY });
+        log("passwords: about:logins went to Output's page");
+      },
+    });
+  } catch (e) { log("passwords: " + e); }
   // Settings: Output's own page, in place of Firefox's. A request for one of
   // Firefox's whole panes opens the matching section, and a link to one part
   // of Firefox's page opens the section or page that holds that part in
@@ -629,6 +666,10 @@
     for (const b of [parts.star, parts.translate, parts.print, parts.find]) b.disabled = !web;
     parts.popout.disabled = gBrowser.visibleTabs.length < 2;
     parts.popout.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
+    const up = window.obUpdates?.latest, ff = window.obUpdates?.firefox;
+    parts.update.hidden = !up && !ff;
+    if (up) parts.update.textContent = "Update to " + up.v;
+    else if (ff) parts.update.textContent = "Restart for Firefox " + ff;
     showStar(); showZoom();
     parts.hist.textContent = "…"; parts.saved.textContent = "…"; parts.pw.textContent = "…";
     // Passwords for this site.

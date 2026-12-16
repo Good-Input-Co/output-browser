@@ -119,3 +119,6 @@ body.set { padding: 0; display: flex; min-height: 100vh; }
 .set .row { flex-wrap: wrap; }
 .set .row > .tx { flex: 1 1 220px; min-width: 0; max-width: max-content; }
 .set .row > .ctl { margin-inline-start: auto; }
+
+/* Help: the app's icon beside its version. */
+.appicon { width: 32px; height: 32px; flex: none; }

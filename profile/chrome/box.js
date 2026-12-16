@@ -20,6 +20,7 @@
     recent: ring(12, 12, 9) + "M12 7v5l3 2",
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     drive: "M3 14l2.5-8h13l2.5 8v4H3zM3 14h18M17 16h.01",
+    eject: "M5 15l7-8 7 8zM5 19h14",
     root: "M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01",
     folder: "M3 6h7l2 2h9v11H3z",
     file: "M6 3h9l4 4v14H6zM14 3v5h5",
@@ -123,7 +124,10 @@
       seen.add(m.devNum);
       let free = "";
       try { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(m.at); free = gib(f.diskSpaceAvailable) + " free"; } catch (e) {}
-      out.push({ path: m.at, label: (await label(m.devNum, m.source)) || (m.at === "/" ? "System disk" : baseName(m.at)), free });
+      // Disks the desktop mounted for the person (USB sticks, cards) can be
+      // ejected from here; the system disk and fixed mounts can't.
+      const eject = /^\/(run\/media|media)\//.test(m.at) ? m.source : "";
+      out.push({ path: m.at, label: (await label(m.devNum, m.source)) || (m.at === "/" ? "System disk" : baseName(m.at)), free, eject });
     }
     if (!text) {
       // Without the mount list, a folder with something in it stands in.
@@ -219,7 +223,26 @@
     }
     const user = baseName(home);
     let firstDrive = true;
-    for (const d of await drives(user, home)) { add(d.label, d.path, I.drive, { free: d.free, line: firstDrive }); firstDrive = false; }
+    for (const d of await drives(user, home)) { add(d.label, d.path, I.drive, { free: d.free, line: firstDrive, eject: d.eject }); firstDrive = false; }
+
+    // Eject: unmounts the disk through the desktop's disk service (udisks, the
+    // same one Dolphin and Files use), then powers it off so it can be pulled.
+    const udisks = args => new Promise(res => {
+      try {
+        const env = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); env.initWithPath("/usr/bin/env");
+        const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess); p.init(env);
+        p.runAsync(["udisksctl", ...args, "--no-user-interaction"], args.length + 2, { observe: (s, t) => res(t === "process-finished" && p.exitValue === 0) });
+      } catch (e) { log("eject: " + e); res(false); }
+    });
+    async function ejectDrive(p, b) {
+      b.setAttribute("busy", "");
+      const ok = await udisks(["unmount", "-b", p.eject]);
+      log("eject " + p.label + ": " + (ok ? "unmounted" : "still in use"));
+      if (!ok) { b.removeAttribute("busy"); p.free = "In use, close its files first"; drawPlaces(); return; }
+      await udisks(["power-off", "-b", p.eject]);
+      places.splice(places.indexOf(p), 1);
+      if (dir === p.path || dir.startsWith(p.path + "/")) openDir(home); else drawPlaces();
+    }
 
     let dir = "", items = [], chosen = new Set(), newRow = null, asking = null;
     const startAt = A.dir || (() => { try { return P().getStringPref(LAST, ""); } catch (e) { return ""; } })() || special("DfltDwnld") || special("XDGDwnld") || home;
@@ -238,6 +261,12 @@
         const tx = el("span", null, p.label);
         if (p.free) { b.classList.add("drive"); tx.append(el("small", null, p.free)); }
         b.append(svg(p.icon), tx);
+        if (p.eject) {
+          const ej = el("span", "eject"); ej.append(svg(I.eject));
+          ej.setAttribute("role", "button"); ej.setAttribute("aria-label", "Eject " + p.label); ej.title = "Eject";
+          ej.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); ejectDrive(p, b); });
+          b.append(ej);
+        }
         b.title = p.path === RECENT ? "Files you opened lately" : p.path;
         b.toggleAttribute("on", p === here);
         nav.append(b);

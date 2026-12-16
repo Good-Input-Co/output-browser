@@ -73,13 +73,44 @@
   $("setBtn").addEventListener("click", () => W().obSheet?.openPage("settings"));
   // The profile letter (or picture) and its menu: this profile, its Mozilla
   // account, the other profiles, and the Profiles page.
+  // A picture drawn inside clear margins (a round avatar on a transparent
+  // square) would sit smaller than the settings circle beside it: the clear
+  // edge is cut away so the picture fills the same 36 px circle.
+  const picCache = new Map();
+  function fillPic(src) {
+    if (picCache.has(src)) return picCache.get(src);
+    const job = new Promise(done => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          if (!w || !h) return done(src);
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+          const a = g.getImageData(0, 0, w, h).data;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+            if (a[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (x1 < 0 || (x0 <= 1 && y0 <= 1 && x1 >= w - 2 && y1 >= h - 2)) return done(src);
+          const side = Math.max(x1 - x0 + 1, y1 - y0 + 1), cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2;
+          const o = document.createElement("canvas"); o.width = o.height = side;
+          o.getContext("2d").drawImage(c, cx - side / 2, cy - side / 2, side, side, 0, 0, side, side);
+          done(o.toDataURL("image/png"));
+        } catch (e) { log("new tab: picture trim: " + e); done(src); }
+      };
+      img.onerror = () => done(src);
+      img.src = src;
+    });
+    picCache.set(src, job);
+    return job;
+  }
   async function drawProfile() {
     try {
       const me = await OBP.current();
       const b = $("profBtn");
       b.textContent = "";
       b.style.background = me.colour;
-      if (me.picture) { const i = el("img"); i.src = me.picture; b.append(i); }
+      if (me.picture) { const i = el("img"); i.src = await fillPic(me.picture); b.append(i); }
       else b.textContent = ((me.name || "?").trim()[0] || "?").toUpperCase();
       b.title = "Profile: " + me.name;
     } catch (e) { log("new tab: profile: " + e); }
@@ -269,6 +300,20 @@
       coll.append(card);
     }
     if (!data.spaces.length) coll.append(el("div", "none", "No shelves in this Space yet. A shelf keeps a set of sites together."));
+    mosaicWatch ||= new ResizeObserver(() => requestAnimationFrame(mosaic));
+    for (const c of coll.children) mosaicWatch.observe(c);
+    mosaic();
+  }
+  // Mosaic: shelves keep their order left to right, but each one sits right
+  // under the shelf above it, with no gap left by a taller neighbour. The
+  // grid's rows are 1 px; each shelf spans its own height plus the gap.
+  var mosaicWatch;
+  function mosaic() {
+    const GAP = 10;
+    for (const c of $("coll").children) {
+      if (!c.classList.contains("space")) { c.style.gridRowEnd = ""; continue; }
+      c.style.gridRowEnd = "span " + Math.ceil(c.getBoundingClientRect().height + GAP);
+    }
   }
   $("newShelf").addEventListener("click", async () => { await act({ c: "newShelf", t: "New shelf" }); W().obOpenOrganiser?.(); });
   $("openSaved").addEventListener("click", () => W().obOpenOrganiser?.());

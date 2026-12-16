@@ -1,0 +1,52 @@
+# Releases and updates
+
+Output's own version lives in `VERSION` (for example `0.1.0`). `install.sh`
+writes it, with the commit when installed from a git checkout, to
+`profile/chrome/version.txt`, which Help shows.
+
+## Making a release
+
+1. Raise `VERSION` on `main` (0.1.0 → 0.1.1 for fixes, 0.2.0 for new parts).
+2. Tag that commit `v<version>` and publish a GitHub release from the tag.
+   The release needs no files: Output downloads the tag's source.
+
+## How a copy updates
+
+Once a day (Settings › General › "Check for Output updates"), Output asks
+GitHub for the latest release. When it is newer than this copy, Help and the
+⋯ menu offer "Update to <version>". Nothing downloads until the person
+chooses it. Then Output downloads the release, runs its `install.sh` over the
+install (same folder, same Firefox it was made with), and restarts. Sign-ins,
+history and settings stay. If any step fails, the copy stays as it was.
+
+Firefox itself is not part of this: it updates with the system's Firefox, or
+with each build of Output's own Firefox.
+
+The download is checked by HTTPS only; releases are not yet signed.
+
+## Firefox underneath
+
+`profile/chrome/firefox-tested.txt` holds the newest Firefox major version
+Output has been checked on. When the Firefox underneath is newer, Help says so
+(Output still runs it: holding back Firefox would hold back its security
+fixes). Raise the number once a new Firefox passes the Tablet check.
+
+When the system's Firefox (or Output's own build) updates while Output is
+open, Output keeps running the old copy. Within half an hour Help and the ⋯
+menu offer "Restart for Firefox <version>"; the restart goes through the
+launcher, which makes the new copy, and the session comes back.
+
+## The installer
+
+`installer/build.sh` makes `Output-Browser-<version>-x86_64.AppImage`, one
+file that installs Output in a window, with the desktop's own dialogs (KDE's
+or GNOME's) and no terminal or administrator password. It carries Output's
+files and, once the own Firefox build ships, that Firefox too; until then it
+uses the system's Firefox and explains how to get it when it's missing.
+Publishing a release attaches the installer to it (the Installer workflow),
+so the Good Input page can link to the latest release's file. Run again, it
+updates an installed Output.
+
+The browser saves downloads without permission to run them, so the page asks
+people to allow it once: Properties › Permissions › "Allow executing" on
+Plasma; on GNOME, right-click › Properties › "Executable as Program".

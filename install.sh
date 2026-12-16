@@ -61,6 +61,9 @@ F="$DEST/firefox"
 # The program under the browser's own name (a second name for the same
 # file), so nothing matches it to the system's Firefox by its file name.
 ln -f "$F/$BIN" "$F/output-browser-gecko"
+# Mozilla's own Firefox starts through a small launcher that runs the program
+# named like itself plus -bin, so that name is given too.
+[ -x "$F/$BIN-bin" ] && ln -f "$F/$BIN-bin" "$F/output-browser-gecko-bin"
 mkdir -p "$F/defaults/pref" "$F/distribution" "$F/browser/chrome/icons/default"
 cp "$DEST/kit/config-prefs.js" "$F/defaults/pref/"
 cp "$DEST/kit/config.js" "$F/config.js"
@@ -72,7 +75,12 @@ chmod +x "$DEST/refresh-firefox.sh"
 "$DEST/refresh-firefox.sh"
 mkdir -p "$DEST/profile/chrome"
 cp "$HERE"/profile/chrome/* "$DEST/profile/chrome/"
-git -C "$HERE" rev-parse --short HEAD > "$DEST/profile/chrome/version.txt" 2>/dev/null || true
+# The app icon, for Output's own pages (Help shows it).
+cp "$HERE/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$DEST/profile/chrome/output-icon.svg"
+# Output's version (VERSION) and, from a git checkout, its commit.
+V=$(tr -d ' \n' < "$HERE/VERSION" 2>/dev/null || true)
+C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)
+echo "${V:-0.0.0}${C:+ ($C)}" > "$DEST/profile/chrome/version.txt"
 # Firefox keeps compiled copies of the code it loads; drop them so the files
 # just copied are the ones it runs.
 rm -rf "$DEST/profile/startupCache"
@@ -153,6 +161,8 @@ exec "$DEST/firefox/output-browser-gecko" --name output-browser-gecko --class ou
 RUN
 chmod +x "$DEST/run.sh"
 cp "$HERE/helper/workspace-helper.py" "$DEST/workspace-helper.py"
+# Help's Uninstall runs this copy once the browser has closed.
+cp "$HERE/uninstall.sh" "$DEST/uninstall.sh"
 # The app's icon: the Output icon set, installed into the user's icon theme.
 ICONS=${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor
 mkdir -p "$ICONS"

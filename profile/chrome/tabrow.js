@@ -113,7 +113,9 @@
   function draw() {
     const text = q.value.trim().toLowerCase();
     list.textContent = "";
-    const tabs = gBrowser.visibleTabs.filter(t => !t.closing && (!text ||
+    // Every tab of this Space, a folded group's too (Firefox counts those as
+    // not visible).
+    const tabs = gBrowser.tabs.filter(t => !t.closing && !t.hidden && (!text ||
       (t.label || "").toLowerCase().includes(text) || (t.linkedBrowser.currentURI?.spec || "").toLowerCase().includes(text)));
     let group = undefined, n = 0;
     for (const t of tabs) {
@@ -214,5 +216,18 @@
     });
     log("scroll watcher ready");
   } catch (e) { if (!/already/i.test(String(e))) log("scroll watcher: " + e); }
+  try {
+    ChromeUtils.registerWindowActor("OBMedia", {
+      parent: { esModuleURI: "resource://outputbrowser/obmedia-parent.sys.mjs" },
+      child: { esModuleURI: "resource://outputbrowser/obmedia-child.sys.mjs",
+        events: { play: { capture: true, mozSystemGroup: true }, playing: { capture: true, mozSystemGroup: true },
+                  pause: { capture: true, mozSystemGroup: true }, ended: { capture: true, mozSystemGroup: true } } },
+      allFrames: false, messageManagerGroups: ["browsers"],
+      // Reads what's playing off the page and sets the page's own media
+      // details; it sends the window only log notes.
+      safeForUntrustedWebProcess: true,
+    });
+    log("media details reader ready");
+  } catch (e) { if (!/already/i.test(String(e))) log("media details reader: " + e); }
   log("ready: tab list button " + (listOn() ? "on" : "off") + ", hide while scrolling " + (hideOn() ? "on" : "off"));
 })();
