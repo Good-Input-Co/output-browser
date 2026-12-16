@@ -229,16 +229,5 @@
     });
     log("media details reader ready");
   } catch (e) { if (!/already/i.test(String(e))) log("media details reader: " + e); }
-  try {
-    ChromeUtils.registerWindowActor("OBRest", {
-      parent: { esModuleURI: "resource://outputbrowser/obrest-parent.sys.mjs" },
-      child: { esModuleURI: "resource://outputbrowser/obrest-child.sys.mjs" },
-      allFrames: false, messageManagerGroups: ["browsers"],
-      // Only pauses and resumes the page's own endless animations while
-      // Output rests; it sends the window nothing but a count.
-      safeForUntrustedWebProcess: true,
-    });
-    log("rest holder ready");
-  } catch (e) { if (!/already/i.test(String(e))) log("rest holder: " + e); }
   log("ready: tab list button " + (listOn() ? "on" : "off") + ", hide while scrolling " + (hideOn() ? "on" : "off"));
 })();

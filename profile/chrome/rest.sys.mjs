@@ -8,11 +8,9 @@
 //    through Firefox's own frame cap (gfx.display.max-frame-rate, read on
 //    every frame). The first touch, key, wheel or pointer move lifts it.
 //    A cap the person set themselves is never touched.
-//    That cap doesn't reach a page that runs an animation forever: on
-//    Wayland such a page keeps the screen redrawing at its full rate whatever
-//    cap is set (GitHub's tab bars run one that shows nothing). So while
-//    resting, the pages on show also hold their endless animations still
-//    (OBRest actor), and let them go on the first input.
+//    The cap sits after Firefox's frame ask on Wayland, so a page that keeps
+//    its clock ticking still flips the screen at full rate; while resting the
+//    pages on show hold their animations (OBRest actor) until the first input.
 // 2. Sleeping tabs. A tab nobody has looked at for the chosen time is put to
 //    sleep (its page is unloaded; it reloads when opened, like Firefox's own
 //    low-memory unloading). Pinned tabs, the tab on show, tabs playing sound
@@ -38,19 +36,32 @@ function busy() {
   return "";
 }
 
-// The page on show in each window holds its endless animations while resting.
+// The page on show in each window, frames included, holds its animations
+// while resting (obrest-child.sys.mjs).
+let holderWarned = false;
 async function holdPages(hold) {
+  let n = 0; const seen = [];
   for (const w of windows()) {
-    try {
-      const wg = w.gBrowser.selectedBrowser?.browsingContext?.currentWindowGlobal;
-      if (!wg) { log("rest holder: no page"); continue; }
+    const top = w.gBrowser.selectedBrowser?.browsingContext;
+    if (!top) continue;
+    for (const bc of top.getAllBrowsingContextsInSubtree()) {
+      const wg = bc.currentWindowGlobal;
+      if (!wg) continue;
       // Pages Firefox draws itself (about:, the PDF viewer) have no holder.
       let actor; try { actor = wg.getActor("OBRest"); } catch (e) { continue; }
-      const r = await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free");
-      if (hold) log("held " + (r?.n || 0) + " page animation(s) (" + (r?.seen || "") + ")");
-      else log("let go " + (r?.n || 0) + " page animation(s)");
-    } catch (e) { log("rest holder: " + e); }
+      try {
+        const r = await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free");
+        n += r?.n || 0;
+        if (r?.seen) seen.push(r.seen);
+      } catch (e) { if (!holderWarned) { holderWarned = true; log("rest holder: " + e); } }
+    }
   }
+  return { n, seen: seen.join("; ") };
+}
+async function holdAndLog(hold, quiet) {
+  const r = await holdPages(hold);
+  if (quiet && !r.n) return;
+  log(hold ? "held " + r.n + " page animation(s): " + (r.seen || "no page") : "let go " + r.n);
 }
 
 function capped() { return Services.prefs.getBoolPref(OURS, false); }
@@ -60,12 +71,12 @@ function setCap(want) {
     // The person's own cap wins.
     if (Services.prefs.prefHasUserValue(CAP)) return;
     Services.prefs.setIntPref(CAP, REST_FPS);
-    holdPages(true);
+    holdAndLog(true);
     Services.prefs.setBoolPref(OURS, true);
     log("idle: drawing capped at " + REST_FPS + " a second");
   } else {
     Services.prefs.clearUserPref(CAP);
-    holdPages(false);
+    holdAndLog(false);
     // From 0.1's first try, which used a pref for this.
     if (Services.prefs.getBoolPref(OURS + "Anim", false)) {
       Services.prefs.clearUserPref("layers.offmainthreadcomposition.async-animations"); Services.prefs.clearUserPref(OURS + "Anim");
@@ -91,7 +102,10 @@ function sleepTabs() {
 
 function tick() {
   const why = busy();
+  const was = capped();
   setCap(on() && !why && Date.now() - last > IDLE_MS);
+  // While resting, animations a page starts later are held too.
+  if (was && capped()) holdAndLog(true, true);
   // Sleeping tabs are checked once a minute.
   if (++sleepTick >= 60000 / TICK_MS) { sleepTick = 0; try { sleepTabs(); } catch (e) { log("sleep: " + e); } }
 }
@@ -103,6 +117,18 @@ export function noteInput() {
 
 export function startRest() {
   if (timer) return;
+  // The holder is registered here, once, before the first hold can need it.
+  try {
+    ChromeUtils.registerWindowActor("OBRest", {
+      parent: { esModuleURI: "resource://outputbrowser/obrest-parent.sys.mjs" },
+      child: { esModuleURI: "resource://outputbrowser/obrest-child.sys.mjs" },
+      allFrames: true, messageManagerGroups: ["browsers"],
+      // Only holds and lets go the page's own animations while Output rests;
+      // it sends the window nothing but counts.
+      safeForUntrustedWebProcess: true,
+    });
+    log("holder ready");
+  } catch (e) { if (!/already/i.test(String(e))) log("holder: " + e); }
   // A cap left over from a crash or a quit while idle goes first.
   if (capped()) setCap(false);
   timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
