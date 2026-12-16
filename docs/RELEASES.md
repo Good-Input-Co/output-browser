@@ -7,8 +7,15 @@ writes it, with the commit when installed from a git checkout, to
 ## Making a release
 
 1. Raise `VERSION` on `main` (0.1.0 → 0.1.1 for fixes, 0.2.0 for new parts).
-2. Tag that commit `v<version>` and publish a GitHub release from the tag.
-   The release needs no files: Output downloads the tag's source.
+2. On the build computer, build Output's own Firefox from that commit
+   (`bash build/build.sh <firefox-version>`, about an hour; see
+   `build/README.md`). It prints the package's path.
+3. Tag the commit `v<version>` and make a **draft** release from the tag.
+   Put the package on the draft:
+   `gh release upload v<version> <package> --repo Good-Input-Co/output-browser`.
+4. Publish the draft. The Installer workflow builds the installer with that
+   Firefox inside and attaches it. Output's own updates need only the tag:
+   they download the tag's source.
 
 ## How a copy updates
 
@@ -41,8 +48,10 @@ launcher, which makes the new copy, and the session comes back.
 `installer/build.sh` makes `Output-Browser-<version>-x86_64.AppImage`, one
 file that installs Output in a window, with the desktop's own dialogs (KDE's
 or GNOME's) and no terminal or administrator password. It carries Output's
-files and, once the own Firefox build ships, that Firefox too; until then it
-uses the system's Firefox and explains how to get it when it's missing.
+files and the release's own Firefox package (step 3 above). A release
+without that package gets an installer that uses the system's Firefox and
+explains how to get it when it's missing; the workflow warns when that
+happens.
 Publishing a release attaches the installer to it (the Installer workflow),
 so the Good Input page can link to the latest release's file. Run again, it
 updates an installed Output.

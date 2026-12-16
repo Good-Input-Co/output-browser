@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Makes the Output Browser installer: one file, Output-Browser-<version>-x86_64.AppImage,
 # that installs Output in a window (installer/AppRun). It carries this
-# checkout's Output files and, given a built Firefox, Output's own Firefox.
-#   bash installer/build.sh [out-folder] [own-firefox-folder]
+# checkout's Output files and, given a built Firefox, Output's own Firefox:
+# either its folder or the package build/build.sh prints (a .tar.xz).
+#   bash installer/build.sh [out-folder] [own-firefox-folder-or-package]
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-$HERE/dist}; FF=${2:-}
@@ -13,7 +14,15 @@ mkdir -p "$APP/output" "$OUT"
 # Output's files as committed (no local leftovers).
 git -C "$HERE" archive HEAD | tar -x -C "$APP/output"
 cp "$HERE/installer/AppRun" "$APP/AppRun"; chmod +x "$APP/AppRun"
-[ -n "$FF" ] && cp -a "$FF" "$APP/firefox"
+if [ -f "$FF" ]; then
+  # The package holds one folder, output-browser/, with the program in it.
+  mkdir "$WORK/ff" && tar -xf "$FF" -C "$WORK/ff"
+  FF=$(find "$WORK/ff" -mindepth 1 -maxdepth 1 -type d | head -1)
+fi
+if [ -n "$FF" ]; then
+  [ -x "$FF/output-browser" ] || { echo "no output-browser program in $FF" >&2; exit 1; }
+  cp -a "$FF" "$APP/firefox"
+fi
 # The installer file shows Output's icon in the file manager.
 cp "$HERE/icons/hicolor/256x256/apps/co.goodinput.output.png" "$APP/co.goodinput.output.png"
 ln -s co.goodinput.output.png "$APP/.DirIcon"
