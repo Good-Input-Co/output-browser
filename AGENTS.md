@@ -4,7 +4,9 @@
 
 1. Read `AGENTS.md`, `README.md` and `docs/README.md`, then only the documents
    the task needs. `docs/ARCHITECTURE.md` says which file holds what.
-2. The product contract, plan, design approvals, test results and
+2. For anything a person sees, read the suite's visual language, Itasca, first:
+   `../kadunce/docs/ITASCA-VISUAL-LANGUAGE.md` in the Kadunce checkout beside this one.
+3. The product contract, plan, design approvals, test results and
    cross-repository dependencies belong to the suite record, kept privately
    with the Shuffle repository. Say so when it is not at hand.
 
@@ -32,4 +34,5 @@
 
 ## Git history
 
-Commits and pull requests carry no AI-assistant credit lines or footers.
+Commits carry no AI-assistant author, committer or credit lines; the
+`Commit credit` check enforces it.
