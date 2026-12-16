@@ -40,14 +40,15 @@ function busy() {
 
 // The page on show in each window holds its endless animations while resting.
 async function holdPages(hold) {
-  let n = 0;
   for (const w of windows()) {
     try {
-      const actor = w.gBrowser.selectedBrowser?.browsingContext?.currentWindowGlobal?.getActor("OBRest");
-      if (actor) n += (await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free")) || 0;
-    } catch (e) {}
+      const wg = w.gBrowser.selectedBrowser?.browsingContext?.currentWindowGlobal;
+      if (!wg) { log("rest holder: no page"); continue; }
+      const r = await wg.getActor("OBRest").sendQuery(hold ? "OBRest:hold" : "OBRest:free");
+      if (hold) log("held " + (r?.n || 0) + " page animation(s) (" + (r?.seen || "") + ")");
+      else log("let go " + (r?.n || 0) + " page animation(s)");
+    } catch (e) { log("rest holder: " + e); }
   }
-  if (n) log((hold ? "held " : "let go ") + n + " endless page animation(s)");
 }
 
 function capped() { return Services.prefs.getBoolPref(OURS, false); }
