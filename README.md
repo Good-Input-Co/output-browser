@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero-dec.jpg" alt="Output Browser's start page: the address row, search and favourites" width="100%">
+  <img src="assets/readme/hero-1215.jpg" alt="Output Browser showing a photo-filled page under its one slim row" width="100%">
 </p>
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Output Browser" width="490"></picture></h1>
@@ -22,12 +22,12 @@ For any Linux desktop with your distribution's Firefox. Free and open source.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/groups-dec.png" alt="Groups in Output Browser"><br><b>Groups</b><br>Tabs that belong together sit behind one coloured name pill. Tap the pill to fold the group; a group can be saved to a Shelf and opened again later.</td>
+    <td width="50%" valign="top"><img src="assets/readme/features/groups-1215.jpg" alt="Two coloured tab groups in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together sit behind one coloured name pill. Tap the pill to fold the group; a group can be saved to a Shelf and opened again later.</td>
     <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>A start page that is your library</b><br>Favorites in one row, then Shelves holding groups and folders. Find a saved site searches all of it.</td>
-    <td width="50%" valign="top"><b>Spaces</b><br>Each Space keeps its own Favorites and Shelves.</td>
+    <td width="50%" valign="top"><img src="assets/readme/features/library-1215.jpg" alt="Saved sites: Favorites in a row and Shelves below"><br><b>A start page that is your library</b><br>Favorites in one row, then Shelves holding groups and folders. Find a saved site searches all of it.</td>
+    <td width="50%" valign="top"><img src="assets/readme/features/spaces-1215.jpg" alt="The Space menu open over Saved sites"><br><b>Spaces</b><br>Each Space keeps its own Favorites and Shelves.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><b>Nothing pushed at you</b><br>No news feed, no sponsored tiles, no assistant panel.</td>
