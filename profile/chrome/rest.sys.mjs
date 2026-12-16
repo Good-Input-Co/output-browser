@@ -8,12 +8,18 @@
 //    through Firefox's own frame cap (gfx.display.max-frame-rate, read on
 //    every frame). The first touch, key, wheel or pointer move lifts it.
 //    A cap the person set themselves is never touched.
+//    That cap only slows the pages' own drawing. Animations the page hands to
+//    the compositor (most CSS animations, GitHub's among them) are run there
+//    on every screen refresh and never see it, so while resting they are also
+//    taken back to the page (layers.offmainthreadcomposition.async-animations
+//    off), where the cap holds them to REST_FPS too.
 // 2. Sleeping tabs. A tab nobody has looked at for the chosen time is put to
 //    sleep (its page is unloaded; it reloads when opened, like Firefox's own
 //    low-memory unloading). Pinned tabs, the tab on show, tabs playing sound
 //    or sharing the camera, microphone or screen are never put to sleep.
 const CAP = "gfx.display.max-frame-rate";
 const OURS = "outputbrowser.rest.capped";   // set while the cap is Output's own
+const OMTA = "layers.offmainthreadcomposition.async-animations";
 const IDLE_MS = 20000, REST_FPS = 30, TICK_MS = 5000;
 const log = m => console.log("[output-browser] rest: " + m);
 let last = Date.now(), timer = null, sleepTick = 0;
@@ -40,10 +46,12 @@ function setCap(want) {
     // The person's own cap wins.
     if (Services.prefs.prefHasUserValue(CAP)) return;
     Services.prefs.setIntPref(CAP, REST_FPS);
+    if (!Services.prefs.prefHasUserValue(OMTA)) { Services.prefs.setBoolPref(OMTA, false); Services.prefs.setBoolPref(OURS + "Anim", true); }
     Services.prefs.setBoolPref(OURS, true);
-    log("idle: drawing capped at " + REST_FPS + " a second");
+    log("idle: drawing capped at " + REST_FPS + " a second, page animations included");
   } else {
     Services.prefs.clearUserPref(CAP);
+    if (Services.prefs.getBoolPref(OURS + "Anim", false)) { Services.prefs.clearUserPref(OMTA); Services.prefs.clearUserPref(OURS + "Anim"); }
     Services.prefs.clearUserPref(OURS);
   }
 }
