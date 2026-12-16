@@ -4,6 +4,7 @@
 | --- | --- |
 | How the browser is put together, and where it keeps its data | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | The names the browser uses for things | [TERMINOLOGY.md](TERMINOLOGY.md) |
+| Output's own parts in the suite's visual language | [LOOK.md](LOOK.md) |
 | Why it is built the way it is | [DECISIONS.md](DECISIONS.md) |
 | What it doesn't do yet, or does imperfectly | [LIMITATIONS.md](LIMITATIONS.md) |
 | How a change is checked | [TESTING.md](TESTING.md) |
