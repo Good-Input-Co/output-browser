@@ -44,7 +44,9 @@ async function holdPages(hold) {
     try {
       const wg = w.gBrowser.selectedBrowser?.browsingContext?.currentWindowGlobal;
       if (!wg) { log("rest holder: no page"); continue; }
-      const r = await wg.getActor("OBRest").sendQuery(hold ? "OBRest:hold" : "OBRest:free");
+      // Pages Firefox draws itself (about:, the PDF viewer) have no holder.
+      let actor; try { actor = wg.getActor("OBRest"); } catch (e) { continue; }
+      const r = await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free");
       if (hold) log("held " + (r?.n || 0) + " page animation(s) (" + (r?.seen || "") + ")");
       else log("let go " + (r?.n || 0) + " page animation(s)");
     } catch (e) { log("rest holder: " + e); }
