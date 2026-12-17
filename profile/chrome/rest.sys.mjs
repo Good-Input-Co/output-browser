@@ -125,9 +125,13 @@ function tick() {
   if (++sleepTick >= 60000 / TICK_MS) { sleepTick = 0; try { sleepTabs(); } catch (e) { log("sleep: " + e); } }
 }
 
-export function noteInput() {
+export function noteInput(e) {
   last = Date.now();
-  if (capped()) setCap(false);
+  if (!capped()) return;
+  // Logged once per rest, so a let-go that doesn't follow can be told apart
+  // from input that never reached Output.
+  log("input (" + (e?.type || "?") + "): letting go");
+  setCap(false);
 }
 
 export function startRest() {
