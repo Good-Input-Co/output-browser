@@ -40,7 +40,7 @@ function busy() {
 // while resting (obrest-child.sys.mjs).
 let holderWarned = false;
 async function holdPages(hold) {
-  let n = 0; const seen = [];
+  const asks = [];
   for (const w of windows()) {
     const top = w.gBrowser.selectedBrowser?.browsingContext;
     if (!top) continue;
@@ -49,19 +49,36 @@ async function holdPages(hold) {
       if (!wg) continue;
       // Pages Firefox draws itself (about:, the PDF viewer) have no holder.
       let actor; try { actor = wg.getActor("OBRest"); } catch (e) { continue; }
-      try {
-        const r = await actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free");
-        n += r?.n || 0;
-        if (r?.seen) seen.push(r.seen);
-      } catch (e) { if (!holderWarned) { holderWarned = true; log("rest holder: " + e); } }
+      // Every frame is asked at once; one that doesn't answer within a
+      // second and a half is counted as silent rather than holding the rest.
+      asks.push(Promise.race([
+        actor.sendQuery(hold ? "OBRest:hold" : "OBRest:free"),
+        new Promise(r => lazyTimer(() => r({ silent: true }), 1500)),
+      ]));
     }
   }
-  return { n, seen: seen.join("; ") };
+  let n = 0, silent = 0; const seen = [];
+  for (const r of await Promise.allSettled(asks)) {
+    if (r.status === "rejected") {
+      // A page closing (or Firefox quitting) while asked is not a fault.
+      if (r.reason?.name !== "AbortError" && !holderWarned) { holderWarned = true; log("rest holder: " + r.reason); }
+      continue;
+    }
+    if (r.value?.silent) { silent++; continue; }
+    n += r.value?.n || 0;
+    if (r.value?.seen) seen.push(r.value.seen);
+  }
+  return { n, silent, seen: seen.join("; ") };
+}
+function lazyTimer(fn, ms) {
+  const t = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+  t.initWithCallback({ notify: fn }, ms, Ci.nsITimer.TYPE_ONE_SHOT);
 }
 async function holdAndLog(hold, quiet) {
   const r = await holdPages(hold);
   if (quiet && !r.n) return;
-  log(hold ? "held " + r.n + " page animation(s): " + (r.seen || "no page") : "let go " + r.n);
+  const tail = r.silent ? " (" + r.silent + " frame(s) didn't answer)" : "";
+  log((hold ? "held " + r.n + " page animation(s): " + (r.seen || "no page") : "let go " + r.n) + tail);
 }
 
 function capped() { return Services.prefs.getBoolPref(OURS, false); }
