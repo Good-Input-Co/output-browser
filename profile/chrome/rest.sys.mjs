@@ -1,16 +1,14 @@
 // Rest: Output's power saving, shared by every window.
 //
-// 1. Idle frame cap. A page that animates without end (GitHub, many news
-//    sites) keeps the screen redrawing at the display's full rate, 120 times a
-//    second on a 120 Hz screen, even when nobody touches it; plain Firefox
-//    does the same. When no one has used Output for IDLE_MS, and nothing is
-//    playing and no window is full screen, Output caps drawing at REST_FPS
-//    through Firefox's own frame cap (gfx.display.max-frame-rate, read on
-//    every frame). The first touch, key, wheel or pointer move lifts it.
-//    A cap the person set themselves is never touched.
-//    The cap sits after Firefox's frame ask on Wayland, so a page that keeps
-//    its clock ticking still flips the screen at full rate; while resting the
-//    pages on show hold their animations (OBRest actor) until the first input.
+// 1. Rest while idle. When no one has used Output for IDLE_MS, and nothing
+//    is playing and no window is full screen, the pages on show hold their
+//    animations (OBRest actor): time-based ones pause, and scroll-tied ones,
+//    which in Firefox 162 repaint every frame even when nothing moves
+//    (GitHub's tab bars), are parked. Firefox's own frame cap
+//    (gfx.display.max-frame-rate) is also set to REST_FPS; how much that cap
+//    saves on a Wayland screen hasn't been measured. The first touch, key,
+//    wheel or pointer move lets go of both. A cap the person set themselves
+//    is never touched.
 // 2. Sleeping tabs. A tab nobody has looked at for the chosen time is put to
 //    sleep (its page is unloaded; it reloads when opened, like Firefox's own
 //    low-memory unloading). Pinned tabs, the tab on show, tabs playing sound
@@ -90,7 +88,7 @@ function setCap(want) {
     Services.prefs.setIntPref(CAP, REST_FPS);
     holdAndLog(true);
     Services.prefs.setBoolPref(OURS, true);
-    log("idle: drawing capped at " + REST_FPS + " a second");
+    log("idle: resting (frame cap " + REST_FPS + ")");
   } else {
     Services.prefs.clearUserPref(CAP);
     holdAndLog(false);
