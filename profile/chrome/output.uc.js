@@ -2451,8 +2451,9 @@
     try {
       const rest = ChromeUtils.importESModule("resource://outputbrowser/rest.sys.mjs");
       rest.startRest();
-      for (const t of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"])
-        window.addEventListener(t, rest.noteInput, { capture: true, passive: true, mozSystemGroup: true });
+      const heard = e => rest.noteInput(e);
+      for (const t of ["pointermove", "mousemove", "pointerdown", "keydown", "wheel", "touchstart"])
+        window.addEventListener(t, heard, { capture: true, passive: true });
     } catch (e) { log("rest: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/boxes.js", window); } catch (e) { log("boxes: " + e); }
     try { joinTabs(); } catch (e) { log("joined tab: " + e); }

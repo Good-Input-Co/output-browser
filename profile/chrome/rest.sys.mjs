@@ -36,7 +36,7 @@ function busy() {
 
 // The page on show in each window, frames included, holds its animations
 // while resting (obrest-child.sys.mjs).
-let holderWarned = false;
+let holderWarned = false, selfTest = false;
 async function holdPages(hold) {
   const asks = [];
   for (const w of windows()) {
@@ -89,6 +89,13 @@ function setCap(want) {
     holdAndLog(true);
     Services.prefs.setBoolPref(OURS, true);
     log("idle: resting (frame cap " + REST_FPS + ")");
+    if (selfTest) {
+      selfTest = false;
+      lazyTimer(() => {
+        const w = windows()[0];
+        try { w.windowUtils.sendMouseEvent("mousemove", 40, 40, 0, 0, 0); } catch (e) { log("self-test: " + e); }
+      }, 3000);
+    }
   } else {
     Services.prefs.clearUserPref(CAP);
     holdAndLog(false);
@@ -153,5 +160,16 @@ export function startRest() {
   timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
   timer.initWithCallback({ notify: tick }, TICK_MS, Ci.nsITimer.TYPE_REPEATING_SLACK);
   Services.obs.addObserver(() => { try { setCap(false); } catch (e) {} }, "quit-application-granted");
+  // Firefox's own idle watch hears every key, click, wheel and pointer move
+  // the window gets, over pages too, straight from the desktop. Its "active"
+  // after a second's quiet is what ends a rest; the windows' own listeners
+  // (output.uc.js) only back it up.
+  try {
+    const idle = Cc["@mozilla.org/widget/useridleservice;1"].getService(Ci.nsIUserIdleService);
+    idle.addIdleObserver({ observe: (s, topic) => { if (topic === "active") noteInput({ type: "active" }); } }, 1);
+  } catch (e) { log("idle watch: " + e); }
+  // Start-up check only (tests/startup.sh): once resting, a pointer move is
+  // sent through the window the way a real one arrives, to prove it ends the rest.
+  if (Services.env.get("OB_REST_SELFTEST")) selfTest = true;
   log("ready: cap at " + REST_FPS + "/s after " + IDLE_MS / 1000 + " s idle" + (on() ? "" : " (off)") + ", tabs sleep after " + (sleepAfter() > 0 ? sleepAfter() + " min" : "never"));
 }
