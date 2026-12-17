@@ -93,7 +93,12 @@ function setCap(want) {
       selfTest = false;
       lazyTimer(() => {
         const w = windows()[0];
-        try { w.windowUtils.sendMouseEvent("mousemove", 40, 40, 0, 0, 0); } catch (e) { log("self-test: " + e); }
+        const wu = w.windowUtils;
+        // Firefox renamed this; both spellings are tried.
+        try {
+          if (typeof wu.sendMouseEvent === "function") wu.sendMouseEvent("mousemove", 40, 40, 0, 0, 0);
+          else wu.synthesizeMouseEvent("mousemove", 40, 40, {}, {});
+        } catch (e) { log("self-test could not move the pointer: " + e.message); }
       }, 3000);
     }
   } else {
