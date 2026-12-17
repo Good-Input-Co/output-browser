@@ -14,7 +14,7 @@ KIT="$XDG_DATA_HOME/output-browser-gecko"
 env OUTPUT_DEFAULT=no FIREFOX_DIR="$FF" bash "$HERE/install.sh" "$KIT" > "$T/install.log" 2>&1 || { cat "$T/install.log"; echo "startup: install failed"; exit 1; }
 # Two starts: the first makes the profile, the second is an ordinary start.
 for n in 1 2; do
-  OB_SCOPED=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
+  OB_SCOPED=1 OB_REST_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
   pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
 done
 LOG="$KIT/run.log"
@@ -26,7 +26,8 @@ grep -aq "\[output-browser\] downloads pill: ready" "$LOG" || { echo "startup: t
 grep -aq "\[output-browser\] logins: ready" "$LOG" || { echo "startup: Spaces' logins never started"; fail=1; }
 grep -aq "\[output-browser\] site info: ready" "$LOG" || { echo "startup: site info never started"; fail=1; }
 grep -aq "\[output-browser\] tab row: media details reader ready" "$LOG" || { echo "startup: media details reader never started"; fail=1; }
-grep -aq "\[output-browser\] rest: idle: drawing capped" "$LOG" || { echo "startup: an idle window never rested"; fail=1; }
+grep -aq "\[output-browser\] rest: idle: resting" "$LOG" || { echo "startup: an idle window never rested"; fail=1; }
+grep -aqE "\[output-browser\] rest: input \\(((pointer|mouse)move|active)\\): letting go" "$LOG" || { echo "startup: a pointer move didn't end the rest"; fail=1; }
 if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
   echo "startup: a part of Output threw while starting (above)"; fail=1
 fi

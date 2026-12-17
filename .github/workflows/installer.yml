@@ -3,6 +3,11 @@ name: Installer
 # Builds the one-file installer (installer/build.sh). On a published release
 # it is attached to that release, where the Good Input page links to it; on a
 # pull request that touches the installer it is kept as a test download.
+#
+# Output's own Firefox is built on the build computer (build/build.sh, about
+# an hour), not here. Its package is put on the release while the release is
+# still a draft; publishing then builds the installer with it inside. A
+# release without one gets an installer that uses the computer's Firefox.
 on:
   release:
     types: [published]
@@ -28,9 +33,20 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update -q || true
           sudo apt-get install -y -q desktop-file-utils
+      - name: Output's own Firefox
+        id: ff
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ff
+          gh release download "${{ github.event.release.tag_name }}" -p 'output-browser-*.linux-x86_64.tar.*' -D ff || true
+          pkg=$(ls ff/* 2>/dev/null | head -1)
+          [ -n "$pkg" ] || echo "::warning::No Firefox package on this release: the installer will use the computer's Firefox"
+          echo "pkg=$pkg" >> "$GITHUB_OUTPUT"
       - name: Build
         id: build
-        run: echo "file=$(bash installer/build.sh dist | tail -1)" >> "$GITHUB_OUTPUT"
+        run: echo "file=$(bash installer/build.sh dist ${{ steps.ff.outputs.pkg }} | tail -1)" >> "$GITHUB_OUTPUT"
       - name: Attach to the release
         if: github.event_name == 'release'
         env:

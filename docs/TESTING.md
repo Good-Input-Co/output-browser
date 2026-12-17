@@ -18,6 +18,12 @@ of each piece in device pixels, from a screenshot, against the rule in
 happen, and the line `run.log` should show; the frame logs each decision it
 makes (a group opened, a start tab dropped, a name box left unfocused).
 
+Resting is checked by counting screen flips on the BenQ (120 Hz) with
+Output's window covering it: a GitHub repository page left alone 35 s, counted
+after rest begins at 20 s, flips 5 a second or less, and `run.log` shows
+`held N page animation(s): …` then `let go N` on the first input, which brings
+it back above 100 within a second. A paused video stays at 1 to 3.
+
 A change is done when every check it names passes on the desktop, not when
 the code looks right.
 
