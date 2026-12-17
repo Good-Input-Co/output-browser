@@ -37,6 +37,7 @@ DESK
 # appimagetool, pinned to a release and checked.
 TOOL="$WORK/appimagetool"
 curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage"
+echo "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  $TOOL" | sha256sum -c --quiet - || { echo "appimagetool download doesn't match its checksum" >&2; exit 1; }
 chmod +x "$TOOL"
 ARCH=x86_64 "$TOOL" --appimage-extract-and-run -v --no-appstream "$APP" "$OUT/Output-Browser-$VER-x86_64.AppImage"
 echo "$OUT/Output-Browser-$VER-x86_64.AppImage"
