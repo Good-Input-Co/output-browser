@@ -94,10 +94,9 @@ function setCap(want) {
       lazyTimer(() => {
         const w = windows()[0];
         const wu = w.windowUtils;
-        // Firefox renamed this; both spellings are tried.
+        // A move from the window's own widget, as the desktop sends one.
         try {
-          if (typeof wu.sendMouseEvent === "function") wu.sendMouseEvent("mousemove", 40, 40, 0, 0, 0);
-          else wu.synthesizeMouseEvent("mousemove", 40, 40, {}, {});
+          wu.sendNativeMouseEvent(w.mozInnerScreenX + 40, w.mozInnerScreenY + 40, wu.NATIVE_MOUSE_MESSAGE_MOVE, 0, 0, w.document.documentElement);
         } catch (e) { log("self-test could not move the pointer: " + e.message); }
       }, 3000);
     }
