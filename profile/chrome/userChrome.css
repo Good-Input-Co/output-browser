@@ -1592,13 +1592,14 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 @media (prefers-color-scheme: light) {
   :root[ob-look="system"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
 }
-/* Tabs you're not on stay solid, in the pearl's own cool grey (the address
-   field's family): a neutral grey beside the pearl reads green. */
-:root[ob-look="light"]:not([ob-glass]) #TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-  background: #e2e2e8 !important; }
+/* Tabs you're not on, loose, pinned or in a group, stay solid in the address
+   field's grey: a neutral grey beside the pearl reads green. Three ids so the
+   group tab rules above give way. */
+:root[ob-look="light"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: #dedee2 !important; }
 @media (prefers-color-scheme: light) {
-  :root[ob-look="system"]:not([ob-glass]) #TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-    background: #e2e2e8 !important; } }
+  :root[ob-look="system"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+    background: #dedee2 !important; } }
 /* The page box sits on the pearl as its own solid surface. */
 :root[ob-look="light"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; } }
