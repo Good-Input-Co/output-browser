@@ -867,7 +867,7 @@
    Firefox's results. */
 #navigator-toolbox[ob-surface] { position: relative !important; z-index: 10 !important; }
 #urlbar[ob-surface] { overflow: visible !important; }
-#urlbar[ob-surface] #urlbar-background { border-radius: 16px 16px 0 0 !important; }
+#urlbar[ob-surface] :is(#urlbar-background, .urlbar-background) { border-radius: 16px 16px 0 0 !important; }
 #urlbar-container:has(#urlbar[ob-surface]) { border-radius: 16px 16px 0 0 !important; }
 #ob-surface {
   position: fixed; inset: auto; margin: 0; border: 0; z-index: 5;
