@@ -1600,23 +1600,23 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
   padding: 0 15px !important; margin: 0 !important; background: #242424 !important; font-weight: 500; }
 #trustpanel-privacy-link:hover { background: #3a3a3c !important; }
 
-/* ---- Pearl: the light look's frame is made of the app icon's pearl. Mostly
-   flat: the icon's white-to-silver light, lit from the top corners, a faint
-   thin-film rainbow and a fine coloured grain that only shows up close. It
-   is painted once, behind the whole window, and only the frame's own empty
-   surfaces let it through: pages, the address field, tabs and menus keep
-   their own solid fills. Still and drawn once, so it costs nothing at rest. */
+/* ---- Pearl: the light look's frame is satin aluminium, like the silver
+   side of a phone. A cool
+   silver grey with a fine bead-blasted grain and a faint brushing, a soft
+   band of light along the top and a thin polished edge where the window
+   begins. It is painted once, behind the whole window, and only the frame's
+   own empty surfaces let it through: pages, the address field, tabs and
+   menus keep their own solid fills. Still, so it costs nothing at rest. */
 :root:is([ob-look="light"], [ob-look="system"]) body::before {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
   display: var(--ob-pearl-show, none);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 .12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 90px 90px,
-    radial-gradient(45% 30% at 4% 0%, rgba(255, 255, 255, .55), transparent 70%),
-    radial-gradient(35% 25% at 96% 0%, rgba(255, 255, 255, .35), transparent 70%),
-    radial-gradient(30% 20% at 100% 100%, rgba(255, 240, 250, .35), transparent 70%),
-    linear-gradient(100deg, rgba(255, 196, 226, .16) 0%, rgba(196, 214, 255, .14) 30%, rgba(206, 255, 232, .12) 58%, rgba(255, 222, 200, .12) 82%, rgba(232, 206, 255, .14) 100%),
-    linear-gradient(180deg, #f2f2f6 0, #ebebf0 6%, #e8e8ee 12%, #e6e6ec 100%);
-  background-blend-mode: soft-light, normal, normal, normal, multiply, normal;
+    linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .5)) 0 0 / 100% 1px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 100px 100px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='400' height='200' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 400px 200px,
+    linear-gradient(180deg, rgba(255, 255, 255, .03) 0, rgba(255, 255, 255, .09) 28px, rgba(255, 255, 255, 0) 64px),
+    linear-gradient(180deg, #e2e3e7 0, #d5d6db 72px, #cdced3 100%);
+  background-blend-mode: normal, overlay, overlay, normal, normal;
 }
 :root[ob-look="light"]:not([ob-glass]) { --ob-pearl-show: block; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) { --ob-pearl-show: block; } }
@@ -1637,16 +1637,19 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
    field's grey: a neutral grey beside the pearl reads green. Three ids so the
    group tab rules above give way. */
 :root[ob-look="light"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-  background: #dedee2 !important; }
+  background: #eeeef2 !important; }
 @media (prefers-color-scheme: light) {
   :root[ob-look="system"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-    background: #dedee2 !important; } }
+    background: #eeeef2 !important; } }
 /* The page box sits on the pearl as its own solid surface. */
 :root[ob-look="light"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; } }
 /* The address field and what drops from it, over a white page: the cool
    grey of the tabs' family, and a faint cool edge round the outside so it
    stands off the page. Flat, no pearl, no shade. */
+/* At rest the address field is a step brighter than the metal, like the
+   tabs, and keeps its sunk edge. */
+:root[ob-look="light"]:not([ob-glass]) #urlbar-container { --k-sunk: #eeeef2; }
 :root[ob-look="light"]:not([ob-glass]) :is(#urlbar-container, #urlbar, #ob-surface, .urlbarView) {
   --ob-raised: #e8e8ee; --k-2e2e2e: #dedee4; --k-383838: #d4d4dc; --k-303030: #d8d8e0;
   --k-333333: #d8d8e0; --k-2c2c2c: #e0e0e6; --k-262626: #e2e2e8; --k-2a2a2a: #dedee4;
