@@ -1673,3 +1673,8 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-fxtheme][ob-fx-edge] #TabsToolbar .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
   outline: 1px solid color-mix(in srgb, var(--ob-fx-ink) 24%, transparent) !important; outline-offset: 0 !important;
 }
+/* A button over a patch of picture that neither ink reads on gets a solid
+   chip behind it (look.js measures each one). */
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip] { border-radius: 16px !important; }
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="light"] { background: rgba(248, 248, 255, .86) !important; }
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="dark"] { background: rgba(20, 20, 20, .78) !important; }
