@@ -1284,6 +1284,8 @@
    a Firefox theme, glass): it slides away into the foot, not behind it. */
 #TabsToolbar { clip-path: inset(-24px -24px -24px -24px);
   transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), clip-path 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
+/* While a tab is being dragged, nothing cuts the row. */
+#navigator-toolbox:is([movingtab], :has(#tabbrowser-tabs[movingtab])):not([ob-scrolled-away]) #TabsToolbar { clip-path: none; }
 #navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); clip-path: inset(44px -24px -24px -24px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s, 0s; }
 @media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser { transition: none !important; } }
 
