@@ -1565,3 +1565,33 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
   appearance: none !important; align-self: flex-end; height: 36px !important; min-height: 0 !important; border-radius: 18px !important;
   padding: 0 15px !important; margin: 0 !important; background: #242424 !important; font-weight: 500; }
 #trustpanel-privacy-link:hover { background: #3a3a3c !important; }
+
+/* ---- Pearl: the light look's frame is made of the app icon's pearl. Mostly
+   flat: the icon's white-to-silver light, lit from the top corners, a faint
+   thin-film rainbow and a fine coloured grain that only shows up close. It
+   is painted once, behind the whole window, and only the frame's own empty
+   surfaces let it through: pages, the address field, tabs and menus keep
+   their own solid fills. Still and drawn once, so it costs nothing at rest. */
+:root:is([ob-look="light"], [ob-look="system"]) body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  display: var(--ob-pearl-show, none);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 .12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 90px 90px,
+    radial-gradient(45% 30% at 4% 0%, rgba(255, 255, 255, .8), transparent 70%),
+    radial-gradient(35% 25% at 96% 0%, rgba(255, 255, 255, .5), transparent 70%),
+    radial-gradient(30% 20% at 100% 100%, rgba(255, 240, 250, .35), transparent 70%),
+    linear-gradient(100deg, rgba(255, 196, 226, .16) 0%, rgba(196, 214, 255, .14) 30%, rgba(206, 255, 232, .12) 58%, rgba(255, 222, 200, .12) 82%, rgba(232, 206, 255, .14) 100%),
+    linear-gradient(180deg, #f8f8fb 0, #f1f1f6 6%, #eeeef3 12%, #ececf2 100%);
+  background-blend-mode: soft-light, normal, normal, normal, multiply, normal;
+}
+:root[ob-look="light"]:not([ob-glass]) { --ob-pearl-show: block; }
+@media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) { --ob-pearl-show: block; } }
+/* The frame's own empty surfaces let the pearl through. */
+:root[ob-look="light"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
+
+@media (prefers-color-scheme: light) {
+  :root[ob-look="system"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
+}
+/* The page box sits on the pearl as its own solid surface. */
+:root[ob-look="light"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
+@media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; } }
