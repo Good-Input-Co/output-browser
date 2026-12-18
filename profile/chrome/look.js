@@ -91,7 +91,10 @@
   // Where Firefox keeps the theme's picture: on the window's own style first,
   // then as the window computes it, then the theme's own data.
   function pictureUrl() {
-    const pick = v => ((v || "").match(/url\(\s*["']?([^"')]+)["']?\s*\)/) || [])[1] || "";
+    // Firefox writes the address CSS-escaped (moz-extension\:\/\/…).
+    const unescape = u => u.replace(/\\([0-9a-fA-F]{1,6}\s?|.)/g, (m, c) => /^[0-9a-fA-F]/.test(c) && c.trim().length > 1
+      ? String.fromCodePoint(parseInt(c, 16)) : c.length === 1 ? c : String.fromCodePoint(parseInt(c, 16)));
+    const pick = v => unescape(((v || "").match(/url\(\s*["']?([^"')]+)["']?\s*\)/) || [])[1] || "");
     let u = pick(root.style.getPropertyValue("--lwt-header-image"));
     if (!u) u = pick(getComputedStyle(root).getPropertyValue("--lwt-header-image"));
     if (!u) {
@@ -118,7 +121,22 @@
     const url = pictureUrl();
     if (!url) { say("picture check: the theme has no picture, frame colour only"); root.removeAttribute("ob-fx-edge"); return; }
     const img = new Image();
-    img.onerror = () => say("picture check: the picture didn't load (" + url.slice(0, 80) + ")");
+    // If the window may not load the theme's own file by its address, read
+    // the same file straight from the theme add-on's package.
+    let triedPackage = false;
+    img.onerror = async () => {
+      if (triedPackage) { say("picture check: the picture didn't load from the theme either (" + img.src.slice(0, 80) + ")"); return; }
+      triedPackage = true;
+      try {
+        const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+        const addon = await AddonManager.getAddonByID(read(FXID, "") || root.getAttribute("theme-effective-id") || "");
+        const path = url.replace(/^moz-extension:\/\/[^/]+\//, "");
+        const uri = addon && addon.getResourceURI ? addon.getResourceURI(path) : null;
+        if (!uri) { say("picture check: the picture didn't load (" + url.slice(0, 80) + "), no package to read"); return; }
+        say("picture check: reading the picture from the theme's package");
+        img.src = uri.spec;
+      } catch (e) { say("picture check: the picture didn't load (" + url.slice(0, 80) + "): " + e); }
+    };
     img.onload = () => {
       if (run !== pictureRun) { say("picture check: skipped, a newer check is running"); return; }
       if (!root.hasAttribute("ob-fxtheme")) { say("picture check: skipped, the theme is gone"); return; }
