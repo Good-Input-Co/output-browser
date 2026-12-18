@@ -1622,3 +1622,46 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-look="system"]:not([ob-glass]) :is(#urlbar, .urlbar):is([open], [ob-surface]) :is(#urlbar-background, .urlbar-background) { border-bottom: 0 !important; }
 :root[ob-look="system"]:not([ob-glass]) :is(#ob-surface, .urlbarView) { border: 1px solid var(--ob-pop-edge) !important; border-top: 0 !important; box-sizing: border-box !important; }
 }
+
+/* ---- A Firefox theme the person installed (look.js marks the window
+   ob-fxtheme and reads its frame colour and its text colour, the text
+   checked for readability). The theme's colour and its pictures fill the
+   frame only: the top row and the edge round the page box. The page box,
+   the tabs, the address field and every menu stay Output's own solid
+   surfaces, on the dark or light side the theme asks for. The picture sits
+   where the theme anchors it, at its own size: cropped, never stretched. */
+:root[ob-fxtheme] { --ob-pearl-show: none !important; --ob-chrome: var(--ob-fx-frame); }
+:root[ob-fxtheme][ob-fxtheme] body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; display: block !important;
+  background-color: var(--ob-fx-frame) !important;
+  background-image: var(--lwt-header-image, none), var(--lwt-additional-images, none) !important;
+  background-repeat: no-repeat, var(--lwt-background-tiling, no-repeat) !important;
+  background-position: right top, var(--lwt-background-alignment, right top) !important;
+  background-size: auto, var(--lwt-background-size, auto) !important; background-blend-mode: normal !important;
+}
+/* Firefox paints the picture itself on the window's body or toolbox; here
+   the layer above draws it once, for the whole frame. */
+:root[ob-fxtheme]:not([ob-glass]) :is(body, #navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) {
+  background: transparent !important;
+}
+:root[ob-fxtheme]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
+/* Buttons that sit straight on the frame take the theme's text colour. */
+:root[ob-fxtheme] :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button,
+  #unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
+  --ob-ghost: var(--ob-fx-ink);
+  --ob-sec: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent);
+  --toolbarbutton-icon-fill: var(--ob-fx-ink) !important;
+  --toolbar-color: var(--ob-fx-ink) !important;
+  --toolbar-text-color: var(--ob-fx-ink) !important;
+  color: var(--ob-fx-ink) !important;
+}
+:root[ob-fxtheme] .ob-wins .titlebar-button { color: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent) !important; }
+:root[ob-fxtheme] .ob-wins .titlebar-button:hover { color: var(--ob-fx-ink) !important; }
+/* Tabs you're not on are solid, so their words never sit on a picture. */
+:root[ob-fxtheme] #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--k-1c1c1c) !important; }
+:root[ob-fxtheme][ob-look="light"] #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: #dedee2 !important; }
+/* The address field at rest is solid too (it is a sunk well over Output's
+   own frame); in use it is Output's raised grey as always. */
+:root[ob-fxtheme] #urlbar-container { background: var(--k-sunk) !important; border-radius: 16px !important; }

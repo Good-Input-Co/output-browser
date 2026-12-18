@@ -306,8 +306,18 @@
 
     { id: "look", t: "Appearance", s: "How Output, Firefox's own pages and websites look.", cols: [[
       ["Output's look", [
+        // Picking a look (even the one already chosen) turns Output's look
+        // back on over a Firefox theme; none reads as picked while one is on.
         seg("Theme", "The frame, menus, and Firefox's own pages and boxes", "outputbrowser.look.theme", "dark",
-          [["Dark", "dark"], ["Light", "light"], ["System", "system"]], { tag: "New" }),
+          [["Dark", "dark"], ["Light", "light"], ["System", "system"]], { tag: "New",
+            watch: ["outputbrowser.look.fxname"],
+            get: () => get("outputbrowser.look.fxname", "") ? "" : get("outputbrowser.look.theme", "dark"),
+            set: v => { set("outputbrowser.look.theme", v); set("outputbrowser.look.pick", String(Date.now())); } }),
+        btn("Firefox theme", "", "Back to Output's look", () => set("outputbrowser.look.pick", String(Date.now())), {
+          show: () => !!get("outputbrowser.look.fxname", ""),
+          sub: async () => get("outputbrowser.look.fxname", "") + " colors the frame. Output keeps its shapes and readable text." }),
+        btn("Firefox themes", "Themes from Firefox's gallery color Output's frame", "Find themes",
+          () => openTab("https://addons.mozilla.org/firefox/themes/")),
         { t: "Highlight color", s: "Selected items, switches and focus rings everywhere, Firefox's pages included. Pick a suggestion or any color.",
           kind: "accent", pref: "outputbrowser.look.accent", def: "#f8f8ff", tag: "New" },
         seg("Toolbar size", "Touch gives every button more room", "browser.uidensity", 0, [["Compact", 1], ["Normal", 0], ["Touch", 2]], { tag: "New" })]],

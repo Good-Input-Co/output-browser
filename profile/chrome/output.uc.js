@@ -1512,19 +1512,39 @@
     async function apply(why) {
       let theme = P.getStringPref("outputbrowser.look.theme", "dark");
       if (!THEMES[theme]) theme = "dark";
-      // Firefox's own pages and boxes: its theme (0 dark, 1 light, 2 the
-      // system's). Websites follow it unless Website colours says otherwise.
-      const mode = { dark: 0, light: 1, system: 2 }[theme];
-      if (theme === "system") { if (P.prefHasUserValue("ui.systemUsesDarkTheme")) P.clearUserPref("ui.systemUsesDarkTheme"); }
-      else P.setIntPref("ui.systemUsesDarkTheme", theme === "dark" ? 1 : 0);
-      P.setIntPref("browser.theme.toolbar-theme", mode);
-      P.setIntPref("browser.theme.content-theme", mode);
+      // A Firefox theme the person installed stays on: Output only turns on
+      // its own theme when the person picks Dark, Light or System (or Back
+      // to Output's look) in Settings, never at start or on its own.
+      const picked = why === "theme" || why === "pick";
+      let fxTheme = null;
       try {
         const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-        const addon = await AddonManager.getAddonByID(THEMES[theme]);
-        if (addon && !addon.isActive) await addon.enable();
+        const active = (await AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive);
+        const ours = Object.values(THEMES);
+        if (active && !ours.includes(active.id) && !picked) fxTheme = active;
+        else {
+          const addon = await AddonManager.getAddonByID(THEMES[theme]);
+          if (addon && !addon.isActive) await addon.enable();
+        }
       } catch (e) { log("look: theme: " + e); }
-      const isDark = theme === "dark" || (theme === "system" && dark().matches);
+      // The dark or light side of a Firefox theme, as the window read it
+      // (look.js); until it has, the person's own choice.
+      const fx = fxTheme ? P.getStringPref("outputbrowser.look.fx", "") : "";
+      // Its name, for Settings.
+      const fxName = fxTheme ? fxTheme.name || "Firefox theme" : "";
+      if (P.getStringPref("outputbrowser.look.fxname", "") !== fxName) P.setStringPref("outputbrowser.look.fxname", fxName);
+      // Firefox's own pages and boxes: its theme (0 dark, 1 light, 2 the
+      // system's). Websites follow it unless Website colours says otherwise.
+      // Under a Firefox theme, Firefox sets these from the theme itself.
+      if (fx) P.setIntPref("ui.systemUsesDarkTheme", fx === "dark" ? 1 : 0);
+      else if (!fxTheme) {
+        const mode = { dark: 0, light: 1, system: 2 }[theme];
+        if (theme === "system") { if (P.prefHasUserValue("ui.systemUsesDarkTheme")) P.clearUserPref("ui.systemUsesDarkTheme"); }
+        else P.setIntPref("ui.systemUsesDarkTheme", theme === "dark" ? 1 : 0);
+        P.setIntPref("browser.theme.toolbar-theme", mode);
+        P.setIntPref("browser.theme.content-theme", mode);
+      }
+      const isDark = fx ? fx === "dark" : theme === "dark" || (theme === "system" && dark().matches);
       const pal = isDark ? DARK : LIGHT;
       for (const k in pal) D.setStringPref(k, pal[k]);
       // The highlight colour: Ghost means the look's own ink.
@@ -1566,12 +1586,13 @@
         ' !important; border-color: transparent !important; } }';
       sheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
       sss.loadAndRegisterSheet(sheet, sss.AGENT_SHEET);
-      log("look (" + why + "): " + theme + (theme === "system" ? (isDark ? " (dark now)" : " (light now)") : "") +
+      log("look (" + why + "): " + (fxTheme ? "Firefox theme " + fxTheme.name + " (" + (fx || "not read yet") + ")" : theme) +
+        (theme === "system" && !fxTheme ? (isDark ? " (dark now)" : " (light now)") : "") +
         ", highlight " + accent + ", toolbar size " + P.getIntPref("browser.uidensity", 0));
     }
     const run = why => apply(why).catch(e => log("look: " + e));
     run(window.obLookHandedOver ? "window handed over" : "start");
-    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent"];
+    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx"];
     const obs = { observe: (s, t, k) => run(k.split(".").pop()) };
     for (const k of KEYS) P.addObserver(k, obs);
     // System follows the desktop. This window watches for everyone; when it
