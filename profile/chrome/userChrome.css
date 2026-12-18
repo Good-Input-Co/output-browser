@@ -1613,6 +1613,13 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 }
 :root[ob-look="light"]:not([ob-glass]) { --ob-pearl-show: block; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) { --ob-pearl-show: block; } }
+/* Dark's frame as a solid layer behind the whole window too, so a window
+   that started out see-through (Glass) is solid the moment Dark is picked,
+   not only after Output starts again. */
+:root[ob-look="dark"]:not([ob-glass], [ob-fxtheme]) body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+  background: var(--ob-chrome);
+}
 /* The frame's own empty surfaces let the pearl through. */
 :root[ob-look="light"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
 
