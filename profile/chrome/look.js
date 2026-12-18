@@ -226,10 +226,17 @@
       root.style.setProperty("--ob-on-accent-set", onColour(accent));
     }
   }
+  // Glass frame (experiment, off unless outputbrowser.look.glass is true):
+  // the empty frame becomes smoked glass over the desktop. Needs the window
+  // allowed to be see-through (widget.wayland.opaque-region.enabled false).
+  const GLASS = "outputbrowser.look.glass";
+  function glass() { let on = false; try { on = P.getBoolPref(GLASS, false); } catch (e) {} root.toggleAttribute("ob-glass", on); }
+  glass();
   apply();
-  const obs = { observe: apply };
+  const obs = { observe: apply }, gobs = { observe: glass };
   P.addObserver(THEME, obs);
   P.addObserver(ACCENT, obs);
+  P.addObserver(GLASS, gobs);
   if (!isWindow) P.addObserver(FX, obs);
   // Firefox tells each window when its theme changed (installed, switched,
   // removed, or a theme's own extension updating it).
@@ -237,6 +244,6 @@
   // A wider or narrower window moves the picture under the buttons.
   let resized = 0;
   if (isWindow) window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (root.hasAttribute("ob-fxtheme")) fxWindow(); }, 400); });
-  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); }, { once: true });
+  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); P.removeObserver(GLASS, gobs); }, { once: true });
   window.obOnColour = onColour;
 })();

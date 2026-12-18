@@ -1658,7 +1658,7 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
    surfaces, on the dark or light side the theme asks for. The picture sits
    where the theme anchors it, at its own size: cropped, never stretched. */
 :root[ob-fxtheme] { --ob-pearl-show: none !important; --ob-chrome: var(--ob-fx-frame); }
-:root[ob-fxtheme][ob-fxtheme] body::before {
+:root[ob-fxtheme][ob-fxtheme]:not([ob-glass]) body::before {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; display: block !important;
   background-color: var(--ob-fx-frame) !important;
   background-image: var(--lwt-header-image, none), var(--lwt-additional-images, none) !important;
@@ -1705,3 +1705,36 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip] { border-radius: 16px !important; }
 :root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="light"] { background: rgba(248, 248, 255, .86) !important; }
 :root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="dark"] { background: rgba(20, 20, 20, .78) !important; }
+
+/* ---- Glass frame (experiment, outputbrowser.look.glass; the 18 Dec build,
+   glass rounds 1-4b). The empty frame is smoked glass over the desktop: a
+   deep smoke and a fine still grain, so what's behind gives its colour but
+   not its detail. The page, the tabs and the address field stay solid; a
+   quiet light sits at the window's top corners only. Needs the window
+   allowed to be see-through (widget.wayland.opaque-region.enabled false);
+   if the compositor still treats it as solid, the frame shows black. A
+   see-through window drops the root's own background, so the smoke is
+   painted by a layer behind everything. Wins over Pearl and Firefox themes
+   while it is on. */
+:root[ob-glass] { --ob-chrome: transparent !important; --toolbox-bgcolor: transparent !important; --toolbox-bgcolor-inactive: transparent !important;
+  --lwt-accent-color: transparent !important; --toolbar-bgcolor: transparent !important; --ob-glass-smoke: rgba(14, 14, 14, .58);
+  background: transparent !important; }
+:root[ob-glass] :is(body, #navigator-toolbox, #titlebar, #nav-bar, #TabsToolbar, #browser, #tabbrowser-tabbox-outer, #appcontent) {
+  background: transparent !important; background-color: transparent !important; }
+:root[ob-glass][ob-glass] body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+  display: block !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--ob-glass-smoke) !important; }
+:root[ob-glass] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; border-radius: inherit;
+  padding: 1px; box-sizing: border-box;
+  background:
+    radial-gradient(160px 90px at 0 0, rgba(255, 250, 248, .16), transparent 70%),
+    radial-gradient(160px 90px at 100% 0, rgba(255, 250, 248, .16), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, .02), rgba(255, 255, 255, .02));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+/* Tabs stay solid; under the page the fill matches the smoke's dark, so the
+   page's rounded edge leaves no lighter ring while it scrolls. */
+:root[ob-glass] #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background { background: var(--k-2a2a2a, #2a2a2a) !important; backdrop-filter: none !important; }
+:root[ob-glass] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserStack, browser[type="content"]) { background: #0c0c0c !important; outline: none !important; }
+/* The address field is a solid control on the glass, its top edge catching
+   the light, so it never sinks into a dark wallpaper. */
+:root[ob-glass] #urlbar-container { background: #1e1e1e !important; }
+:root[ob-glass] #urlbar-container::before { background: linear-gradient(rgba(255, 250, 248, .22), rgba(255, 255, 255, .05) 60%) border-box; }
