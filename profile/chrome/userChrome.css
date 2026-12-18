@@ -1592,6 +1592,13 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 @media (prefers-color-scheme: light) {
   :root[ob-look="system"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
 }
+/* Tabs you're not on stay solid: their light tint goes over the old flat
+   frame colour, not over the pearl. */
+:root[ob-look="light"]:not([ob-glass]) #TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important; }
+@media (prefers-color-scheme: light) {
+  :root[ob-look="system"]:not([ob-glass]) #TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+    background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--ob-chrome) !important; } }
 /* The page box sits on the pearl as its own solid surface. */
 :root[ob-look="light"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
 @media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; } }
