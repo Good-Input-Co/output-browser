@@ -1269,13 +1269,11 @@
 /* ---- Hide the tab row while scrolling: it slides up under the address row
    as you read down a page and slides back when you scroll up. */
 #nav-bar { position: relative; z-index: 2; }
-/* The page keeps one size and one place whether the tab row is out or
-   scrolled away, so it never lays itself out again (one fixed page, see
-   below): the row takes no room in the layout and is drawn over the page's
-   top edge, sliding away into the address row's foot as you read down. */
-/* The page area starts under the address row whatever the row does (it is
-   pulled up by the row's height) and never moves. The
-   row itself keeps its place in the toolbar, which clips anything outside. */
+/* The page keeps one size whether the tab row is out or scrolled away, so it
+   never lays itself out again (one fixed page, see below): the page area
+   starts under the address row (pulled up by the row's height) and slides
+   down with the row while it is out. The row keeps its place in the
+   toolbar, which clips anything outside. */
 :root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #browser { margin-top: -38px !important; }
 
 /* The row slides under the address row, never over it: it drops behind
@@ -1284,26 +1282,33 @@
    slide take the same time, so no half-faded frame shows through. */
 /* One fixed page, and less browser: the page is laid out once at its full
    size (just under the address row, down to the bottom frame) and never
-   moves or changes size. The tab row is drawn over the page's top edge:
-   while it is out, the page's top 38 px are cut away so the frame and the
-   row show there, and when the row slides away into the address row's foot
-   the cut slides with it, revealing the page underneath; nothing is left
-   behind. The cut follows the page box's corners. */
+   changes size. While the tab row is out, the page slides down with it, the
+   way a phone's browser does: nothing at its top is covered, and its last
+   38 px wait under the bottom edge until you read on, when the row slides
+   away into the address row's foot and the page slides back up with it.
+   At the very end of a page the row tucks away by itself (the scroll
+   watcher), and a page that can't scroll at all is laid out with the row
+   showing and never moves (ob-page-still). The cut follows the page box's
+   corners. */
 :root:not([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox {
   --ob-cut-tl: 10px; --ob-cut-tr: 10px;
+  position: relative; top: 0;
   clip-path: inset(0 0 0 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
-  transition: border-radius 240ms cubic-bezier(.65,0,.35,1), clip-path 180ms cubic-bezier(.2,0,0,1) !important;
+  transition: border-radius 240ms cubic-bezier(.65,0,.35,1), clip-path 180ms cubic-bezier(.2,0,0,1), top 180ms cubic-bezier(.2,0,0,1) !important;
 }
 #tabbrowser-tabbox[ob-square-left] { --ob-cut-tl: 0px; }
 #tabbrowser-tabbox[ob-square-right] { --ob-cut-tr: 0px; }
 #tabbrowser-tabbox[ob-under-list] { --ob-cut-tl: 16px; }
 :root[sizemode="fullscreen"] #tabbrowser-tabbox { --ob-cut-tl: 0px; --ob-cut-tr: 0px; clip-path: inset(0 0 0 0); }
-:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox {
-  clip-path: inset(38px 0 0 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox:not([ob-page-still]) {
+  top: 38px;
+  clip-path: inset(0 0 38px 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
 }
-:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox {
-  clip-path: inset(38px 0 0 0);
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox:not([ob-page-still]) {
+  clip-path: inset(0 0 38px 0);
 }
+/* A page that can't scroll sits under the row, laid out once at that size. */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]):has(#tabbrowser-tabbox[ob-page-still]) #browser { margin-top: 0 !important; }
 #tabbrowser-tabbox[ob-under-list] { transition: none !important; }
 :root:not([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox[ob-under-list] { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root #tabbrowser-tabbox#tabbrowser-tabbox { transition: none !important; } }

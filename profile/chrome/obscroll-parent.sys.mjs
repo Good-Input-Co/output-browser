@@ -6,6 +6,10 @@ export class OBScrollParent extends JSWindowActorParent {
       try { (browser?.ownerGlobal ?? browser?.documentGlobal ?? browser?.ownerDocument?.defaultView)?.obGroups?.outside("tap on the page"); } catch (e) {}
       return;
     }
+    if (msg.name === "OBScroll:room") {
+      try { (browser?.ownerGlobal ?? browser?.documentGlobal ?? browser?.ownerDocument?.defaultView)?.obTabRow?.room(browser, msg.data?.max); } catch (e) {}
+      return;
+    }
     if (msg.name !== "OBScroll:dir") return;
     try { (browser?.ownerGlobal ?? browser?.documentGlobal ?? browser?.ownerDocument?.defaultView)?.obTabRow?.scrolled(browser, msg.data?.dir); } catch (e) {}
   }
