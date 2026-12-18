@@ -71,7 +71,11 @@ HAVE=$(cut -d' ' -f1 "$DEST/profile/chrome/version.txt" 2>/dev/null || true)
 # desktop's dialogs above take over.
 W=""; WPID=""
 win_end() { [ -n "$WPID" ] && kill "$WPID" 2>/dev/null; WPID=""; }
-trap 'win_end; [ -n "$W" ] && rm -rf "$W"' EXIT
+# While the window is open, a desktop entry names it, so the title bar, dock
+# and task switcher show Output's installer, not Firefox.
+APPS=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+WDESK="$APPS/co.goodinput.output-installer.desktop"
+trap 'win_end; [ -n "$W" ] && rm -rf "$W"; rm -f "$WDESK"' EXIT
 win_state() {  # win_state step
   printf '{"step":"%s","version":"%s","have":"%s","again":%s}\n' "$1" "$VER" "$HAVE" "$([ -n "$AGAIN" ] && echo true || echo false)" > "$W/w/state.json.new" &&
     mv "$W/w/state.json.new" "$W/w/state.json"
@@ -84,13 +88,18 @@ win_start() {
   mkdir -p "$W/w" "$W/out" "$W/p/chrome"
   cp "$SRC/installer/window/index.html" "$W/w/"
   cp "$SRC/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$W/w/output.svg"
-  cp "$SRC/installer/window/userChrome.css" "$W/p/chrome/"
+  # A fixed size: the same smallest and largest size tells every desktop
+  # (Cards, Plasma, GNOME) that this is a small box, not a browser window.
+  sed "s|@H@|$1|g" "$SRC/installer/window/userChrome.css" > "$W/p/chrome/userChrome.css"
   sed "s|@OUT@|$W/out|" "$SRC/installer/window/user.js" > "$W/p/user.js"
-  # The window's size, so it opens as a small box, not a browser window.
-  printf '{"chrome://browser/content/browser.xhtml":{"main-window":{"width":"460","height":"%s","sizemode":"normal","screenX":"0","screenY":"0"}}}' \
+  printf '{"chrome://browser/content/browser.xhtml":{"main-window":{"width":"460","height":"%s","sizemode":"normal"}}}' \
     "$1" > "$W/p/xulstore.json"
+  mkdir -p "$APPS"
+  cp "$HERE/co.goodinput.output.png" "$W/icon.png" 2>/dev/null || cp "$SRC/icons/hicolor/256x256/apps/co.goodinput.output.png" "$W/icon.png"
+  printf '[Desktop Entry]\nType=Application\nName=Install Output Browser\nIcon=%s\nExec=true\nNoDisplay=true\nStartupWMClass=co.goodinput.output-installer\n' "$W/icon.png" > "$WDESK"
   win_state "$2"
-  MOZ_APP_REMOTINGNAME=output-installer "$bin" --new-instance --no-remote --profile "$W/p" --class output-installer \
+  MOZ_APP_REMOTINGNAME=co.goodinput.output-installer "$bin" --new-instance --no-remote --profile "$W/p" \
+    --name co.goodinput.output-installer --class co.goodinput.output-installer \
     "file://$W/w/index.html" >> "$LOG" 2>&1 &
   WPID=$!
 }

@@ -24,3 +24,4 @@ user_pref("extensions.autoDisableScopes", 15);
 user_pref("ui.systemUsesDarkTheme", 1);
 user_pref("browser.theme.toolbar-theme", 0);
 user_pref("widget.content.allow-gtk-dark-theme", true);
+user_pref("browser.tabs.inTitlebar", 1);

@@ -1,4 +1,10 @@
-/* The installer window is only its page: no tabs, toolbars or menus. */
-#navigator-toolbox, #sidebar-box, #sidebar-main, #sidebar-splitter, findbar, #statuspanel,
-#tab-notification-deck, .notificationbox-stack, #downloads-indicator-anchor { visibility: collapse !important; display: none !important; }
-#browser, #tabbrowser-tabbox, #tabbrowser-tabpanels, browser { background: #141414 !important; }
+/* The installer window is only its page: no tabs, toolbars, menus or title
+   (Firefox draws the window itself, so no desktop title bar names Firefox);
+   a thin empty strip at the top moves the window. AppRun fills in @H@. */
+:root { min-width: 460px !important; max-width: 460px !important;
+  min-height: @H@px !important; max-height: @H@px !important; }
+#navigator-toolbox { min-height: 22px !important; background: #141414 !important; border: 0 !important;
+  -moz-window-dragging: drag !important; appearance: none !important; }
+#navigator-toolbox > *, #sidebar-box, #sidebar-main, #sidebar-splitter, findbar, #statuspanel,
+#tab-notification-deck, .notificationbox-stack { visibility: collapse !important; }
+:root, #browser, #tabbrowser-tabbox, #tabbrowser-tabpanels, browser { background: #141414 !important; }
