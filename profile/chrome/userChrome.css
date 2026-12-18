@@ -1667,3 +1667,9 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-fxtheme] #urlbar-container { background: var(--k-sunk) !important; border-radius: 16px !important; }
 /* Firefox gives words on a picture theme a shadow; Output draws none. */
 :root[ob-fxtheme] :is(#navigator-toolbox, #navigator-toolbox *, #navigator-toolbox *::before, #navigator-toolbox *::after) { text-shadow: none !important; }
+/* Over a picture close to their own colour (look.js measures it), the page
+   box and the tab you're on keep a faint edge in the frame's text colour. */
+:root[ob-fxtheme][ob-fx-edge] #tabbrowser-tabbox,
+:root[ob-fxtheme][ob-fx-edge] #TabsToolbar .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  outline: 1px solid color-mix(in srgb, var(--ob-fx-ink) 24%, transparent) !important; outline-offset: 0 !important;
+}

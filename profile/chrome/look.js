@@ -47,6 +47,7 @@
     const on = root.hasAttribute("lwtheme") && !OURS.includes(root.getAttribute("theme-effective-id") || "");
     if (!on) {
       root.removeAttribute("ob-fxtheme");
+      root.removeAttribute("ob-fx-edge");
       for (const v of ["--ob-fx-frame", "--ob-fx-ink"]) root.style.removeProperty(v);
       if (read(FXID, "")) P.setStringPref(FXID, "");
       if (read(FXNAME, "")) P.setStringPref(FXNAME, "");
@@ -77,42 +78,80 @@
   const FRAME_BUTTONS = "#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button, " +
     "#unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins .titlebar-button";
   let pictureRun = 0;
+  const say = m => console.log("[output-browser] look: " + m);
+  // Where Firefox keeps the theme's picture: on the window's own style first,
+  // then as the window computes it, then the theme's own data.
+  function pictureUrl() {
+    const pick = v => ((v || "").match(/url\(\s*["']?([^"')]+)["']?\s*\)/) || [])[1] || "";
+    let u = pick(root.style.getPropertyValue("--lwt-header-image"));
+    if (!u) u = pick(getComputedStyle(root).getPropertyValue("--lwt-header-image"));
+    if (!u) {
+      try {
+        const { LightweightThemeManager } = ChromeUtils.importESModule("resource://gre/modules/LightweightThemeManager.sys.mjs");
+        const d = LightweightThemeManager.themeData || {};
+        const t = (matchMedia("(prefers-color-scheme: dark)").matches && d.darkTheme) || d.theme || {};
+        u = t.headerURL || t.headerImage || "";
+        if (typeof u !== "string") u = "";
+      } catch (e) { say("picture check: theme data: " + e); }
+    }
+    return u;
+  }
+  const avg = (g, x, y, w, h, W, H) => {
+    x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y));
+    w = Math.min(W - x, Math.ceil(w)); h = Math.min(H - y, Math.ceil(h));
+    if (w < 1 || h < 1) return null;
+    const d = g.getImageData(x, y, w, h).data, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
+    return sum.map(v => v / (d.length / 4));
+  };
   function checkPicture(frame, ink) {
     const run = ++pictureRun;
-    const m = (root.style.getPropertyValue("--lwt-header-image") || "").match(/url\(\s*["']?([^"')]+)["']?\s*\)/);
-    if (!m) return;
+    const url = pictureUrl();
+    if (!url) { say("picture check: the theme has no picture, frame colour only"); root.removeAttribute("ob-fx-edge"); return; }
     const img = new Image();
+    img.onerror = () => say("picture check: the picture didn't load (" + url.slice(0, 80) + ")");
     img.onload = () => {
-      if (run !== pictureRun || !root.hasAttribute("ob-fxtheme")) return;
+      if (run !== pictureRun) { say("picture check: skipped, a newer check is running"); return; }
+      if (!root.hasAttribute("ob-fxtheme")) { say("picture check: skipped, the theme is gone"); return; }
       try {
-        const w = Math.max(1, Math.round(window.innerWidth)), h = Math.max(1, Math.round(window.innerHeight));
+        const W = Math.max(1, Math.round(window.innerWidth)), H = Math.max(1, Math.round(window.innerHeight));
         const cv = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
-        cv.width = w; cv.height = h;
+        cv.width = W; cv.height = H;
         const g = cv.getContext("2d", { willReadFrequently: true });
-        g.fillStyle = hex(frame); g.fillRect(0, 0, w, h);
-        g.drawImage(img, w - img.naturalWidth, 0);
+        g.fillStyle = hex(frame); g.fillRect(0, 0, W, H);
+        g.drawImage(img, W - img.naturalWidth, 0);
+        // Icons on the frame: 3:1 on the patch behind every button.
         const patches = [frame];
         for (const b of document.querySelectorAll(FRAME_BUTTONS)) {
           const r = b.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) continue;
-          const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top));
-          const bw = Math.min(w - x, Math.ceil(r.width)), bh = Math.min(h - y, Math.ceil(r.height));
-          if (bw < 1 || bh < 1) continue;
-          const d = g.getImageData(x, y, bw, bh).data;
-          const sum = [0, 0, 0];
-          for (let i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
-          const n = d.length / 4;
-          patches.push(sum.map(v => v / n));
+          const p = avg(g, r.left, r.top, r.width, r.height, W, H);
+          if (p) patches.push(p);
         }
         const worst = c => Math.min(...patches.map(p => ratio(c, p)));
         let use = ink;
         if (worst(ink) < 3) use = worst([20, 20, 20]) >= worst([248, 248, 255]) ? [20, 20, 20] : [248, 248, 255];
         root.style.setProperty("--ob-fx-ink", hex(use));
-        console.log("[output-browser] look: theme picture checked, " + (patches.length - 1) + " buttons, worst " +
-          worst(ink).toFixed(2) + (use === ink ? ", theme's colour kept" : ", " + hex(use) + " used"));
-      } catch (e) { console.log("[output-browser] look: picture check: " + e); }
+        // The page box and the tab you're on: if the picture beside them is
+        // close to their own colour, they get a faint edge so they don't melt
+        // into it.
+        const box = document.getElementById("tabbrowser-tabbox"), tab = gBrowser?.selectedTab;
+        let edge = 99;
+        for (const el of [box, tab]) {
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          const bg = el === tab ? el.querySelector(".tab-background") : el;
+          const own = rgb(getComputedStyle(bg || el).backgroundColor);
+          for (const p of [avg(g, r.left, r.top - 6, r.width, 5, W, H), avg(g, r.left - 6, r.top, 5, Math.min(r.height, 120), W, H),
+            avg(g, r.right + 1, r.top, 5, Math.min(r.height, 120), W, H)]) if (p) edge = Math.min(edge, ratio(own, p));
+        }
+        root.toggleAttribute("ob-fx-edge", edge < 1.3);
+        say("theme picture checked, " + (patches.length - 1) + " buttons, worst " + worst(ink).toFixed(2) +
+          (use === ink ? ", theme's colour kept" : ", " + hex(use) + " used") + "; page and tab edges " + edge.toFixed(2) +
+          (edge < 1.3 ? ", edge drawn" : ""));
+      } catch (e) { say("picture check: " + e); }
     };
-    img.src = m[1];
+    img.src = url;
   }
   function apply() {
     const theme = read(THEME, "dark");
