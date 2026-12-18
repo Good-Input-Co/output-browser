@@ -22,6 +22,7 @@
   --lwt-accent-color: var(--ob-chrome) !important;
   --lwt-accent-color-inactive: var(--ob-chrome) !important;
   --chrome-content-separator-color: transparent !important;
+  --content-area-shadow: none !important;
   --tabs-navbar-separator-color: transparent !important;
   --toolbox-border-bottom-color: transparent !important;
   --toolbar-field-background-color: var(--ob-raised) !important;
@@ -147,6 +148,9 @@
   outline: none !important;
 }
 #tabbrowser-tabpanels, .browserStack, browser[type="content"] { background: var(--ob-surface) !important; }
+/* Firefox draws the page as a card with its own shadow and rounded corners
+   inside the page box; the shadow showed as grey arcs in the box's corners. */
+#tabbrowser-tabpanels, .browserContainer, .browserStack { box-shadow: none !important; outline: none !important; }
 /* No hairline where the toolbar meets the page: the page box starts clean. */
 #navigator-toolbox, #nav-bar, #PersonalToolbar, #titlebar, #TabsToolbar, #browser, #tabbrowser-tabbox,
 #tabbrowser-tabpanels, .browserContainer, .browserStack, #tab-notification-deck {
