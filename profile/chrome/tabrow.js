@@ -216,9 +216,15 @@
   // itself took that much of its room.
   const tabbox = doc.getElementById("tabbrowser-tabbox");
   function still(browser) { return !!browser?.obStill; }
+  // Each still page's own holder is shortened once, under the row, so
+  // switching tabs never makes any other page lay itself out again.
+  function markStill(browser) {
+    browser?.closest?.(".browserStack")?.toggleAttribute("ob-page-still", !hideOn() || still(browser));
+  }
   function showStill(why) {
     // With hiding turned off the row never slides away, so every page sits
     // under it.
+    for (const b of gBrowser.browsers) markStill(b);
     const on = !hideOn() || still(gBrowser.selectedBrowser);
     if (tabbox.hasAttribute("ob-page-still") === on) return;
     tabbox.toggleAttribute("ob-page-still", on);
@@ -226,12 +232,14 @@
     log("page " + (on ? "doesn't scroll: laid out with the row" : "scrolls: slides with the row") + " (" + why + ")");
   }
   gBrowser.tabContainer.addEventListener("TabSelect", () => showStill("another tab"));
+  gBrowser.tabContainer.addEventListener("TabOpen", e => markStill(e.target?.linkedBrowser));
   P.addObserver("outputbrowser.tabs.hideOnScroll", () => showStill("hide while scrolling changed"));
   showStill("start");
   window.obTabRow = {
     room(browser, max) {
       max = Number(max) || 0;
       browser.obStill = browser.obStill ? max <= 40 : max <= 0;
+      markStill(browser);
       if (browser === gBrowser.selectedBrowser) showStill("page room " + max);
     },
     scrolled(browser, dir) { if (browser === gBrowser.selectedBrowser) away(dir === "down", "page scrolled " + dir); },
@@ -250,7 +258,8 @@
     ChromeUtils.registerWindowActor("OBScroll", {
       parent: { esModuleURI: "resource://outputbrowser/obscroll-parent.sys.mjs" },
       child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true }, pointerdown: { capture: true },
-        pageshow: { mozSystemGroup: true }, resize: { mozSystemGroup: true } } },
+        pageshow: { mozSystemGroup: true }, resize: { mozSystemGroup: true },
+        wheel: { mozSystemGroup: true }, touchstart: { mozSystemGroup: true }, touchmove: { mozSystemGroup: true } } },
       allFrames: false, messageManagerGroups: ["browsers"],
       // Firefox 162 refuses actors in web pages unless they say they are safe
       // there. This one only tells the window "scrolled" or "tapped".

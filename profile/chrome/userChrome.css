@@ -1307,8 +1307,16 @@
 :root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox:not([ob-page-still]) {
   clip-path: inset(0 0 38px 0);
 }
-/* A page that can't scroll sits under the row, laid out once at that size. */
-:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]):has(#tabbrowser-tabbox[ob-page-still]) #browser { margin-top: 0 !important; }
+/* A page that can't scroll sits under the row: its own holder is shortened
+   once, so the row covers nothing, and the page box's top is cut where the
+   row lies. Other tabs' pages keep their size. */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) .browserStack[ob-page-still] { margin-top: 38px !important; }
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox[ob-page-still] {
+  clip-path: inset(38px 0 0 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
+}
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox[ob-page-still] {
+  clip-path: inset(38px 0 0 0);
+}
 #tabbrowser-tabbox[ob-under-list] { transition: none !important; }
 :root:not([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox[ob-under-list] { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root #tabbrowser-tabbox#tabbrowser-tabbox { transition: none !important; } }
