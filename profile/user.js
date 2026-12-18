@@ -64,3 +64,7 @@ user_pref("browser.urlbar.groupLabels.enabled", false);
 user_pref("browser.display.use_system_colors", false);
 user_pref("widget.gtk.native-context-menus", false);
 user_pref("widget.non-native-theme.enabled", true);
+// A page's scrollbar is always there at its normal width; its colour is set
+// quiet in userContent.css.
+user_pref("ui.useOverlayScrollbars", 0);
+user_pref("widget.gtk.overlay-scrollbars.enabled", false);
