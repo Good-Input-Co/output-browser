@@ -1519,12 +1519,14 @@
       let fxTheme = null;
       try {
         const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+        // When a window has just seen the theme go (removed, switched off, or
+        // on its way to another theme), give the add-on list a moment to
+        // catch up before reading it, so a switch is never mistaken for a
+        // removal and a removed theme's name never lingers.
+        if (why === "fxid" && !P.getStringPref("outputbrowser.look.fxid", "")) await new Promise(r => setTimeout(r, 1000));
         const active = (await AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive);
         const ours = Object.values(THEMES);
-        // When a window has just seen the theme go (removed or switched off),
-        // trust it over a list that may not have caught up yet.
-        const gone = why === "fxid" && !P.getStringPref("outputbrowser.look.fxid", "");
-        if (active && !ours.includes(active.id) && !picked && !gone) fxTheme = active;
+        if (active && !ours.includes(active.id) && !picked) fxTheme = active;
         else {
           const addon = await AddonManager.getAddonByID(THEMES[theme]);
           if (addon && !addon.isActive) await addon.enable();
