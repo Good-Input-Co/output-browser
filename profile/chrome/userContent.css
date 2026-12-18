@@ -39,3 +39,7 @@ html:has(> body > #outerContainer #toolbarContainer) {
     #toolbarViewer #downloadButton::before { background-color: #f8f8ff !important; }
   }
 }
+
+/* A page's scrollbar keeps its normal width, a quiet mid-grey thumb on any
+   page, dark or light, so it never outshines the frame around the page. */
+:root { scrollbar-color: rgba(128, 128, 128, .45) transparent !important; }
