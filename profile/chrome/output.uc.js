@@ -1486,7 +1486,16 @@
     if (Services.obLookStarted) return;
     Services.obLookStarted = true;
     const P = Services.prefs, D = P.getDefaultBranch("");
-    const THEMES = { dark: "firefox-compact-dark@mozilla.org", light: "firefox-compact-light@mozilla.org", system: "default-theme@mozilla.org" };
+    // Glass is dark smoked glass over the desktop: Firefox's dark theme under it.
+    const THEMES = { dark: "firefox-compact-dark@mozilla.org", light: "firefox-compact-light@mozilla.org", glass: "firefox-compact-dark@mozilla.org" };
+    const OLD_THEMES = ["default-theme@mozilla.org"];
+    // Before Glass had its place in Theme it was a switch of its own, and
+    // the third choice followed the system; both now mean Glass.
+    try {
+      if (P.getBoolPref("outputbrowser.look.glass", false) || P.getStringPref("outputbrowser.look.theme", "dark") === "system")
+        P.setStringPref("outputbrowser.look.theme", "glass");
+      if (P.prefHasUserValue("outputbrowser.look.glass")) P.clearUserPref("outputbrowser.look.glass");
+    } catch (e) {}
     const DARK = {
       "ui.window": "#242424", "ui.windowtext": "#F8F8FF", "ui.-moz-dialog": "#242424", "ui.-moz-dialogtext": "#F8F8FF",
       "ui.field": "#242424", "ui.fieldtext": "#F8F8FF", "ui.menu": "#242424", "ui.menutext": "#F8F8FF",
@@ -1507,13 +1516,12 @@
     // Earlier versions pinned these as the person's own values; Output owns
     // them now and keeps them as defaults, so they follow the look.
     for (const k of [...Object.keys(DARK), ...ACCENT_KEYS]) { try { if (P.prefHasUserValue(k)) P.clearUserPref(k); } catch (e) {} }
-    const dark = () => matchMedia("(prefers-color-scheme: dark)");
     let sheet = null;
     async function apply(why) {
       let theme = P.getStringPref("outputbrowser.look.theme", "dark");
       if (!THEMES[theme]) theme = "dark";
       // A Firefox theme the person installed stays on: Output only turns on
-      // its own theme when the person picks Dark, Light or System (or Back
+      // its own theme when the person picks Dark, Light or Glass (or Back
       // to Output's look) in Settings, never at start or on its own.
       const picked = why === "theme" || why === "pick";
       let fxTheme = null;
@@ -1525,7 +1533,7 @@
         // removal and a removed theme's name never lingers.
         if (why === "fxid" && !P.getStringPref("outputbrowser.look.fxid", "")) await new Promise(r => setTimeout(r, 1000));
         const active = (await AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive);
-        const ours = Object.values(THEMES);
+        const ours = [...Object.values(THEMES), ...OLD_THEMES];
         if (active && !ours.includes(active.id) && !picked) fxTheme = active;
         else {
           const addon = await AddonManager.getAddonByID(THEMES[theme]);
@@ -1543,13 +1551,16 @@
       // Under a Firefox theme, Firefox sets these from the theme itself.
       if (fx) P.setIntPref("ui.systemUsesDarkTheme", fx === "dark" ? 1 : 0);
       else if (!fxTheme) {
-        const mode = { dark: 0, light: 1, system: 2 }[theme];
-        if (theme === "system") { if (P.prefHasUserValue("ui.systemUsesDarkTheme")) P.clearUserPref("ui.systemUsesDarkTheme"); }
-        else P.setIntPref("ui.systemUsesDarkTheme", theme === "dark" ? 1 : 0);
+        const mode = theme === "light" ? 1 : 0;
+        P.setIntPref("ui.systemUsesDarkTheme", theme === "light" ? 0 : 1);
         P.setIntPref("browser.theme.toolbar-theme", mode);
         P.setIntPref("browser.theme.content-theme", mode);
       }
-      const isDark = fx ? fx === "dark" : theme === "dark" || (theme === "system" && dark().matches);
+      const isDark = fx ? fx === "dark" : theme !== "light";
+      // Glass needs the window allowed to be see-through; every other look
+      // keeps it solid. A change shows fully once Output starts again.
+      const see = theme === "glass" && !fxTheme;
+      try { if (P.getBoolPref("widget.wayland.opaque-region.enabled", true) === see) P.setBoolPref("widget.wayland.opaque-region.enabled", !see); } catch (e) {}
       const pal = isDark ? DARK : LIGHT;
       for (const k in pal) D.setStringPref(k, pal[k]);
       // The highlight colour: Ghost means the look's own ink.
@@ -1592,7 +1603,6 @@
       sheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
       sss.loadAndRegisterSheet(sheet, sss.AGENT_SHEET);
       log("look (" + why + "): " + (fxTheme ? "Firefox theme " + fxTheme.name + " (" + (fx || "not read yet") + ")" : theme) +
-        (theme === "system" && !fxTheme ? (isDark ? " (dark now)" : " (light now)") : "") +
         ", highlight " + accent + ", toolbar size " + P.getIntPref("browser.uidensity", 0));
     }
     const run = why => apply(why).catch(e => log("look: " + e));
@@ -1600,10 +1610,6 @@
     const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx", "outputbrowser.look.fxid"];
     const obs = { observe: (s, t, k) => run(k.split(".").pop()) };
     for (const k of KEYS) P.addObserver(k, obs);
-    // System follows the desktop. This window watches for everyone; when it
-    // closes, another open window takes over.
-    const mq = dark();
-    mq.addEventListener("change", () => { if (P.getStringPref("outputbrowser.look.theme", "dark") === "system") run("desktop changed"); });
     window.addEventListener("unload", () => {
       for (const k of KEYS) P.removeObserver(k, obs);
       Services.obLookStarted = false;

@@ -309,9 +309,9 @@
         // Picking a look (even the one already chosen) turns Output's look
         // back on over a Firefox theme; none reads as picked while one is on.
         seg("Theme", "The frame, menus, and Firefox's own pages and boxes", "outputbrowser.look.theme", "dark",
-          [["Dark", "dark"], ["Light", "light"], ["System", "system"]], { tag: "New",
+          [["Dark", "dark"], ["Light", "light"], ["Glass", "glass"]], { tag: "New",
             watch: ["outputbrowser.look.fxname"],
-            get: () => get("outputbrowser.look.fxname", "") ? "" : get("outputbrowser.look.theme", "dark"),
+            get: () => get("outputbrowser.look.fxname", "") ? "" : get("outputbrowser.look.theme", "dark").replace("system", "glass"),
             set: v => { set("outputbrowser.look.theme", v); set("outputbrowser.look.pick", String(Date.now())); } }),
         btn("Firefox theme", "", "Back to Output's look", () => set("outputbrowser.look.pick", String(Date.now())), {
           show: () => !!get("outputbrowser.look.fxname", ""),

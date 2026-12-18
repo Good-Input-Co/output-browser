@@ -1,4 +1,4 @@
-// Output's look on one page or window: Dark, Light or System (or the dark or
+// Output's look on one page or window: Dark, Light or Glass (or the dark or
 // light side of a Firefox theme the person installed), and the highlight
 // colour. look.css holds the colours; this marks the page's root
 // with the person's choice and follows it as it changes in Settings.
@@ -211,7 +211,10 @@
       fx = fxWindow();
       if (read(FX, "") !== fx) P.setStringPref(FX, fx);
     }
-    root.setAttribute("ob-look", fx === "dark" || fx === "light" ? fx : /^(dark|light|system)$/.test(theme) ? theme : "dark");
+    root.setAttribute("ob-look", fx === "dark" || fx === "light" ? fx : theme === "light" ? "light" : "dark");
+    // Glass is the third look: dark smoked glass over the desktop, set
+    // aside while a Firefox theme colors the frame.
+    root.toggleAttribute("ob-glass", (theme === "glass" || theme === "system") && !fx);
     let accent = read(ACCENT, GHOST).trim().toLowerCase();
     if (/^#[0-9a-f]{3}$/.test(accent)) accent = "#" + [...accent.slice(1)].map(c => c + c).join("");
     // Ghost is the look's own ink: light on Dark, Piano on Light. Any other
@@ -226,17 +229,10 @@
       root.style.setProperty("--ob-on-accent-set", onColour(accent));
     }
   }
-  // Glass frame (experiment, off unless outputbrowser.look.glass is true):
-  // the empty frame becomes smoked glass over the desktop. Needs the window
-  // allowed to be see-through (widget.wayland.opaque-region.enabled false).
-  const GLASS = "outputbrowser.look.glass";
-  function glass() { let on = false; try { on = P.getBoolPref(GLASS, false); } catch (e) {} root.toggleAttribute("ob-glass", on); }
-  glass();
   apply();
-  const obs = { observe: apply }, gobs = { observe: glass };
+  const obs = { observe: apply };
   P.addObserver(THEME, obs);
   P.addObserver(ACCENT, obs);
-  P.addObserver(GLASS, gobs);
   if (!isWindow) P.addObserver(FX, obs);
   // Firefox tells each window when its theme changed (installed, switched,
   // removed, or a theme's own extension updating it).
@@ -244,6 +240,6 @@
   // A wider or narrower window moves the picture under the buttons.
   let resized = 0;
   if (isWindow) window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (root.hasAttribute("ob-fxtheme")) fxWindow(); }, 400); });
-  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); P.removeObserver(GLASS, gobs); }, { once: true });
+  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); }, { once: true });
   window.obOnColour = onColour;
 })();
