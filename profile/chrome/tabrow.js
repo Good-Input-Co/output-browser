@@ -192,6 +192,24 @@
     toolbox.toggleAttribute("ob-scrolled-away", on);
     log((on ? "slid away" : "back") + " (" + why + ")");
   }
+  // While the row is out, the page box ends above the window's bottom frame
+  // like it does without the row: once the slide down has finished, the box
+  // gives up the row's height at its bottom (one re-layout per show), and it
+  // takes it back as soon as the row starts to leave, so the bottom of the
+  // page and the frame under it never sit off the window.
+  let fitTimer = 0;
+  function fit() {
+    const rowIn = shown() && !toolbox.hasAttribute("ob-scrolled-away");
+    clearTimeout(fitTimer);
+    if (!rowIn) { toolbox.removeAttribute("ob-row-settled"); return; }
+    if (toolbox.hasAttribute("ob-row-settled")) return;
+    const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 190;
+    fitTimer = setTimeout(() => {
+      if (shown() && !toolbox.hasAttribute("ob-scrolled-away")) toolbox.setAttribute("ob-row-settled", "");
+    }, wait);
+  }
+  new MutationObserver(fit).observe(toolbox, { attributes: true, attributeFilter: ["ob-folded", "ob-scrolled-away"] });
+  fit();
   window.obTabRow = {
     scrolled(browser, dir) { if (browser === gBrowser.selectedBrowser) away(dir === "down", "page scrolled " + dir); },
     measure, openList,

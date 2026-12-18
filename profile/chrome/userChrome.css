@@ -1273,6 +1273,12 @@
    straight away when it leaves, and only comes back in front once it has
    fully arrived (the raise is held for the length of the slide). Fade and
    slide take the same time, so no half-faded frame shows through. */
+/* Once the row has arrived, the page box stops above the bottom frame again
+   (tabrow.js sets ob-row-settled after the slide; the row's 38 px come off
+   the box's bottom, so the page and the 8 px frame under it stay on the
+   window). Removed the moment the row starts to leave. */
+:root:not([inFullscreen], [inDOMFullscreen], [sizemode="fullscreen"]):has(#navigator-toolbox[ob-row-settled]) #tabbrowser-tabbox { margin-bottom: 46px !important; }
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-row-settled]) #tabbrowser-tabbox { margin-bottom: 38px !important; }
 #TabsToolbar { transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
 #navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
 @media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser { transition: none !important; } }
