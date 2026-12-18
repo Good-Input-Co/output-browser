@@ -147,7 +147,7 @@
   box-shadow: none !important;
   outline: none !important;
 }
-#tabbrowser-tabpanels, .browserStack, browser[type="content"] { background: var(--ob-surface) !important; }
+#tabbrowser-tabpanels, .browserContainer, .browserStack, browser[type="content"] { background: var(--ob-surface) !important; }
 /* Firefox draws the page as a card with its own shadow and rounded corners
    inside the page box; the shadow showed as grey arcs in the box's corners. */
 #tabbrowser-tabpanels, .browserContainer, .browserStack { box-shadow: none !important; outline: none !important; }
@@ -1747,7 +1747,7 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 /* Tabs stay solid; under the page the fill matches the smoke's dark, so the
    page's rounded edge leaves no lighter ring while it scrolls. */
 :root[ob-glass] #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background { background: var(--k-2a2a2a, #2a2a2a) !important; backdrop-filter: none !important; }
-:root[ob-glass] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserStack, browser[type="content"]) { background: #0c0c0c !important; outline: none !important; }
+:root[ob-glass] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserContainer, .browserStack, browser[type="content"]) { background: #0c0c0c !important; outline: none !important; }
 /* The address field is a solid control on the glass, its top edge catching
    the light, so it never sinks into a dark wallpaper. */
 :root[ob-glass] #urlbar-container { background: #1e1e1e !important; }
