@@ -59,7 +59,7 @@ function draw() {
   else if (step === "update") m.innerHTML = head(`Update Output to ${v}?`, state.have ? `You have ${state.have}` : "Output is already installed") +
     `<p class="body">Your tabs, sign-ins, history and settings stay.</p>
      <div class="btns"><button id="no">Cancel</button><button class="w" id="yes" autofocus>Update</button></div>`;
-  else if (step === "installing") { started = Date.now(); m.innerHTML = head(state.again ? "Updating Output…" : "Installing Output…", "This takes about half a minute") +
+  else if (step === "installing") { started = Date.now(); m.innerHTML = head(state.again ? "Updating Output…" : "Installing Output…", "This only takes a moment") +
     `<div class="bar"><i id="bar"></i></div><div class="small">${state.again ? "Putting the new version in place" : "Adding Output to your apps"}</div>`; }
   else if (step === "ready") m.innerHTML = head(state.again ? `Output is up to date` : "Output is ready",
       state.again ? `Version ${v}` : "You'll find it with your other apps") +
@@ -73,7 +73,7 @@ function draw() {
 }
 
 // The bar can't know how far install.sh has got, so it eases towards nine
-// tenths over about half a minute and fills when AppRun says it's done.
+// tenths over about half a minute (the own-Firefox copy is the slow part) and fills when AppRun says it's done.
 function tick() {
   const bar = document.getElementById("bar");
   if (bar) bar.style.width = (90 * (1 - Math.exp(-(Date.now() - started) / 12000))).toFixed(1) + "%";
