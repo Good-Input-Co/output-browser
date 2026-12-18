@@ -62,18 +62,71 @@ Firefox installed as a Flatpak or Snap can't be used; it needs the system's own 
 fi
 
 AGAIN=""; [ -x "$DEST/run.sh" ] && AGAIN=1
-if [ -n "$AGAIN" ]; then
-  ask "Output Browser is already installed. Update it to ${VER:-this version}?
+HAVE=$(cut -d' ' -f1 "$DEST/profile/chrome/version.txt" 2>/dev/null || true)
 
-Your tabs, sign-ins, history and settings stay." "Update" "Cancel" || exit 0
-else
-  ask "Install Output Browser ${VER} for you on this computer?
-
-It uses this computer's Firefox underneath, without changing Firefox or its profiles. Nothing needs an administrator password." "Install" "Cancel" || exit 0
-fi
+# Output's own window (installer/window): the Firefox Output runs on draws
+# it, with a throwaway profile, so the installer looks like Output on any
+# desktop. AppRun writes the step into state.json; the window answers by
+# saving answer-<word>.txt into $W/out. If the window can't start, the
+# desktop's dialogs above take over.
+W=""; WPID=""
+win_end() { [ -n "$WPID" ] && kill "$WPID" 2>/dev/null; WPID=""; }
+trap 'win_end; [ -n "$W" ] && rm -rf "$W"' EXIT
+win_state() {  # win_state step
+  printf '{"step":"%s","version":"%s","have":"%s","again":%s}\n' "$1" "$VER" "$HAVE" "$([ -n "$AGAIN" ] && echo true || echo false)" > "$W/w/state.json.new" &&
+    mv "$W/w/state.json.new" "$W/w/state.json"
+}
+win_start() {
+  local bin
+  for bin in "$FF/output-browser" "$FF/firefox"; do [ -x "$bin" ] && break; done
+  [ -x "$bin" ] && [ -f "$SRC/installer/window/index.html" ] || return 1
+  W=$(mktemp -d) || return 1
+  mkdir -p "$W/w" "$W/out" "$W/p/chrome"
+  cp "$SRC/installer/window/index.html" "$W/w/"
+  cp "$SRC/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$W/w/output.svg"
+  cp "$SRC/installer/window/userChrome.css" "$W/p/chrome/"
+  sed "s|@OUT@|$W/out|" "$SRC/installer/window/user.js" > "$W/p/user.js"
+  # The window's size, so it opens as a small box, not a browser window.
+  printf '{"chrome://browser/content/browser.xhtml":{"main-window":{"width":"460","height":"%s","sizemode":"normal","screenX":"0","screenY":"0"}}}' \
+    "$1" > "$W/p/xulstore.json"
+  win_state "$2"
+  MOZ_APP_REMOTINGNAME=output-installer "$bin" --new-instance --no-remote --profile "$W/p" --class output-installer \
+    "file://$W/w/index.html" >> "$LOG" 2>&1 &
+  WPID=$!
+}
+win_wait() {  # win_wait: prints the window's answer; "no" if it was closed
+  local f
+  while :; do
+    for f in "$W"/out/answer-*.txt; do
+      [ -f "$f" ] || continue
+      f=${f##*/answer-}; rm -f "$W"/out/answer-*; echo "${f%.txt}"; return
+    done
+    kill -0 "$WPID" 2>/dev/null || { echo no; return; }
+    sleep 0.2
+  done
+}
 
 DEFAULT=no
-if [ -z "$AGAIN" ] && ask "Make Output Browser your default browser, so links from other apps open in it?" "Make default" "Not now"; then DEFAULT=yes; fi
+if win_start "$([ -n "$AGAIN" ] && echo 250 || echo 360)" "$([ -n "$AGAIN" ] && echo update || echo install)"; then
+  case $(win_wait) in
+    install-default) DEFAULT=yes ;;
+    install|yes) ;;
+    *) exit 0 ;;
+  esac
+  win_state installing
+else
+  W=""
+  if [ -n "$AGAIN" ]; then
+    ask "Output Browser is already installed. Update it to ${VER:-this version}?
+
+Your tabs, sign-ins, history and settings stay." "Update" "Cancel" || exit 0
+  else
+    ask "Install Output Browser ${VER} for you on this computer?
+
+It uses this computer's Firefox underneath, without changing Firefox or its profiles. Nothing needs an administrator password." "Install" "Cancel" || exit 0
+    if ask "Make Output Browser your default browser, so links from other apps open in it?" "Make default" "Not now"; then DEFAULT=yes; fi
+  fi
+fi
 
 # Output's own Firefox, when it comes inside this file, is kept beside the
 # install: this file's contents disappear when it closes.
@@ -83,6 +136,17 @@ if [ "$FF" = "$HERE/firefox" ]; then
   cp -a "$HERE/firefox" "$DEST/firefox-own.new" && rm -rf "$DEST/firefox-own" && mv "$DEST/firefox-own.new" "$DEST/firefox-own" && FF="$DEST/firefox-own"
 fi
 { echo "--- $(date -Is) installer ${VER}, Firefox from $FF"; } >> "$LOG"
+open_output() { setsid -f "$DEST/run.sh" >/dev/null 2>&1 < /dev/null || "$DEST/run.sh" >/dev/null 2>&1 & }
+if [ -n "$W" ]; then
+  if env OUTPUT_DEFAULT=$DEFAULT FIREFOX_DIR="$FF" bash "$SRC/install.sh" >> "$LOG" 2>&1; then
+    win_state ready
+    [ "$(win_wait)" = open ] && { win_end; open_output; }
+  else
+    win_state failed
+    [ "$(win_wait)" = details ] && xdg-open "$LOG" >/dev/null 2>&1 &
+  fi
+  exit 0
+fi
 if ! busy "Installing Output Browser…" env OUTPUT_DEFAULT=$DEFAULT FIREFOX_DIR="$FF" bash "$SRC/install.sh" >> "$LOG" 2>&1; then
   say "Output Browser couldn't be installed. Nothing you had was changed.
 
@@ -90,6 +154,6 @@ The details are in $LOG"
   exit 1
 fi
 if ask "Output Browser ${VER} is installed. You'll find it with your other apps." "Open Output" "Close"; then
-  setsid -f "$DEST/run.sh" >/dev/null 2>&1 < /dev/null || "$DEST/run.sh" >/dev/null 2>&1 &
+  open_output
 fi
 exit 0

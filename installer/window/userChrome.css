@@ -1,0 +1,4 @@
+/* The installer window is only its page: no tabs, toolbars or menus. */
+#navigator-toolbox, #sidebar-box, #sidebar-main, #sidebar-splitter, findbar, #statuspanel,
+#tab-notification-deck, .notificationbox-stack, #downloads-indicator-anchor { visibility: collapse !important; display: none !important; }
+#browser, #tabbrowser-tabbox, #tabbrowser-tabpanels, browser { background: #141414 !important; }
