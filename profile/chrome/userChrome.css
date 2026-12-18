@@ -1254,21 +1254,19 @@
 /* ---- Hide the tab row while scrolling: it slides up under the address row
    as you read down a page and slides back when you scroll up. */
 #nav-bar { position: relative; z-index: 2; }
-/* The page keeps one size whether the tab row is out or not, so it never
-   lays itself out again: the row takes no room of its own (it sits over the
-   top of the page box's space) and the page box slides down under it while
-   it shows, its bottom edge going off the window. When the row hides, it
-   slides up under the address row and the page slides back up to just
-   under the address row's chin. Both move by transform only. */
+/* The page keeps one size and one place whether the tab row is out or
+   scrolled away, so it never lays itself out again (one fixed page, see
+   below): the row takes no room in the layout, the page area is moved down
+   under it by transform, and the row slides away into the address row's
+   foot when you read down a page. */
 /* The page area starts under the address row whatever the row does (it is
    pulled up by the row's height), and moves down only by transform. The
    row itself keeps its place in the toolbar, which clips anything outside. */
 :root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #browser { margin-top: -38px !important; }
 #browser { transition: transform 180ms cubic-bezier(.2,0,0,1) !important; }
-#tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1), clip-path 180ms cubic-bezier(.2,0,0,1) !important; }
-/* The whole page area moves (not just the page box), so nothing of it lies
-   over the row while the row shows. */
-:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #browser { transform: translateY(38px); }
+#tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
+/* The whole page area sits under the row's place (not just the page box). */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #browser { transform: translateY(38px); }
 /* The row slides under the address row, never over it: it drops behind
    straight away when it leaves, and only comes back in front once it has
    fully arrived (the raise is held for the length of the slide). Fade and
@@ -1277,15 +1275,12 @@
    (tabrow.js sets ob-row-settled after the slide; the row's 38 px come off
    the box's bottom, so the page and the 8 px frame under it stay on the
    window). Removed the moment the row starts to leave. */
-/* The page never changes size for the row: while the row is out, the
-   bottom 38 px of the page box are cut away (clip only, no re-layout), so
-   the page and the frame under it stay on the window. The cut slides with
-   the row. Scrolling down, which hides the row, shows the page's foot. */
-#tabbrowser-tabbox { clip-path: inset(0 0 0 0 round 0 0 10px 10px); }
-:root:not([inFullscreen], [inDOMFullscreen], [sizemode="fullscreen"]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox { clip-path: inset(0 0 38px 0 round 0 0 10px 10px); }
-:root[sizemode="fullscreen"] #tabbrowser-tabbox { clip-path: inset(0 0 0 0); }
-:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox { clip-path: inset(0 0 38px 0); }
-:root:is([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox { clip-path: none; }
+/* One fixed page: while the tab row is on, the page box always sits under
+   the row's place and ends above the bottom frame, whether the row is out
+   or scrolled away. Hiding the row only tidies the look (it slides into the
+   address row's foot); the page neither moves nor changes size. */
+:root:not([inFullscreen], [inDOMFullscreen], [sizemode="fullscreen"]):has(#navigator-toolbox[ob-folded]) #tabbrowser-tabbox { margin-bottom: 46px !important; }
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #tabbrowser-tabbox { margin-bottom: 38px !important; }
 /* The row is also cut off at the address row's foot as it slides, so it
    never shows through an address row that lets the frame through (Pearl,
    a Firefox theme, glass): it slides away into the foot, not behind it. */
@@ -1294,7 +1289,7 @@
 /* While a tab is being dragged, nothing cuts the row. */
 #navigator-toolbox:is([movingtab], :has(#tabbrowser-tabs[movingtab])):not([ob-scrolled-away]) #TabsToolbar { clip-path: none; }
 #navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); clip-path: inset(44px -24px -24px -24px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s, 0s; }
-@media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser, #tabbrowser-tabbox { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser { transition: none !important; } }
 
 /* ---- Firefox's import dialog (opened from Saved sites and Settings): its
    buttons fill with Firefox's violet-grey under the pointer and when pressed.
