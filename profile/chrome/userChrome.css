@@ -1665,3 +1665,5 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 /* The address field at rest is solid too (it is a sunk well over Output's
    own frame); in use it is Output's raised grey as always. */
 :root[ob-fxtheme] #urlbar-container { background: var(--k-sunk) !important; border-radius: 16px !important; }
+/* Firefox gives words on a picture theme a shadow; Output draws none. */
+:root[ob-fxtheme] :is(#navigator-toolbox, #navigator-toolbox *, #navigator-toolbox *::before, #navigator-toolbox *::after) { text-shadow: none !important; }

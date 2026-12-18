@@ -26,7 +26,7 @@
   // set on the window, keeps its frame colour and the guarded text colour
   // for the frame, and records whether it is a dark or light theme
   // (outputbrowser.look.fx) so Output's own pages and boxes follow it.
-  const FX = "outputbrowser.look.fx";
+  const FX = "outputbrowser.look.fx", FXID = "outputbrowser.look.fxid", FXNAME = "outputbrowser.look.fxname";
   const OURS = ["firefox-compact-dark@mozilla.org", "firefox-compact-light@mozilla.org", "default-theme@mozilla.org"];
   const isWindow = root.getAttribute("windowtype") === "navigator:browser";
   const rgb = css => {
@@ -48,8 +48,13 @@
     if (!on) {
       root.removeAttribute("ob-fxtheme");
       for (const v of ["--ob-fx-frame", "--ob-fx-ink"]) root.style.removeProperty(v);
+      if (read(FXID, "")) P.setStringPref(FXID, "");
+      if (read(FXNAME, "")) P.setStringPref(FXNAME, "");
       return "";
     }
+    // Which theme, so a switch between two themes of the same side is heard.
+    const id = root.getAttribute("theme-effective-id") || "";
+    if (read(FXID, "") !== id) P.setStringPref(FXID, id);
     // Firefox's own values, as it set them on the window (Output's style
     // rules override them, so they are read where Firefox wrote them).
     const frame = rgb(root.style.getPropertyValue("--lwt-accent-color") || "white");
@@ -60,8 +65,54 @@
     root.setAttribute("ob-fxtheme", "");
     root.style.setProperty("--ob-fx-frame", hex(frame));
     root.style.setProperty("--ob-fx-ink", hex(ink));
+    checkPicture(frame, ink);
     // Light text means a dark theme: Output's own surfaces go dark under it.
     return lum(ink) > lum(frame) ? "dark" : "light";
+  }
+  // The guard over the theme's picture: the picture is drawn as Firefox
+  // places it (right, top, its own size) over the frame colour, and the
+  // patch behind each button on the frame is measured. Icons need 3:1 on
+  // every patch; if the theme's colour misses anywhere, Piano or Ghost,
+  // whichever reads better on the worst patch, takes over.
+  const FRAME_BUTTONS = "#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button, " +
+    "#unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins .titlebar-button";
+  let pictureRun = 0;
+  function checkPicture(frame, ink) {
+    const run = ++pictureRun;
+    const m = (root.style.getPropertyValue("--lwt-header-image") || "").match(/url\(\s*["']?([^"')]+)["']?\s*\)/);
+    if (!m) return;
+    const img = new Image();
+    img.onload = () => {
+      if (run !== pictureRun || !root.hasAttribute("ob-fxtheme")) return;
+      try {
+        const w = Math.max(1, Math.round(window.innerWidth)), h = Math.max(1, Math.round(window.innerHeight));
+        const cv = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+        cv.width = w; cv.height = h;
+        const g = cv.getContext("2d", { willReadFrequently: true });
+        g.fillStyle = hex(frame); g.fillRect(0, 0, w, h);
+        g.drawImage(img, w - img.naturalWidth, 0);
+        const patches = [frame];
+        for (const b of document.querySelectorAll(FRAME_BUTTONS)) {
+          const r = b.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top));
+          const bw = Math.min(w - x, Math.ceil(r.width)), bh = Math.min(h - y, Math.ceil(r.height));
+          if (bw < 1 || bh < 1) continue;
+          const d = g.getImageData(x, y, bw, bh).data;
+          const sum = [0, 0, 0];
+          for (let i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
+          const n = d.length / 4;
+          patches.push(sum.map(v => v / n));
+        }
+        const worst = c => Math.min(...patches.map(p => ratio(c, p)));
+        let use = ink;
+        if (worst(ink) < 3) use = worst([20, 20, 20]) >= worst([248, 248, 255]) ? [20, 20, 20] : [248, 248, 255];
+        root.style.setProperty("--ob-fx-ink", hex(use));
+        console.log("[output-browser] look: theme picture checked, " + (patches.length - 1) + " buttons, worst " +
+          worst(ink).toFixed(2) + (use === ink ? ", theme's colour kept" : ", " + hex(use) + " used"));
+      } catch (e) { console.log("[output-browser] look: picture check: " + e); }
+    };
+    img.src = m[1];
   }
   function apply() {
     const theme = read(THEME, "dark");
@@ -93,6 +144,9 @@
   // Firefox tells each window when its theme changed (installed, switched,
   // removed, or a theme's own extension updating it).
   if (isWindow) window.addEventListener("windowlwthemeupdate", apply);
+  // A wider or narrower window moves the picture under the buttons.
+  let resized = 0;
+  if (isWindow) window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (root.hasAttribute("ob-fxtheme")) fxWindow(); }, 400); });
   window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); }, { once: true });
   window.obOnColour = onColour;
 })();

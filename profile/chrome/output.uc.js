@@ -1521,7 +1521,10 @@
         const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
         const active = (await AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive);
         const ours = Object.values(THEMES);
-        if (active && !ours.includes(active.id) && !picked) fxTheme = active;
+        // When a window has just seen the theme go (removed or switched off),
+        // trust it over a list that may not have caught up yet.
+        const gone = why === "fxid" && !P.getStringPref("outputbrowser.look.fxid", "");
+        if (active && !ours.includes(active.id) && !picked && !gone) fxTheme = active;
         else {
           const addon = await AddonManager.getAddonByID(THEMES[theme]);
           if (addon && !addon.isActive) await addon.enable();
@@ -1592,7 +1595,7 @@
     }
     const run = why => apply(why).catch(e => log("look: " + e));
     run(window.obLookHandedOver ? "window handed over" : "start");
-    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx"];
+    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx", "outputbrowser.look.fxid"];
     const obs = { observe: (s, t, k) => run(k.split(".").pop()) };
     for (const k of KEYS) P.addObserver(k, obs);
     // System follows the desktop. This window watches for everyone; when it
