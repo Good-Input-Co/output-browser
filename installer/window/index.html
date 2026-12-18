@@ -53,7 +53,7 @@ function answer(word) {
 function draw() {
   const v = state.version;
   if (step === "install") m.innerHTML = head("Output Browser", `Version ${v} · Alpha`) +
-    `<p class="body">More web, less browser. Output runs on Firefox underneath, without touching your Firefox or its profiles. No administrator password needed.</p>
+    `<p class="body">More web, less browser. Output runs on Firefox underneath, without touching your Firefox or its profiles.</p>
      <label class="group"><div class="l"><b>Make it your default browser</b><span>Links from other apps open in Output</span></div><input type="checkbox" class="sw" id="def" checked></label>
      <div class="btns"><button id="no">Not now</button><button class="w" id="yes" autofocus>Install</button></div>`;
   else if (step === "update") m.innerHTML = head(`Update Output to ${v}?`, state.have ? `You have ${state.have}` : "Output is already installed") +
