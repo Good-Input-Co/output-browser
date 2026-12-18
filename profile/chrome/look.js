@@ -48,7 +48,7 @@
     if (!on) {
       root.removeAttribute("ob-fxtheme");
       root.removeAttribute("ob-fx-edge");
-      for (const v of ["--ob-fx-frame", "--ob-fx-ink"]) root.style.removeProperty(v);
+      for (const v of ["--ob-fx-frame", "--ob-fx-ink", "--ob-fx-glass"]) root.style.removeProperty(v);
       if (read(FXID, "")) P.setStringPref(FXID, "");
       if (read(FXNAME, "")) P.setStringPref(FXNAME, "");
       return "";
@@ -66,9 +66,18 @@
     root.setAttribute("ob-fxtheme", "");
     root.style.setProperty("--ob-fx-frame", hex(frame));
     root.style.setProperty("--ob-fx-ink", hex(ink));
+    // Deep glass for the tabs you're not on: the picture blurred behind
+    // them, tinted most of the way to the theme's side. On a flat frame it
+    // must still sit a visible step off the frame, so a tint too close to
+    // the frame turns the other way (a lift on near-black, a dip on white).
+    const side = lum(ink) > lum(frame) ? "dark" : "light", A = 0.6;
+    const mixed = t => frame.map((v, i) => v * (1 - A) + t[i] * A);
+    let tint = side === "dark" ? [18, 18, 18] : [246, 246, 250];
+    if (ratio(mixed(tint), frame) < 1.15) tint = side === "dark" ? [70, 70, 74] : [206, 206, 214];
+    root.style.setProperty("--ob-fx-glass", "rgba(" + tint.join(", ") + ", " + A + ")");
     checkPicture(frame, ink);
     // Light text means a dark theme: Output's own surfaces go dark under it.
-    return lum(ink) > lum(frame) ? "dark" : "light";
+    return side;
   }
   // The guard over the theme's picture: the picture is drawn as Firefox
   // places it (right, top, its own size) over the frame colour, and the

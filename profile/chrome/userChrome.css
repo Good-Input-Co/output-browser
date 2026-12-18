@@ -1657,11 +1657,11 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 }
 :root[ob-fxtheme] .ob-wins .titlebar-button { color: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent) !important; }
 :root[ob-fxtheme] .ob-wins .titlebar-button:hover { color: var(--ob-fx-ink) !important; }
-/* Tabs you're not on are solid, so their words never sit on a picture. */
+/* Tabs you're not on are deep glass: the theme's picture blurred behind
+   them and tinted most of the way to the theme's side, so their words read
+   while the tab still belongs to the picture (look.js sets the tint). */
 :root[ob-fxtheme] #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-  background: linear-gradient(var(--k-255-255-255-p06), var(--k-255-255-255-p06)), var(--k-1c1c1c) !important; }
-:root[ob-fxtheme][ob-look="light"] #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
-  background: #dedee2 !important; }
+  background: var(--ob-fx-glass) !important; backdrop-filter: blur(15px) !important; }
 /* The address field at rest is solid too (it is a sunk well over Output's
    own frame); in use it is Output's raised grey as always. */
 :root[ob-fxtheme] #urlbar-container { background: var(--k-sunk) !important; border-radius: 16px !important; }
