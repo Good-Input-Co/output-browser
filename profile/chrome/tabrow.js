@@ -192,11 +192,9 @@
     toolbox.toggleAttribute("ob-scrolled-away", on);
     log((on ? "slid away" : "back") + " (" + why + ")");
   }
-  // While the row is out, the page box ends above the window's bottom frame
-  // like it does without the row: once the slide down has finished, the box
-  // gives up the row's height at its bottom (one re-layout per show), and it
-  // takes it back as soon as the row starts to leave, so the bottom of the
-  // page and the frame under it never sit off the window.
+  // Marks the row as settled once its slide down has finished (and unmarks it
+  // as soon as it starts to leave). The page box no longer changes size for
+  // the row: userChrome.css cuts its foot away while the row is out.
   let fitTimer = 0;
   function fit() {
     const rowIn = shown() && !toolbox.hasAttribute("ob-scrolled-away");
