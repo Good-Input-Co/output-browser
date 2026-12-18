@@ -127,7 +127,12 @@
 .closing-tabs-spacer { display: none !important; width: 0 !important; }
 
 /* The page sits in a rounded box on the window's own frame. */
-#browser, #tabbrowser-tabbox { background: var(--ob-chrome) !important; }
+/* The frame colour lives on the window's body, behind everything; the page
+   area itself paints nothing, since the page box reaches up under the tab
+   row (one fixed page) and anything painted there would cover the row. */
+:root:not([ob-glass]) body { background-color: var(--ob-chrome) !important; }
+#browser { background: transparent !important; }
+#tabbrowser-tabbox { background: var(--ob-chrome) !important; }
 #tabbrowser-tabbox {
   margin: 0 8px 8px !important;
   border-radius: 10px !important;
