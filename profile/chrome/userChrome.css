@@ -131,6 +131,9 @@
    area itself paints nothing, since the page box reaches up under the tab
    row (one fixed page) and anything painted there would cover the row. */
 :root:not([ob-glass]) body { background-color: var(--ob-chrome) !important; }
+/* Firefox paints its own theme's picture or gradient on the window's body
+   (the colour wash of its newer look); Output's looks keep the frame flat. */
+:root:not([ob-fxtheme]) body { background-image: none !important; }
 #browser { background: transparent !important; pointer-events: none; }
 /* Its parts take the pointer as usual; the page box's cut-away strip does
    not (clip-path), so taps there reach the tab row. */
