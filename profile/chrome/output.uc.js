@@ -1482,6 +1482,46 @@
   // fields and pop-ups, the page colour websites are offered, and the
   // highlight colour in Firefox's own pages. Done once for the whole browser;
   // each window and Output page marks itself with look.js.
+  // ---- On a Plasma desktop, KDE's own browser add-on (Plasma Browser
+  // Integration) lets Plasma show downloads with their size and progress
+  // (Shuffle's download island reads them there too). Plasma ships the
+  // part that listens; the add-on is the part in the browser. Output adds it
+  // once, by itself, only where that listening part is installed, so other
+  // desktops never see it. If the person removes it, Output never adds it
+  // again.
+  function plasmaHelper() {
+    if (Services.obPlasmaChecked) return;
+    Services.obPlasmaChecked = true;
+    const P = Services.prefs, PREF = "outputbrowser.plasma.helper", ID = "plasma-browser-integration@kde.org";
+    const state = P.getStringPref(PREF, "");
+    if (state === "removed") return;
+    const home = Services.dirsvc.get("Home", Ci.nsIFile).path;
+    const hosts = ["/usr/lib/mozilla/native-messaging-hosts", "/usr/lib64/mozilla/native-messaging-hosts",
+      home + "/.mozilla/native-messaging-hosts"].map(d => d + "/org.kde.plasma.browser_integration.json");
+    setTimeout(async () => {
+      try {
+        const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+        AddonManager.addAddonListener({ onUninstalled(a) { if (a.id === ID) { P.setStringPref(PREF, "removed"); log("plasma: add-on removed by the person; not added again"); } } });
+        const have = await AddonManager.getAddonByID(ID);
+        if (have) { if (state !== "added") P.setStringPref(PREF, "added"); return; }
+        let found = false;
+        for (const h of hosts) if (await IOUtils.exists(h)) { found = true; break; }
+        if (!found) { log("plasma: no Plasma browser host here, nothing added"); return; }
+        if (state === "added") return; // added before and gone some other way: leave it
+        const install = await AddonManager.getInstallForURL("https://addons.mozilla.org/firefox/downloads/latest/plasma-integration/latest.xpi",
+          { telemetryInfo: { source: "output-browser" } });
+        install.addListener({
+          onInstallEnded(i, addon) {
+            P.setStringPref(PREF, "added");
+            log("plasma: added KDE's browser add-on " + addon.version + " (downloads show in Plasma)");
+          },
+          onDownloadFailed() { log("plasma: add-on download failed; will try at next start"); },
+          onInstallFailed() { log("plasma: add-on install failed; will try at next start"); },
+        });
+        install.install();
+      } catch (e) { log("plasma: " + e); }
+    }, 15000);
+  }
   function lookEverywhere() {
     if (Services.obLookStarted) return;
     Services.obLookStarted = true;
@@ -2481,6 +2521,7 @@
     try { outputSettings(); } catch (e) { log("settings: " + e); }
     try { Services.scriptloader.loadSubScript("resource://outputbrowser/look.js", window); } catch (e) { log("look: " + e); }
     try { lookEverywhere(); } catch (e) { log("look: " + e); }
+    try { plasmaHelper(); } catch (e) { log("plasma: " + e); }
     try { importDialogLook(); } catch (e) { log("import dialog: " + e); }
     try { ChromeUtils.importESModule("resource://outputbrowser/boxes.sys.mjs").startBoxes(); } catch (e) { log("boxes: " + e); }
     // Rest (rest.sys.mjs): any use of this window lifts the idle frame cap.
