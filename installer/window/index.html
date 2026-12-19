@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Output Browser</title>
+<!-- Output's installer window. AppRun opens it in Firefox with a throwaway
+     profile and talks to it through two files: it writes state.json beside
+     this page (read here every 300 ms), and the page answers by saving a
+     small file into the profile's download folder (answer()). -->
+<style>
+:root { --piano: #141414; --group: #1c1c1e; --pill: #2c2c2e; --ghost: #f8f8ff; --sec: #9a9aa2; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--piano); color: var(--ghost);
+  font: 14px system-ui, "Inter", sans-serif; overflow: hidden; user-select: none; cursor: default; }
+main { min-height: 100%; padding: 6px 28px 24px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.head { display: flex; gap: 16px; align-items: center; }
+.head img { width: 56px; height: 56px; flex: none; }
+.t { font-size: 18px; font-weight: 650; }
+.s { color: var(--sec); font-size: 13px; margin-top: 3px; }
+.body { color: #cfcfd6; line-height: 1.5; font-size: 13.5px; margin: 0; }
+.group { background: var(--group); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.group .l { flex: 1; } .group b { font-weight: 550; display: block; } .group span { color: var(--sec); font-size: 12.5px; }
+.sw { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: #3a3a3a; position: relative; flex: none; margin: 0; transition: background 180ms; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #8a8a8a; transition: transform 180ms, background 180ms; }
+.sw:checked { background: var(--ghost); } .sw:checked::after { transform: translateX(18px); background: var(--piano); }
+.btns { display: flex; gap: 8px; justify-content: flex-end; }
+button { appearance: none; border: 0; height: 36px; padding: 0 18px; border-radius: 18px; background: var(--pill);
+  color: var(--ghost); font: inherit; font-weight: 550; }
+button.w { background: var(--ghost); color: var(--piano); }
+button:focus-visible { outline: 2px solid var(--ghost); outline-offset: 2px; }
+.bar { height: 6px; border-radius: 3px; background: var(--pill); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ghost); border-radius: 3px; transition: width 400ms ease-out; }
+.small { color: var(--sec); font-size: 12.5px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head>
+<body><main id="m"></main>
+<script>
+const m = document.getElementById("m");
+let state = null, step = "", started = 0, sent = false;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const head = (t, s) => `<div class="head"><img src="output.svg" alt=""><div><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></div></div>`;
+
+// The answer goes back as a saved file: the throwaway profile saves straight
+// into a folder AppRun watches.
+function answer(word) {
+  if (sent) return; sent = true;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([word + "\n"], { type: "application/octet-stream" }));
+  a.download = "answer-" + word + ".txt";
+  document.body.append(a); a.click(); a.remove();
+  m.querySelectorAll("button").forEach(b => b.disabled = true);
+}
+
+function draw() {
+  const v = state.version;
+  if (step === "install") m.innerHTML = head("Output Browser", `Version ${v} · Alpha`) +
+    `<p class="body">More web, less browser. Output runs on Firefox underneath, without touching your Firefox or its profiles.</p>
+     <label class="group"><div class="l"><b>Make it your default browser</b><span>Links from other apps open in Output</span></div><input type="checkbox" class="sw" id="def" checked></label>
+     <div class="btns"><button id="no">Not now</button><button class="w" id="yes" autofocus>Install</button></div>`;
+  else if (step === "update") m.innerHTML = head(`Update Output to ${v}?`, state.have ? `You have ${state.have}` : "Output is already installed") +
+    `<p class="body">Your tabs, sign-ins, history and settings stay.</p>
+     <div class="btns"><button id="no">Cancel</button><button class="w" id="yes" autofocus>Update</button></div>`;
+  else if (step === "installing") { started = Date.now(); m.innerHTML = head(state.again ? "Updating Output…" : "Installing Output…", "This only takes a moment") +
+    `<div class="bar"><i id="bar"></i></div><div class="small">${state.again ? "Putting the new version in place" : "Adding Output to your apps"}</div>`; }
+  else if (step === "ready") m.innerHTML = head(state.again ? `Output is up to date` : "Output is ready",
+      state.again ? `Version ${v}` : "You'll find it with your other apps") +
+    `<div class="btns"><button id="no">Close</button><button class="w" id="yes" autofocus>Open Output</button></div>`;
+  else if (step === "failed") m.innerHTML = head(state.again ? "Output couldn't be updated" : "Output couldn't be installed", "Nothing you had was changed") +
+    `<div class="btns"><button id="details">Show details</button><button class="w" id="no" autofocus>Close</button></div>`;
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on("yes", () => answer(step === "install" ? (document.getElementById("def").checked ? "install-default" : "install") : step === "ready" ? "open" : "yes"));
+  on("no", () => answer("no"));
+  on("details", () => answer("details"));
+}
+
+// The bar can't know how far install.sh has got, so it eases towards nine
+// tenths over about half a minute (the own-Firefox copy is the slow part) and fills when AppRun says it's done.
+function tick() {
+  const bar = document.getElementById("bar");
+  if (bar) bar.style.width = (90 * (1 - Math.exp(-(Date.now() - started) / 12000))).toFixed(1) + "%";
+}
+
+function poll() {
+  const x = new XMLHttpRequest();
+  x.open("GET", "state.json?" + Date.now());
+  x.onload = () => {
+    try {
+      const s = JSON.parse(x.responseText);
+      if (!state || s.step !== state.step) {
+        const bar = document.getElementById("bar");
+        if (bar && s.step !== "installing") { bar.style.width = "100%"; }
+        state = s; step = s.step; sent = false;
+        setTimeout(draw, bar ? 350 : 0);
+      }
+    } catch (e) {}
+  };
+  x.send();
+}
+poll(); setInterval(poll, 300); setInterval(tick, 200);
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("no")?.click();
+  if (e.key === "Enter" && !e.target.closest("button")) document.querySelector("[autofocus]")?.click(); });
+</script></body></html>

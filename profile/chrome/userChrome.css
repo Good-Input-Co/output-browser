@@ -22,6 +22,7 @@
   --lwt-accent-color: var(--ob-chrome) !important;
   --lwt-accent-color-inactive: var(--ob-chrome) !important;
   --chrome-content-separator-color: transparent !important;
+  --content-area-shadow: none !important;
   --tabs-navbar-separator-color: transparent !important;
   --toolbox-border-bottom-color: transparent !important;
   --toolbar-field-background-color: var(--ob-raised) !important;
@@ -127,7 +128,18 @@
 .closing-tabs-spacer { display: none !important; width: 0 !important; }
 
 /* The page sits in a rounded box on the window's own frame. */
-#browser, #tabbrowser-tabbox { background: var(--ob-chrome) !important; }
+/* The frame colour lives on the window's body, behind everything; the page
+   area itself paints nothing, since the page box reaches up under the tab
+   row (one fixed page) and anything painted there would cover the row. */
+:root:not([ob-glass]) body { background-color: var(--ob-chrome) !important; }
+/* Firefox paints its own theme's picture or gradient on the window's body
+   (the colour wash of its newer look); Output's looks keep the frame flat. */
+:root:not([ob-fxtheme]) body { background-image: none !important; }
+#browser { background: transparent !important; pointer-events: none; }
+/* Its parts take the pointer as usual; the page box's cut-away strip does
+   not (clip-path), so taps there reach the tab row. */
+#browser > * { pointer-events: auto; }
+#tabbrowser-tabbox { background: var(--ob-chrome) !important; }
 #tabbrowser-tabbox {
   margin: 0 8px 8px !important;
   border-radius: 10px !important;
@@ -135,7 +147,10 @@
   box-shadow: none !important;
   outline: none !important;
 }
-#tabbrowser-tabpanels, .browserStack, browser[type="content"] { background: var(--ob-surface) !important; }
+#tabbrowser-tabpanels, .browserContainer, .browserStack, browser[type="content"] { background: var(--ob-surface) !important; }
+/* Firefox draws the page as a card with its own shadow and rounded corners
+   inside the page box; the shadow showed as grey arcs in the box's corners. */
+#tabbrowser-tabpanels, .browserContainer, .browserStack { box-shadow: none !important; outline: none !important; }
 /* No hairline where the toolbar meets the page: the page box starts clean. */
 #navigator-toolbox, #nav-bar, #PersonalToolbar, #titlebar, #TabsToolbar, #browser, #tabbrowser-tabbox,
 #tabbrowser-tabpanels, .browserContainer, .browserStack, #tab-notification-deck {
@@ -867,7 +882,7 @@
    Firefox's results. */
 #navigator-toolbox[ob-surface] { position: relative !important; z-index: 10 !important; }
 #urlbar[ob-surface] { overflow: visible !important; }
-#urlbar[ob-surface] #urlbar-background { border-radius: 16px 16px 0 0 !important; }
+#urlbar[ob-surface] :is(#urlbar-background, .urlbar-background) { border-radius: 16px 16px 0 0 !important; }
 #urlbar-container:has(#urlbar[ob-surface]) { border-radius: 16px 16px 0 0 !important; }
 #ob-surface {
   position: fixed; inset: auto; margin: 0; border: 0; z-index: 5;
@@ -1254,33 +1269,65 @@
 /* ---- Hide the tab row while scrolling: it slides up under the address row
    as you read down a page and slides back when you scroll up. */
 #nav-bar { position: relative; z-index: 2; }
-/* The page keeps one size whether the tab row is out or not, so it never
-   lays itself out again: the row takes no room of its own (it sits over the
-   top of the page box's space) and the page box slides down under it while
-   it shows, its bottom edge going off the window. When the row hides, it
-   slides up under the address row and the page slides back up to just
-   under the address row's chin. Both move by transform only. */
-/* The page area starts under the address row whatever the row does (it is
-   pulled up by the row's height), and moves down only by transform. The
-   row itself keeps its place in the toolbar, which clips anything outside. */
+/* The page keeps one size whether the tab row is out or scrolled away, so it
+   never lays itself out again (one fixed page, see below): the page area
+   starts under the address row (pulled up by the row's height) and slides
+   down with the row while it is out. The row keeps its place in the
+   toolbar, which clips anything outside. */
 :root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) #browser { margin-top: -38px !important; }
-#browser { transition: transform 180ms cubic-bezier(.2,0,0,1) !important; }
-#tabbrowser-tabbox { transition: border-radius 240ms cubic-bezier(.65,0,.35,1) !important; }
-/* The whole page area moves (not just the page box), so nothing of it lies
-   over the row while the row shows. */
-:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #browser { transform: translateY(38px); }
+
 /* The row slides under the address row, never over it: it drops behind
    straight away when it leaves, and only comes back in front once it has
    fully arrived (the raise is held for the length of the slide). Fade and
    slide take the same time, so no half-faded frame shows through. */
-/* Once the row has arrived, the page box stops above the bottom frame again
-   (tabrow.js sets ob-row-settled after the slide; the row's 38 px come off
-   the box's bottom, so the page and the 8 px frame under it stay on the
-   window). Removed the moment the row starts to leave. */
-:root:not([inFullscreen], [inDOMFullscreen], [sizemode="fullscreen"]):has(#navigator-toolbox[ob-row-settled]) #tabbrowser-tabbox { margin-bottom: 46px !important; }
-:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-row-settled]) #tabbrowser-tabbox { margin-bottom: 38px !important; }
-#TabsToolbar { transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
-#navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s; }
+/* One fixed page, and less browser: the page is laid out once at its full
+   size (just under the address row, down to the bottom frame) and never
+   changes size. While the tab row is out, the page slides down with it, the
+   way a phone's browser does: nothing at its top is covered, and its last
+   38 px wait under the bottom edge until you read on, when the row slides
+   away into the address row's foot and the page slides back up with it.
+   At the very end of a page the row tucks away by itself (the scroll
+   watcher), and a page that can't scroll at all is laid out with the row
+   showing and never moves (ob-page-still). The cut follows the page box's
+   corners. */
+:root:not([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox {
+  --ob-cut-tl: 10px; --ob-cut-tr: 10px;
+  position: relative; top: 0;
+  clip-path: inset(0 0 0 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
+  transition: border-radius 240ms cubic-bezier(.65,0,.35,1), clip-path 180ms cubic-bezier(.2,0,0,1), top 180ms cubic-bezier(.2,0,0,1) !important;
+}
+#tabbrowser-tabbox[ob-square-left] { --ob-cut-tl: 0px; }
+#tabbrowser-tabbox[ob-square-right] { --ob-cut-tr: 0px; }
+#tabbrowser-tabbox[ob-under-list] { --ob-cut-tl: 16px; }
+:root[sizemode="fullscreen"] #tabbrowser-tabbox { --ob-cut-tl: 0px; --ob-cut-tr: 0px; clip-path: inset(0 0 0 0); }
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox:not([ob-page-still]) {
+  top: 38px;
+  clip-path: inset(0 0 38px 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
+}
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox:not([ob-page-still]) {
+  clip-path: inset(0 0 38px 0);
+}
+/* A page that can't scroll sits under the row: its own holder is shortened
+   once, so the row covers nothing, and the page box's top is cut where the
+   row lies. Other tabs' pages keep their size. */
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]) .browserStack[ob-page-still] { margin-top: 38px !important; }
+:root:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox[ob-page-still] {
+  clip-path: inset(38px 0 0 0 round var(--ob-cut-tl) var(--ob-cut-tr) 10px 10px);
+}
+:root[sizemode="fullscreen"]:not([inFullscreen], [inDOMFullscreen]):has(#navigator-toolbox[ob-folded]:not([ob-scrolled-away])) #tabbrowser-tabbox[ob-page-still] {
+  clip-path: inset(38px 0 0 0);
+}
+#tabbrowser-tabbox[ob-under-list] { transition: none !important; }
+:root:not([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox[ob-under-list] { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root #tabbrowser-tabbox#tabbrowser-tabbox { transition: none !important; } }
+/* The row is also cut off at the address row's foot as it slides, so it
+   never shows through an address row that lets the frame through (Pearl,
+   a Firefox theme, glass): it slides away into the foot, not behind it. */
+#TabsToolbar { clip-path: inset(-24px -24px -24px -24px);
+  transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1), clip-path 180ms cubic-bezier(.2,0,0,1), z-index 0s linear 180ms; }
+/* While a tab is being dragged, nothing cuts the row. */
+#navigator-toolbox:is([movingtab], :has(#tabbrowser-tabs[movingtab])):not([ob-scrolled-away]) #TabsToolbar { clip-path: none; }
+#navigator-toolbox[ob-scrolled-away] #TabsToolbar { transform: translateY(-44px); clip-path: inset(44px -24px -24px -24px); opacity: 0; pointer-events: none; z-index: 1 !important; transition-delay: 0s, 0s, 0s, 0s; }
 @media (prefers-reduced-motion: reduce) { #TabsToolbar, #browser { transition: none !important; } }
 
 /* ---- Firefox's import dialog (opened from Saved sites and Settings): its
@@ -1565,3 +1612,159 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
   appearance: none !important; align-self: flex-end; height: 36px !important; min-height: 0 !important; border-radius: 18px !important;
   padding: 0 15px !important; margin: 0 !important; background: #242424 !important; font-weight: 500; }
 #trustpanel-privacy-link:hover { background: #3a3a3c !important; }
+
+/* ---- Pearl: the light look's frame is satin aluminium, like the silver
+   side of a phone. A cool
+   silver grey with a fine bead-blasted grain and a faint brushing, a soft
+   band of light along the top and a thin polished edge where the window
+   begins. It is painted once, behind the whole window, and only the frame's
+   own empty surfaces let it through: pages, the address field, tabs and
+   menus keep their own solid fills. Still, so it costs nothing at rest. */
+:root:is([ob-look="light"], [ob-look="system"]) body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  display: var(--ob-pearl-show, none);
+  background:
+    linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .5)) 0 0 / 100% 1px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 100px 100px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='400' height='200' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 400px 200px,
+    linear-gradient(180deg, rgba(255, 255, 255, .03) 0, rgba(255, 255, 255, .09) 28px, rgba(255, 255, 255, 0) 64px),
+    linear-gradient(180deg, #e2e3e7 0, #d5d6db 72px, #cdced3 100%);
+  background-blend-mode: normal, overlay, overlay, normal, normal;
+}
+:root[ob-look="light"]:not([ob-glass]) { --ob-pearl-show: block; }
+@media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) { --ob-pearl-show: block; } }
+/* Dark's frame as a solid layer behind the whole window too, so a window
+   that started out see-through (Glass) is solid the moment Dark is picked,
+   not only after Output starts again. */
+:root[ob-look="dark"]:not([ob-glass], [ob-fxtheme]) body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+  background: var(--ob-chrome);
+}
+/* The frame's own empty surfaces let the pearl through. */
+:root[ob-look="light"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
+
+@media (prefers-color-scheme: light) {
+  :root[ob-look="system"]:not([ob-glass]) :is(#navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) { background: transparent !important; }
+}
+/* Tabs you're not on, loose, pinned or in a group, stay solid in the address
+   field's grey: a neutral grey beside the pearl reads green. Three ids so the
+   group tab rules above give way. */
+:root[ob-look="light"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: #eeeef2 !important; }
+@media (prefers-color-scheme: light) {
+  :root[ob-look="system"]:not([ob-glass]) #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+    background: #eeeef2 !important; } }
+/* The page box sits on the pearl as its own solid surface. */
+:root[ob-look="light"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
+@media (prefers-color-scheme: light) { :root[ob-look="system"]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; } }
+/* The address field and what drops from it, over a white page: the cool
+   grey of the tabs' family, and a faint cool edge round the outside so it
+   stands off the page. Flat, no pearl, no shade. */
+/* At rest the address field is a step brighter than the metal, like the
+   tabs, and keeps its sunk edge. */
+:root[ob-look="light"]:not([ob-glass]) #urlbar-container { --k-sunk: #eeeef2; }
+:root[ob-look="light"]:not([ob-glass]) :is(#urlbar-container, #urlbar, #ob-surface, .urlbarView) {
+  --ob-raised: #e8e8ee; --k-2e2e2e: #dedee4; --k-383838: #d4d4dc; --k-303030: #d8d8e0;
+  --k-333333: #d8d8e0; --k-2c2c2c: #e0e0e6; --k-262626: #e2e2e8; --k-2a2a2a: #dedee4;
+  --ob-pop-edge: #d0d0d8; }
+:root[ob-look="light"]:not([ob-glass]) :is(#urlbar, .urlbar):is([focused], [open], [ob-surface]) :is(#urlbar-background, .urlbar-background) { border: 1px solid var(--ob-pop-edge) !important; }
+:root[ob-look="light"]:not([ob-glass]) :is(#urlbar, .urlbar):is([open], [ob-surface]) :is(#urlbar-background, .urlbar-background) { border-bottom: 0 !important; }
+:root[ob-look="light"]:not([ob-glass]) :is(#ob-surface, .urlbarView) { border: 1px solid var(--ob-pop-edge) !important; border-top: 0 !important; box-sizing: border-box !important; }
+@media (prefers-color-scheme: light) {
+:root[ob-look="system"]:not([ob-glass]) :is(#urlbar-container, #urlbar, #ob-surface, .urlbarView) {
+  --ob-raised: #e8e8ee; --k-2e2e2e: #dedee4; --k-383838: #d4d4dc; --k-303030: #d8d8e0;
+  --k-333333: #d8d8e0; --k-2c2c2c: #e0e0e6; --k-262626: #e2e2e8; --k-2a2a2a: #dedee4;
+  --ob-pop-edge: #d0d0d8; }
+:root[ob-look="system"]:not([ob-glass]) :is(#urlbar, .urlbar):is([focused], [open], [ob-surface]) :is(#urlbar-background, .urlbar-background) { border: 1px solid var(--ob-pop-edge) !important; }
+:root[ob-look="system"]:not([ob-glass]) :is(#urlbar, .urlbar):is([open], [ob-surface]) :is(#urlbar-background, .urlbar-background) { border-bottom: 0 !important; }
+:root[ob-look="system"]:not([ob-glass]) :is(#ob-surface, .urlbarView) { border: 1px solid var(--ob-pop-edge) !important; border-top: 0 !important; box-sizing: border-box !important; }
+}
+
+/* ---- A Firefox theme the person installed (look.js marks the window
+   ob-fxtheme and reads its frame colour and its text colour, the text
+   checked for readability). The theme's colour and its pictures fill the
+   frame only: the top row and the edge round the page box. The page box,
+   the tabs, the address field and every menu stay Output's own solid
+   surfaces, on the dark or light side the theme asks for. The picture sits
+   where the theme anchors it, at its own size: cropped, never stretched. */
+:root[ob-fxtheme] { --ob-pearl-show: none !important; --ob-chrome: var(--ob-fx-frame); }
+:root[ob-fxtheme][ob-fxtheme]:not([ob-glass]) body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; display: block !important;
+  background-color: var(--ob-fx-frame) !important;
+  background-image: var(--lwt-header-image, none), var(--lwt-additional-images, none) !important;
+  background-repeat: no-repeat, var(--lwt-background-tiling, no-repeat) !important;
+  background-position: right top, var(--lwt-background-alignment, right top) !important;
+  background-size: auto, var(--lwt-background-size, auto) !important; background-blend-mode: normal !important;
+}
+/* Firefox paints the picture itself on the window's body or toolbox; here
+   the layer above draws it once, for the whole frame. */
+:root[ob-fxtheme]:not([ob-glass]) :is(body, #navigator-toolbox, #nav-bar, #TabsToolbar, #titlebar, #browser) {
+  background: transparent !important;
+}
+:root[ob-fxtheme]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
+/* Buttons that sit straight on the frame take the theme's text colour. */
+:root[ob-fxtheme] :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button,
+  #unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
+  --ob-ghost: var(--ob-fx-ink);
+  --ob-sec: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent);
+  --toolbarbutton-icon-fill: var(--ob-fx-ink) !important;
+  --toolbar-color: var(--ob-fx-ink) !important;
+  --toolbar-text-color: var(--ob-fx-ink) !important;
+  color: var(--ob-fx-ink) !important;
+}
+:root[ob-fxtheme] .ob-wins .titlebar-button { color: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent) !important; }
+:root[ob-fxtheme] .ob-wins .titlebar-button:hover { color: var(--ob-fx-ink) !important; }
+/* Tabs you're not on are deep glass: the theme's picture blurred behind
+   them and tinted most of the way to the theme's side, so their words read
+   while the tab still belongs to the picture (look.js sets the tint). */
+:root[ob-fxtheme] #TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background {
+  background: var(--ob-fx-glass) !important; backdrop-filter: blur(15px) !important; }
+/* The address field at rest is solid too (it is a sunk well over Output's
+   own frame); in use it is Output's raised grey as always. */
+:root[ob-fxtheme] #urlbar-container { background: var(--k-sunk) !important; border-radius: 16px !important; }
+/* Firefox gives words on a picture theme a shadow; Output draws none. */
+:root[ob-fxtheme] :is(#navigator-toolbox, #navigator-toolbox *, #navigator-toolbox *::before, #navigator-toolbox *::after) { text-shadow: none !important; }
+/* Over a picture close to their own colour (look.js measures it), the page
+   box and the tab you're on keep a faint edge in the frame's text colour. */
+:root[ob-fxtheme][ob-fx-edge] #tabbrowser-tabbox,
+:root[ob-fxtheme][ob-fx-edge] #TabsToolbar .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  outline: 1px solid color-mix(in srgb, var(--ob-fx-ink) 24%, transparent) !important; outline-offset: 0 !important;
+}
+/* A button over a patch of picture that neither ink reads on gets a solid
+   chip behind it (look.js measures each one). */
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip] { border-radius: 16px !important; }
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="light"] { background: rgba(248, 248, 255, .86) !important; }
+:root[ob-fxtheme] #navigator-toolbox :is(#nav-bar, #TabsToolbar) [ob-fx-chip="dark"] { background: rgba(20, 20, 20, .78) !important; }
+
+/* ---- Glass frame (experiment, outputbrowser.look.glass; the 18 Dec build,
+   glass rounds 1-4b). The empty frame is smoked glass over the desktop: a
+   deep smoke and a fine still grain, so what's behind gives its colour but
+   not its detail. The page, the tabs and the address field stay solid; a
+   quiet light sits at the window's top corners only. Needs the window
+   allowed to be see-through (widget.wayland.opaque-region.enabled false);
+   if the compositor still treats it as solid, the frame shows black. A
+   see-through window drops the root's own background, so the smoke is
+   painted by a layer behind everything. Wins over Pearl and Firefox themes
+   while it is on. */
+:root[ob-glass] { --ob-chrome: transparent !important; --toolbox-bgcolor: transparent !important; --toolbox-bgcolor-inactive: transparent !important;
+  --lwt-accent-color: transparent !important; --toolbar-bgcolor: transparent !important; --ob-glass-smoke: rgba(14, 14, 14, .58);
+  background: transparent !important; }
+:root[ob-glass] :is(body, #navigator-toolbox, #titlebar, #nav-bar, #TabsToolbar, #browser, #tabbrowser-tabbox-outer, #appcontent) {
+  background: transparent !important; background-color: transparent !important; }
+:root[ob-glass][ob-glass] body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+  display: block !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--ob-glass-smoke) !important; }
+:root[ob-glass] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; border-radius: inherit;
+  padding: 1px; box-sizing: border-box;
+  background:
+    radial-gradient(160px 90px at 0 0, rgba(255, 250, 248, .16), transparent 70%),
+    radial-gradient(160px 90px at 100% 0, rgba(255, 250, 248, .16), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, .02), rgba(255, 255, 255, .02));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+/* Tabs stay solid; under the page the fill matches the smoke's dark, so the
+   page's rounded edge leaves no lighter ring while it scrolls. */
+:root[ob-glass] #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar .tabbrowser-tab:not([selected], [multiselected]) .tab-background { background: var(--k-2a2a2a, #2a2a2a) !important; backdrop-filter: none !important; }
+:root[ob-glass] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserContainer, .browserStack, browser[type="content"]) { background: #0c0c0c !important; outline: none !important; }
+/* The address field is a solid control on the glass, its top edge catching
+   the light, so it never sinks into a dark wallpaper. */
+:root[ob-glass] #urlbar-container { background: #1e1e1e !important; }
+:root[ob-glass] #urlbar-container::before { background: linear-gradient(rgba(255, 250, 248, .22), rgba(255, 255, 255, .05) 60%) border-box; }

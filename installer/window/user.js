@@ -1,0 +1,27 @@
+// The installer window's throwaway profile (AppRun fills in @OUT@).
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("security.fileuri.strict_origin_policy", false);
+user_pref("browser.download.dir", "@OUT@");
+user_pref("browser.download.folderList", 2);
+user_pref("browser.download.useDownloadDir", true);
+user_pref("browser.download.always_ask_before_handling_new_types", false);
+user_pref("browser.download.alwaysOpenPanel", false);
+user_pref("browser.download.panel.shown", true);
+user_pref("browser.download.start_downloads_in_tmp_dir", false);
+user_pref("browser.download.manager.addToRecentDocs", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("startup.homepage_welcome_url", "");
+user_pref("startup.homepage_welcome_url.additional", "");
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.tabs.warnOnClose", false);
+user_pref("app.update.enabled", false);
+user_pref("extensions.autoDisableScopes", 15);
+user_pref("ui.systemUsesDarkTheme", 1);
+user_pref("browser.theme.toolbar-theme", 0);
+user_pref("widget.content.allow-gtk-dark-theme", true);
+user_pref("browser.tabs.inTitlebar", 1);

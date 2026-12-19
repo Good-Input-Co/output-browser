@@ -192,11 +192,9 @@
     toolbox.toggleAttribute("ob-scrolled-away", on);
     log((on ? "slid away" : "back") + " (" + why + ")");
   }
-  // While the row is out, the page box ends above the window's bottom frame
-  // like it does without the row: once the slide down has finished, the box
-  // gives up the row's height at its bottom (one re-layout per show), and it
-  // takes it back as soon as the row starts to leave, so the bottom of the
-  // page and the frame under it never sit off the window.
+  // Marks the row as settled once its slide down has finished (and unmarks it
+  // as soon as it starts to leave). The page box no longer changes size for
+  // the row: userChrome.css cuts its foot away while the row is out.
   let fitTimer = 0;
   function fit() {
     const rowIn = shown() && !toolbox.hasAttribute("ob-scrolled-away");
@@ -210,7 +208,40 @@
   }
   new MutationObserver(fit).observe(toolbox, { attributes: true, attributeFilter: ["ob-folded", "ob-scrolled-away"] });
   fit();
+  // A page that can't scroll has nothing for the row to slide away from, so
+  // it is laid out once with the row showing and never moves. Every other
+  // page is laid out at its full size and slides down with the row as it
+  // comes out (userChrome.css, ob-page-still). Once still, a page has to
+  // grow past the row's height to count as scrolling again, since the row
+  // itself took that much of its room.
+  const tabbox = doc.getElementById("tabbrowser-tabbox");
+  function still(browser) { return !!browser?.obStill; }
+  // Each still page's own holder is shortened once, under the row, so
+  // switching tabs never makes any other page lay itself out again.
+  function markStill(browser) {
+    browser?.closest?.(".browserStack")?.toggleAttribute("ob-page-still", !hideOn() || still(browser));
+  }
+  function showStill(why) {
+    // With hiding turned off the row never slides away, so every page sits
+    // under it.
+    for (const b of gBrowser.browsers) markStill(b);
+    const on = !hideOn() || still(gBrowser.selectedBrowser);
+    if (tabbox.hasAttribute("ob-page-still") === on) return;
+    tabbox.toggleAttribute("ob-page-still", on);
+    if (on) away(false, "page doesn't scroll");
+    log("page " + (on ? "doesn't scroll: laid out with the row" : "scrolls: slides with the row") + " (" + why + ")");
+  }
+  gBrowser.tabContainer.addEventListener("TabSelect", () => showStill("another tab"));
+  gBrowser.tabContainer.addEventListener("TabOpen", e => markStill(e.target?.linkedBrowser));
+  P.addObserver("outputbrowser.tabs.hideOnScroll", () => showStill("hide while scrolling changed"));
+  showStill("start");
   window.obTabRow = {
+    room(browser, max) {
+      max = Number(max) || 0;
+      browser.obStill = browser.obStill ? max <= 40 : max <= 0;
+      markStill(browser);
+      if (browser === gBrowser.selectedBrowser) showStill("page room " + max);
+    },
     scrolled(browser, dir) { if (browser === gBrowser.selectedBrowser) away(dir === "down", "page scrolled " + dir); },
     measure, openList,
   };
@@ -226,7 +257,9 @@
   try {
     ChromeUtils.registerWindowActor("OBScroll", {
       parent: { esModuleURI: "resource://outputbrowser/obscroll-parent.sys.mjs" },
-      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true }, pointerdown: { capture: true } } },
+      child: { esModuleURI: "resource://outputbrowser/obscroll-child.sys.mjs", events: { scroll: { mozSystemGroup: true }, pointerdown: { capture: true },
+        pageshow: { mozSystemGroup: true }, resize: { mozSystemGroup: true },
+        wheel: { mozSystemGroup: true }, touchstart: { mozSystemGroup: true }, touchmove: { mozSystemGroup: true } } },
       allFrames: false, messageManagerGroups: ["browsers"],
       // Firefox 162 refuses actors in web pages unless they say they are safe
       // there. This one only tells the window "scrolled" or "tapped".
