@@ -1554,7 +1554,10 @@
         const mode = theme === "light" ? 1 : 0;
         P.setIntPref("ui.systemUsesDarkTheme", theme === "light" ? 0 : 1);
         P.setIntPref("browser.theme.toolbar-theme", mode);
-        P.setIntPref("browser.theme.content-theme", mode);
+        // Firefox's own pages follow Websites > "Sites' own dark or light
+        // look" when it picks Dark or Light, like Output's own pages.
+        const sites = P.getIntPref("layout.css.prefers-color-scheme.content-override", 2);
+        P.setIntPref("browser.theme.content-theme", sites === 0 || sites === 1 ? sites : mode);
       }
       const isDark = fx ? fx === "dark" : theme !== "light";
       // Glass needs the window allowed to be see-through; every other look
@@ -1607,7 +1610,8 @@
     }
     const run = why => apply(why).catch(e => log("look: " + e));
     run(window.obLookHandedOver ? "window handed over" : "start");
-    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx", "outputbrowser.look.fxid"];
+    const KEYS = ["outputbrowser.look.theme", "outputbrowser.look.accent", "outputbrowser.look.pick", "outputbrowser.look.fx", "outputbrowser.look.fxid",
+      "layout.css.prefers-color-scheme.content-override"];
     const obs = { observe: (s, t, k) => run(k.split(".").pop()) };
     for (const k of KEYS) P.addObserver(k, obs);
     window.addEventListener("unload", () => {

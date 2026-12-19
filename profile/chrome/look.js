@@ -11,6 +11,7 @@
   if (typeof Services === "undefined") { document.documentElement.setAttribute("ob-look", "system"); return; }
   const P = Services.prefs, root = document.documentElement;
   const THEME = "outputbrowser.look.theme", ACCENT = "outputbrowser.look.accent";
+  const SITES = "layout.css.prefers-color-scheme.content-override";
   const GHOST = "#f8f8ff";
   // The text colour that stays readable on a colour: Piano on light colours,
   // Ghost on dark ones.
@@ -211,10 +212,20 @@
       fx = fxWindow();
       if (read(FX, "") !== fx) P.setStringPref(FX, fx);
     }
-    root.setAttribute("ob-look", fx === "dark" || fx === "light" ? fx : theme === "light" ? "light" : "dark");
-    // Glass is the third look: dark smoked glass over the desktop, set
-    // aside while a Firefox theme colors the frame.
-    root.toggleAttribute("ob-glass", (theme === "glass" || theme === "system") && !fx);
+    // Output's own pages (new tab, Settings, History...) follow Websites >
+    // "Sites' own dark or light look" when it picks Dark or Light, so the
+    // frame and the pages can differ: a light frame with dark pages.
+    let pages = -1;
+    if (!isWindow) { try { pages = P.getIntPref(SITES, 2); } catch (e) {} }
+    if (pages === 0 || pages === 1) {
+      root.setAttribute("ob-look", pages === 0 ? "dark" : "light");
+      root.removeAttribute("ob-glass");
+    } else {
+      root.setAttribute("ob-look", fx === "dark" || fx === "light" ? fx : theme === "light" ? "light" : "dark");
+      // Glass is the third look: dark smoked glass over the desktop, set
+      // aside while a Firefox theme colors the frame.
+      root.toggleAttribute("ob-glass", (theme === "glass" || theme === "system") && !fx);
+    }
     let accent = read(ACCENT, GHOST).trim().toLowerCase();
     if (/^#[0-9a-f]{3}$/.test(accent)) accent = "#" + [...accent.slice(1)].map(c => c + c).join("");
     // Ghost is the look's own ink: light on Dark, Piano on Light. Any other
@@ -232,6 +243,7 @@
   apply();
   const obs = { observe: apply };
   P.addObserver(THEME, obs);
+  if (!isWindow) P.addObserver(SITES, obs);
   P.addObserver(ACCENT, obs);
   if (!isWindow) P.addObserver(FX, obs);
   // Firefox tells each window when its theme changed (installed, switched,
@@ -240,6 +252,6 @@
   // A wider or narrower window moves the picture under the buttons.
   let resized = 0;
   if (isWindow) window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (root.hasAttribute("ob-fxtheme")) fxWindow(); }, 400); });
-  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) P.removeObserver(FX, obs); }, { once: true });
+  window.addEventListener("unload", () => { P.removeObserver(THEME, obs); P.removeObserver(ACCENT, obs); if (!isWindow) { P.removeObserver(FX, obs); P.removeObserver(SITES, obs); } }, { once: true });
   window.obOnColour = onColour;
 })();

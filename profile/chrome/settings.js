@@ -322,7 +322,7 @@
           kind: "accent", pref: "outputbrowser.look.accent", def: "#f8f8ff", tag: "New" },
         seg("Toolbar size", "Touch gives every button more room", "browser.uidensity", 0, [["Compact", 1], ["Normal", 0], ["Touch", 2]], { tag: "New" })]],
       ["Websites", [
-        seg("Sites' own dark or light look", "Many sites come in a dark and a light version: this picks which one they show you. Sites keep their own colors; your highlight color is for Output and Firefox's pages.", "layout.css.prefers-color-scheme.content-override", 2,
+        seg("Pages' dark or light look", "Many sites come in a dark and a light version: this picks which one they show you. New tabs, Settings and Firefox's own pages follow it too, so a light frame can hold dark pages.", "layout.css.prefers-color-scheme.content-override", 2,
           [["Follow theme", 2], ["Dark", 0], ["Light", 1]]),
         colour("Text", "Used when your own colors replace the page's", "browser.display.foreground_color", "#000000"),
         colour("Background", "", "browser.display.background_color", "#ffffff"),
