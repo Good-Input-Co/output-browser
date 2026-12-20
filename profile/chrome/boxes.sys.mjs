@@ -164,13 +164,22 @@ class OwnFilePicker {
 }
 OwnFilePicker.prototype.QueryInterface = ChromeUtils.generateQI(["nsIFilePicker"]);
 
+// Firefox's own factory for a class, held before Output's takes its name.
+function factoryOf(cid) {
+  try { return Components.manager.QueryInterface(Ci.nsIComponentManager).getClassObject(cid, Ci.nsIFactory); }
+  catch (e) { log("Firefox's own factory not found: " + e); return null; }
+}
+
 function ownFilePicker() {
   const CONTRACT = "@mozilla.org/filepicker;1";
   const oldCID = registrar.contractIDToCID(CONTRACT);
   // Firefox's own factory, held before ours takes the name (a module has no
   // Components.classesByID to look it up by later).
-  const oldFactory = Components.manager.getClassObject(oldCID, Ci.nsIFactory);
-  const original = () => oldFactory.createInstance(Ci.nsIFilePicker);
+  const oldFactory = factoryOf(oldCID);
+  const original = () => {
+    if (!oldFactory) throw Components.Exception("Firefox's file box is not reachable", Cr.NS_ERROR_NOT_AVAILABLE);
+    return oldFactory.createInstance(Ci.nsIFilePicker);
+  };
   const factory = {
     createInstance(iid) { return new OwnFilePicker(original).QueryInterface(iid); },
     QueryInterface: ChromeUtils.generateQI(["nsIFactory"]),
@@ -217,8 +226,10 @@ function askPrimary(fallback, args) {
 function ownPasswordPrompt() {
   const CONTRACT = "@mozilla.org/prompter;1";
   const oldCID = registrar.contractIDToCID(CONTRACT);
-  const oldFactory = Components.manager.getClassObject(oldCID, Ci.nsIFactory);
-  const base = () => oldFactory.createInstance(Ci.nsIPromptService);
+  // Firefox's prompter is one shared service: take it now, before ours
+  // answers to its name.
+  const firefoxs = Cc[CONTRACT].getService(Ci.nsIPromptService);
+  const base = () => firefoxs;
   const wrapPrompt = p => {
     const target = p.QueryInterface(Ci.nsIPrompt);
     const mine = ChromeUtils.generateQI(["nsIPrompt"]);
