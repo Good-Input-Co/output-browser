@@ -164,27 +164,23 @@ class OwnFilePicker {
 }
 OwnFilePicker.prototype.QueryInterface = ChromeUtils.generateQI(["nsIFilePicker"]);
 
-// Firefox's own factory for a class, held before Output's takes its name.
-function factoryOf(cid) {
-  try { return Components.manager.QueryInterface(Ci.nsIComponentManager).getClassObject(cid, Ci.nsIFactory); }
-  catch (e) { log("Firefox's own factory not found: " + e); return null; }
-}
-
 function ownFilePicker() {
   const CONTRACT = "@mozilla.org/filepicker;1";
   const oldCID = registrar.contractIDToCID(CONTRACT);
-  // Firefox's own factory, held before ours takes the name (a module has no
-  // Components.classesByID to look it up by later).
-  const oldFactory = factoryOf(oldCID);
+  const ourCID = Services.uuid.generateUUID();
+  // Firefox 162 gives a module no way to reach a class by its id, and its file
+  // box is a fresh object for every use. So for the moment it takes to make
+  // one, the name points back at Firefox's class, then at ours again.
   const original = () => {
-    if (!oldFactory) throw Components.Exception("Firefox's file box is not reachable", Cr.NS_ERROR_NOT_AVAILABLE);
-    return oldFactory.createInstance(Ci.nsIFilePicker);
+    registrar.registerFactory(oldCID, "", CONTRACT, null);
+    try { return Cc[CONTRACT].createInstance(Ci.nsIFilePicker); }
+    finally { registrar.registerFactory(ourCID, "", CONTRACT, null); }
   };
   const factory = {
     createInstance(iid) { return new OwnFilePicker(original).QueryInterface(iid); },
     QueryInterface: ChromeUtils.generateQI(["nsIFactory"]),
   };
-  registrar.registerFactory(Services.uuid.generateUUID(), "Output file box", CONTRACT, factory);
+  registrar.registerFactory(ourCID, "Output file box", CONTRACT, factory);
   log("file box in place");
 }
 
