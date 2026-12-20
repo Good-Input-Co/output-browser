@@ -97,8 +97,11 @@
     const firefoxAsk = gBrowser.warnAboutClosingTabs;
     if (typeof firefoxAsk !== "function") return;
     const KIND = gBrowser.constructor?.closingTabsEnum || gBrowser.closingTabsEnum || { ALL: 0, ALL_DUPLICATES: 7 };
+    let askedAt = 0;
     gBrowser.warnAboutClosingTabs = function (count, kind, ...rest) {
       try {
+        // Already asked for this same close (the last window, below).
+        if (kind === KIND.ALL && Date.now() - askedAt < 2000) return true;
         if (kind === KIND.ALL_DUPLICATES && !Services.prefs.getBoolPref("browser.tabs.haveShownCloseAllDuplicateTabsWarning", false))
           return firefoxAsk.call(this, count, kind, ...rest);
         if (count <= 1) return true;
@@ -114,12 +117,37 @@
         const names = all ? gBrowser.visibleTabs.map(t => t.label).filter(Boolean) : [];
         const res = openSync("close", { count, names, all, pref });
         if (res.ok && all && res.stopAsking) Services.prefs.setBoolPref(pref, false);
+        if (res.ok && all) askedAt = Date.now();
         return !!res.ok;
       } catch (e) {
         log("close tabs: " + e);
         return firefoxAsk.call(this, count, kind, ...rest);
       }
     };
+    // Closing the LAST window is a quit to Firefox: it skips the window's own
+    // question and asks "quit-application-requested" instead, whose question
+    // Output turns off (browser.warnOnQuit). So the window X never asked,
+    // whatever "Ask before closing multiple tabs" said. Answer that quit
+    // request with the same sheet, counting tabs as Firefox's quit question
+    // does (pinned ones come back, so they don't count). Only the last
+    // window's close: restarts and Ctrl+Q keep their own rules.
+    const quitAsk = {
+      observe(subject, topic, data) {
+        try {
+          if (data !== "lastwindow" || window.closed) return;
+          const cancel = subject.QueryInterface(Ci.nsISupportsPRBool);
+          if (cancel.data) return;
+          const others = [...Services.wm.getEnumerator("navigator:browser")].some(w => w !== window && !w.closed);
+          const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+          if (others || !window.toolbar.visible || PrivateBrowsingUtils.isWindowPrivate(window)) return;
+          const count = gBrowser.visibleTabs.length - gBrowser.pinnedTabCount;
+          if (count < 2) return;
+          if (!gBrowser.warnAboutClosingTabs(count, KIND.ALL)) { cancel.data = true; log("close window: kept open"); }
+        } catch (e) { log("close window: " + e); }
+      },
+    };
+    Services.obs.addObserver(quitAsk, "quit-application-requested");
+    window.addEventListener("unload", () => { try { Services.obs.removeObserver(quitAsk, "quit-application-requested"); } catch (e) {} });
   }
   try { askBeforeClosing(); } catch (e) { log("close tabs: " + e); }
 })();
