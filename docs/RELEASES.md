@@ -36,7 +36,7 @@ The download is checked by HTTPS only; releases are not yet signed.
 `profile/chrome/firefox-tested.txt` holds the newest Firefox major version
 Output has been checked on. When the Firefox underneath is newer, Help says so
 (Output still runs it: holding back Firefox would hold back its security
-fixes). Raise the number once a new Firefox passes the Tablet check.
+fixes). Raise the number once a new Firefox passes a check on a real desktop.
 
 When the system's Firefox (or Output's own build) updates while Output is
 open, Output keeps running the old copy. Within half an hour Help and the ⋯

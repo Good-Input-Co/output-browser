@@ -1,5 +1,4 @@
-// Output Browser: a group is one piece in the tab row, not a label (J, 14 Dec;
-// concept https://claude.ai/artifact/2NPN893UuAHrBAZrwzm9HJ).
+// Output Browser: a group is one piece in the tab row, not a label.
 //
 // - Folded, a group shows one tab: the page you were last on in it, with the
 //   group's colour peeking out behind it as two edges, and a count. No name in
