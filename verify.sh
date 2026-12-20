@@ -26,8 +26,13 @@ PY
 for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh installer/build.sh installer/AppRun tests/startup.sh; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
 python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" helper/workspace-helper.py || { echo "FAIL: helper/workspace-helper.py"; fail=1; }
 # Public text: no attribution to a person by name or initial.
-if git grep -nE "\bJ's\b|\bJ (said|asked|approved|wants|picked)\b" -- . ':!verify.sh' >/dev/null; then
-  git grep -nE "\bJ's\b|\bJ (said|asked|approved|wants|picked)\b" -- . ':!verify.sh'; echo "FAIL: public text names a person"; fail=1
+# Also no "(J, 14 Dec)" notes and no links to private design chats.
+PERSON="\bJ's\b|\bJ (said|asked|approved|wants|picked)\b|\(J[,;)]"
+if git grep -nE "$PERSON" -- . ':!verify.sh' >/dev/null; then
+  git grep -nE "$PERSON" -- . ':!verify.sh'; echo "FAIL: public text names a person"; fail=1
+fi
+if git grep -nE 'claude\.ai/(artifact|code|chat)' -- . ':!verify.sh' >/dev/null; then
+  git grep -nE 'claude\.ai/(artifact|code|chat)' -- . ':!verify.sh'; echo "FAIL: public text links a private design page"; fail=1
 fi
 grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' VERSION || { echo "FAIL: VERSION is not x.y.z"; fail=1; }
 [ "$fail" = 0 ] && echo "verify: all checks passed"
