@@ -240,8 +240,23 @@ function ownPasswordPrompt() {
     const factoryIface = svc.QueryInterface(Ci.nsIPromptFactory);
     const out = { QueryInterface: ChromeUtils.generateQI(["nsIPromptFactory", "nsIPromptService"]) };
     copyConstants(out, Ci.nsIPromptService);
-    for (const name in svc) {
-      if (name === "QueryInterface") continue;
+    // Firefox's prompter keeps its methods on its class, where a for-in
+    // can't see them: name nsIPromptService's methods (the sign-in box a
+    // site's password request opens is asyncPromptAuth), and walk the class
+    // for anything else, so no question Firefox asks is ever lost.
+    const names = new Set(["alert", "alertBC", "asyncAlert", "alertCheck", "alertCheckBC", "asyncAlertCheck",
+      "confirm", "confirmBC", "asyncConfirm", "confirmCheck", "confirmCheckBC", "asyncConfirmCheck",
+      "confirmEx", "confirmExBC", "asyncConfirmEx", "prompt", "promptBC", "asyncPrompt",
+      "promptUsernameAndPassword", "promptUsernameAndPasswordBC", "asyncPromptUsernameAndPassword",
+      "promptPassword", "promptPasswordBC", "asyncPromptPassword", "select", "selectBC", "asyncSelect",
+      "promptAuth", "promptAuthBC", "asyncPromptAuth", "confirmUserPaste", "getPrompt"]);
+    for (const name in svc) names.add(name);
+    try {
+      for (let o = svc; o && o !== Object.prototype; o = Object.getPrototypeOf(o))
+        for (const name of Object.getOwnPropertyNames(o)) names.add(name);
+    } catch (e) {}
+    for (const name of names) {
+      if (name === "QueryInterface" || name === "constructor") continue;
       let v; try { v = svc[name]; } catch (e) { continue; }
       if (typeof v === "function") out[name] = (...a) => svc[name](...a);
     }
