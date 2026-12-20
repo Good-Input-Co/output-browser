@@ -167,7 +167,10 @@ OwnFilePicker.prototype.QueryInterface = ChromeUtils.generateQI(["nsIFilePicker"
 function ownFilePicker() {
   const CONTRACT = "@mozilla.org/filepicker;1";
   const oldCID = registrar.contractIDToCID(CONTRACT);
-  const original = () => Components.classesByID[oldCID].createInstance(Ci.nsIFilePicker);
+  // Firefox's own factory, held before ours takes the name (a module has no
+  // Components.classesByID to look it up by later).
+  const oldFactory = Components.manager.getClassObject(oldCID, Ci.nsIFactory);
+  const original = () => oldFactory.createInstance(Ci.nsIFilePicker);
   const factory = {
     createInstance(iid) { return new OwnFilePicker(original).QueryInterface(iid); },
     QueryInterface: ChromeUtils.generateQI(["nsIFactory"]),
@@ -214,7 +217,8 @@ function askPrimary(fallback, args) {
 function ownPasswordPrompt() {
   const CONTRACT = "@mozilla.org/prompter;1";
   const oldCID = registrar.contractIDToCID(CONTRACT);
-  const base = () => Components.classesByID[oldCID].getService(Ci.nsIPromptService);
+  const oldFactory = Components.manager.getClassObject(oldCID, Ci.nsIFactory);
+  const base = () => oldFactory.createInstance(Ci.nsIPromptService);
   const wrapPrompt = p => {
     const target = p.QueryInterface(Ci.nsIPrompt);
     const mine = ChromeUtils.generateQI(["nsIPrompt"]);
