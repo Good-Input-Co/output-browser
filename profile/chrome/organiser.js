@@ -150,11 +150,16 @@
   // outputbrowserrc, where Shuffle Settings reads and changes it too:
   //   [Spaces] Order=id,id   [Space id] Name=, Colour=   [Workspaces] workspace-id=space-id
   // A Workspace has at most one Space and a Space at most one Workspace.
+  // That file is the first profile's. Any other profile keeps its own, in its
+  // folder: its Spaces are different ones, and written to the same file they
+  // would take the place of the first profile's and drop its links.
   const wsFile = (() => {
     const p = Services.dirsvc.get("ProfD", Ci.nsIFile).path, up = PathUtils.parent(p);
     return PathUtils.join(PathUtils.filename(up) === "profiles" ? PathUtils.parent(up) : up, "workspace.json");
   })();
   const rcFile = (() => {
+    const own = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
+    if (PathUtils.filename(PathUtils.parent(own)) === "profiles") return PathUtils.join(own, "outputbrowserrc");
     const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
     const base = env.get("XDG_CONFIG_HOME") || PathUtils.join(Services.dirsvc.get("Home", Ci.nsIFile).path, ".config");
     return PathUtils.join(base, "outputbrowserrc");
@@ -177,8 +182,11 @@
   }
   const printRc = groups => [...groups].filter(([, m]) => m.size)
     .map(([g, m]) => "[" + g + "]\n" + [...m].map(([k, v]) => k + "=" + rcEsc(v)).join("\n")).join("\n\n") + "\n";
+  // Empty only when there is no file yet. One that can't be read just now is
+  // an error, so it is never written over with the links missing.
   async function readRc() {
-    try { return await IOUtils.readUTF8(rcFile); } catch (e) { return ""; }
+    if (!(await IOUtils.exists(rcFile))) return "";
+    return IOUtils.readUTF8(rcFile);
   }
   async function linksNow() {
     const m = parseRc(await readRc()).get("Workspaces") || new Map();

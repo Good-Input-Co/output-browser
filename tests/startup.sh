@@ -31,6 +31,14 @@ grep -aqE "\[output-browser\] rest: input \\(((pointer|mouse)move|active)\\): le
 if grep -aE "\[output-browser\] [^\"]*: (TypeError|ReferenceError|SyntaxError|RangeError|NS_ERROR)" "$LOG"; then
   echo "startup: a part of Output threw while starting (above)"; fail=1
 fi
+# A second profile has Spaces of its own, so opening it leaves the first one's
+# Spaces, and the Workspaces they go with, as they were.
+RC="$XDG_CONFIG_HOME/outputbrowserrc"; mkdir -p "$XDG_CONFIG_HOME"
+printf '[Spaces]\nOrder=s0,work\n\n[Space s0]\nName=Everyday\nColour=#6fa8c9\n\n[Space work]\nName=Work\nColour=#7fc8a9\n\n[Workspaces]\ndesk-2=work\n' > "$RC"
+OB_PROFILE="$KIT/profiles/second" OB_SCOPED=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
+pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
+grep -q '^desk-2=work$' "$RC" || { echo "startup: opening a second profile dropped the first one's Workspace link"; fail=1; }
+[ -s "$KIT/profiles/second/outputbrowserrc" ] || { echo "startup: a second profile keeps no Spaces file of its own"; fail=1; }
 [ $fail = 1 ] && { echo "--- run.log"; tail -n 60 "$LOG"; }
 [ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
 exit $fail
