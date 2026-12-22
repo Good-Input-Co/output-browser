@@ -2,9 +2,9 @@
 // say it themselves (the desktop's media controls then show only the site's
 // name). Each site's reader is on its own below, so when a site changes its
 // page only that reader needs fixing. A reader gets the page and the playing
-// media element and returns { title, artist, album, art } or null; any part
-// may be missing. The general reader runs on sites with no reader of their
-// own.
+// media element and returns { title, artist, album, art } (any part may be
+// missing), KEEP to leave what was named, or null for nothing named here. The
+// general reader runs on sites with no reader of their own.
 
 const text = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
 const meta = (doc, ...names) => {
@@ -21,15 +21,9 @@ const src = img => {
   if (set) { const last = set.split(",").pop().trim().split(/\s+/)[0]; if (last) return new URL(last, img.baseURI).href; }
   return img.currentSrc || img.src || "";
 };
-// The nearest image with a name around the playing video: the title art a
-// site puts over its trailers and previews.
-const titleArtNear = (media, test) => {
-  for (let el = media?.parentElement, i = 0; el && i < 10; el = el.parentElement, i++) {
-    const img = [...el.querySelectorAll("img[alt]")].find(im => im.alt.trim() && test(im));
-    if (img) return img;
-  }
-  return null;
-};
+// A reader's answer for "keep what was named": the player hides its title
+// block between moments, and the show has not changed.
+export const KEEP = Object.freeze({ keep: true });
 
 export const READERS = [
   {
@@ -47,9 +41,11 @@ export const READERS = [
         const episode = spans.find(s => s !== number) || "";
         if (show || episode) return { title: episode || show, artist: show && episode ? show : "Netflix", album: number };
       }
-      // Trailers on the home page and previews: the title art over them.
-      const art = titleArtNear(media, im => /title|logo|boxart/i.test(im.className + " " + (im.parentElement?.className || "")));
-      if (art) return { title: art.alt.trim(), artist: "Netflix", art: src(art) };
+      if (/^\/watch(\/|$)/.test(url.pathname)) return KEEP;
+      // Anywhere but the player (the home page's trailer, the preview under
+      // the pointer) nothing is named: what plays there was not chosen, and
+      // the desktop keeps its media controls for what was. Named, a preview
+      // looks to the desktop exactly like a show.
       return null;
     },
   },
@@ -73,7 +69,7 @@ export function readPlaying(doc, media) {
     if (!r.match(url)) continue;
     // A site with its own reader that found nothing keeps the browser's
     // default (its page title) rather than a guess from share details.
-    try { const got = r.read(doc, url, media); return got ? { ...got, by: r.name } : null; } catch (e) { return null; }
+    try { const got = r.read(doc, url, media); return got === KEEP ? KEEP : got ? { ...got, by: r.name } : null; } catch (e) { return KEEP; }
   }
   const got = general(doc, url);
   return got && { ...got, by: "page details" };

@@ -4,7 +4,7 @@
 // desktop's media controls show the show, episode and picture, not just the
 // site's name. A page that says it itself is left alone, and if it starts
 // saying it later, its own wins. Off with outputbrowser.media.fillIn.
-import { readPlaying } from "resource://outputbrowser/obmedia-readers.sys.mjs";
+import { readPlaying, KEEP } from "resource://outputbrowser/obmedia-readers.sys.mjs";
 import { setTimeout, clearTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 export class OBMediaChild extends JSWindowActorChild {
@@ -38,7 +38,15 @@ export class OBMediaChild extends JSWindowActorChild {
       return;
     }
     const got = readPlaying(doc, this.media);
-    if (!got || !got.title) return;
+    if (got === KEEP) return;
+    if (!got || !got.title) {
+      // Nothing to name here (back from the player to the home page, say):
+      // what we named before no longer stands, so the browser's own default
+      // comes back rather than the last show's name.
+      if (now && now === this.mine) { session.metadata = null; this.say(`cleared (${why}): nothing named here`); }
+      this.mine = null; this.last = "";
+      return;
+    }
     const key = [got.title, got.artist, got.album, got.art].join("\u0001");
     if (key === this.last && now === this.mine) return;
     const data = { title: got.title, artist: got.artist || "", album: got.album || "" };
