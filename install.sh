@@ -25,6 +25,13 @@ SRC=${FIREFOX_DIR:-/usr/lib/firefox}
 BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
 [ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox found (looked in /usr/lib, /usr/lib64 and /opt). Install firefox, or set FIREFOX_DIR."; exit 1; }
 mkdir -p "$DEST/kit"
+# The new files are copied beside the old ones first and moved into place
+# further down, so a full disk stops the install here, with the browser that
+# was there still whole.
+IN="$DEST/incoming"
+trap 'rm -rf "$IN"' EXIT
+rm -rf "$IN"; mkdir "$IN"
+cp "$HERE"/profile/chrome/* "$IN/" || { echo "Couldn't copy Output's files to $DEST. Nothing was changed."; exit 1; }
 # Output's own files for the Firefox copy, kept with the install so the
 # launcher can lay them on a fresh copy without this checkout.
 cp "$HERE/autoconfig/config-prefs.js" "$HERE/autoconfig/config.js" "$DEST/kit/"
@@ -48,12 +55,30 @@ if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja"
     echo "[output-browser] firefox: the system has $(ver "$SRC"); the copy follows once the browser is closed"
     exit 0
   fi
-  rm -rf "$DEST/firefox.new" "$DEST/firefox.old"
-  cp -a "$SRC" "$DEST/firefox.new"
-  [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/firefox.old"
-  mv "$DEST/firefox.new" "$DEST/firefox"
-  rm -rf "$DEST/firefox.old" "$DEST/profile/startupCache"
-  echo "[output-browser] firefox: copy is now $(ver "$DEST/firefox")"
+  rm -rf "$DEST/firefox.old"
+  # The system may be putting its new Firefox in place at this moment, and a
+  # copy of half the old one and half the new one never starts. So a copy
+  # counts only if the system's files are the same after it as before it.
+  # Otherwise the old copy stays, and the next start tries again.
+  files() { (cd "$SRC" && find . -type f -printf '%P %s %T@ %C@\n' | sort | cksum); }
+  whole=no
+  for try in 1 2 3; do
+    rm -rf "$DEST/firefox.new"
+    before=$(files)
+    if cp -a "$SRC" "$DEST/firefox.new" && sleep 1 && [ "$before" = "$(files)" ]; then whole=yes; break; fi
+    [ -x "$DEST/firefox/$BIN" ] && break
+    sleep 5
+  done
+  if [ $whole = yes ]; then
+    [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/firefox.old"
+    mv "$DEST/firefox.new" "$DEST/firefox"
+    rm -rf "$DEST/firefox.old" "$DEST/profile/startupCache"
+    echo "[output-browser] firefox: copy is now $(ver "$DEST/firefox")"
+  else
+    rm -rf "$DEST/firefox.new"
+    [ -x "$DEST/firefox/$BIN" ] || { echo "[output-browser] firefox: couldn't copy the system's; try again in a minute"; exit 1; }
+    echo "[output-browser] firefox: the system's is changing or didn't copy; staying on $(ver "$DEST/firefox")"
+  fi
 fi
 # Output's files, laid on every time: a fresh copy has none, and an install
 # may have changed them.
@@ -74,7 +99,7 @@ REFRESH
 chmod +x "$DEST/refresh-firefox.sh"
 "$DEST/refresh-firefox.sh"
 mkdir -p "$DEST/profile/chrome"
-cp "$HERE"/profile/chrome/* "$DEST/profile/chrome/"
+mv -f "$IN"/* "$DEST/profile/chrome/"
 # The app icon, for Output's own pages (Help shows it).
 cp "$HERE/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$DEST/profile/chrome/output-icon.svg"
 # Output's version (VERSION) and, from a git checkout, its commit.

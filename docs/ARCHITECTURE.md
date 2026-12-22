@@ -26,6 +26,7 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `profile/chrome/boxes.sys.mjs`, `boxes.js`, `box.html` (+ `.js`, `.css`) | Output's own boxes in place of Firefox's and the system's: the file box behind `@mozilla.org/filepicker;1` (open, open several, save, choose a folder, and every website upload), the primary password sheet (the one window-less password question NSS asks through Firefox's prompter; every other prompt is Firefox's), and the sheet that asks before several tabs close. `boxes.js` draws each as a sheet over the page area; with no window to draw in, or with `outputbrowser.boxes.own` off, Firefox's own box opens. |
 | `helper/workspace-helper.py` | Started by `run.sh`; reports the desktop's Workspaces and the current one (KDE's window manager, over D-Bus) to `workspace.json`. Ends with the browser. |
 | `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
+| `tests/install.sh` | Installs over a made-up Firefox: one that changes while it is copied, a disk that fills during an install, and the restart that waits for this window only. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 
@@ -45,7 +46,7 @@ the same door: `run.sh --group NAME URL...` opens sites together as one group.
 | Favorites, folders, Shelves | Firefox bookmarks, so they sync with a Firefox account. The first Space's Favorites are the bookmarks toolbar folder |
 | The Space list, its colours, the current Space | Profile preferences `outputbrowser.spaces.*` |
 | Saved groups | Profile preferences `outputbrowser.stacks*` (the older internal name is kept so saved data stays readable) |
-| Spaces and their Workspace links, shared with Shuffle Settings | `~/.config/outputbrowserrc`: `[Spaces] Order=`, `[Space <id>] Name=, Colour=`, `[Workspaces] <workspace id>=<space id>` |
+| Spaces and their Workspace links, shared with Shuffle Settings | `~/.config/outputbrowserrc`: `[Spaces] Order=`, `[Space <id>] Name=, Colour=`, `[Workspaces] <workspace id>=<space id>`. The first profile's; any other profile keeps an `outputbrowserrc` in its own folder |
 | The desktop's Workspaces, while the browser runs | `workspace.json` in the install folder |
 | Log | `run.log` in the install folder; starts over past 5 MB |
 

@@ -150,12 +150,17 @@
     // The session comes back after the launcher's start, as after any restart.
     P.setBoolPref("browser.sessionstore.resume_session_once", true);
     const k = kit();
-    const script = 'while pgrep -f "$1/firefox/" >/dev/null 2>&1; do sleep 0.5; done; exec "$1/run.sh"';
+    // This profile's window comes back once it has closed. Another profile's
+    // open window would keep pgrep finding Output, so that wait is a short
+    // one: it is only for this window's last helpers to go. A window that
+    // stays open after all (a page asked to stay) gets no second one.
+    const script = 'n=0; while kill -0 "$2" 2>/dev/null; do n=$((n+1)); [ $n -gt 240 ] && exit; sleep 0.5; done; ' +
+      'n=0; while [ $n -lt 20 ] && pgrep -f "$1/firefox/" >/dev/null 2>&1; do n=$((n+1)); sleep 0.5; done; exec "$1/run.sh"';
     const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
     f.initWithPath("/usr/bin/env");
     const p = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     p.init(f);
-    const args = ["setsid", "-f", "bash", "-c", script, "output-restart", k];
+    const args = ["setsid", "-f", "bash", "-c", script, "output-restart", k, String(Services.appinfo.processID)];
     p.runAsync(args, args.length);
     log("restarting through the launcher for Firefox " + firefoxWaiting);
     Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
