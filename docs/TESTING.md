@@ -6,6 +6,11 @@
 the organiser, the settings files, the shell scripts and the Workspace helper)
 and that no public text names a person. It runs on every push.
 
+It also runs `tests/media-fill.mjs`, which drives the media reader through a
+Netflix visit on a stand-in page and reads what the desktop is told: the home
+page's trailer and the preview under the pointer stay unnamed, a show is named
+with its episode, and coming back to the home page takes the name back.
+
 ## On a real desktop
 
 The frame is checked by hand on a running desktop, on the real screen sizes
