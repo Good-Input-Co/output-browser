@@ -23,7 +23,7 @@ For any Linux desktop with your distribution's Firefox. Free and open source.
 <table>
   <tr>
     <td width="50%" valign="top"><img src="assets/readme/features/groups-1215.jpg" alt="Two coloured tab groups in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together sit behind one coloured name pill. Tap the pill to fold the group; a group can be saved to a Shelf and opened again later.</td>
-    <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button.</td>
+    <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button, which is Output's own icon.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="assets/readme/features/library-1215.jpg" alt="Saved sites: Favorites in a row and Shelves below"><br><b>A start page that is your library</b><br>Favorites in one row, then Shelves holding groups and folders. Find a saved site searches all of it.</td>
@@ -47,7 +47,7 @@ On the [Shuffle](https://shuffleplasma.com) desktop, also:
 
 | To | Do |
 | --- | --- |
-| Show or hide the tab strip | Tap the tab button (it shows how many tabs are open) |
+| Show or hide the tab strip | Tap the tab button, Output's icon (with the tabs away it shows how many are open) |
 | Move a tab | Hold it for a moment, then drag; with a mouse, drag |
 | A tab's menu | Hold a tab and lift, or right-click it |
 | Fold or open a group | Tap its name pill |

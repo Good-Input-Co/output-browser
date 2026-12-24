@@ -11,6 +11,13 @@
   window.__outputBrowserLoaded = true;
   const doc = document;
   const log = m => console.log("[output-browser] " + m);
+  // From here the tab row can be put away (userChrome.css). Whatever fails
+  // below, a window left with no tab button gets its tabs back.
+  doc.documentElement.setAttribute("ob-live", "true");
+  setTimeout(() => {
+    try { if (!buttonHere()) setFolded(true); }
+    catch (e) { doc.documentElement.removeAttribute("ob-live"); }
+  }, 8000);
   // Is Shuffle here? Cards (Kadunce) installs its own data folder. Without
   // it, the parts that only work with Shuffle (pop out as a card, Space
   // follows Workspace, saved sites in Search) are left out, not shown off.
@@ -134,43 +141,48 @@
     // has no + of its own.
     doc.getElementById("ob-newtab")?.remove();
 
-    // The tab button: the logo, at the left end of the row.
+    // The tab button: Output's icon, in the window's top corner.
     if (!doc.getElementById("ob-tabs")) {
       const b = doc.createXULElement("toolbarbutton");
       b.id = "ob-tabs";
       b.className = "toolbarbutton-1 chromeclass-toolbar-additional";
       b.setAttribute("tooltiptext", "Tabs");
-      // The Output mark, which is also the count and the single card: one
-      // box on a 20 grid at 22 px whose parts move. Hidden strip: a solid card
-      // with a thin edge of the faint under part showing beneath it. Strip
-      // out: the card shrinks to a band across the top (rounded top corners,
-      // nearly flat bottom ones) while the under part grows down, and the
-      // count shows on the under part; the box grows up as much as down, so
-      // it stays level with the back arrow. In a pulled-out tab's window the
-      // under part slides up behind the card: one card, one tab.
-      // Shapes live in userChrome.css only: an attribute here would beat its
-      // rules (a user sheet ranks below the page's own presentation).
-      const MARK = '<defs><clipPath id="ob-box"><rect class="ob-under"/></clipPath></defs>' +
-        '<rect class="ob-under" fill="currentColor"/>' +
-        '<g clip-path="url(#ob-box)"><rect class="ob-card" fill="currentColor"/></g>' +
-        '<text id="ob-count" x="10" y="11.9" text-anchor="middle" dominant-baseline="central">1</text>';
+      // Output's icon (icons/hicolor/scalable), drawn from its own three
+      // tiles so they can move: the white face, and the two rose edges
+      // behind it. The count rides the middle of the face. userChrome.css
+      // slides them. The last line is a faint edge for a light toolbar,
+      // where the white face would melt into the frame.
+      const tile = (y, fill) => `<rect x="16" y="${y}" width="224" height="224" rx="50.91" fill="${fill}"/>`;
+      const shade = (id, stops) => `<linearGradient id="ob-i-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="240">` +
+        stops.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join("") + "</linearGradient>";
+      const edge = (id, y, cut) => `<mask id="ob-i-${id}">${tile(y, "#fff")}${tile(cut, "#000")}</mask>`;
+      const part = (name, x, w) => `<rect class="ob-moves ob-${name}" x="${x}" y="16" width="${w}" height="224" rx="50.91" fill="url(#ob-i-${name})"/>`;
+      const lit = (id, c, a) => `<rect x="16" y="16" width="224" height="224" rx="50.91" fill="${c}" fill-opacity="${a}" mask="url(#ob-i-${id})"/>`;
+      const MARK = `<defs><clipPath id="ob-i-tile">${tile(16, "#fff")}</clipPath>` +
+        edge("top", 16, 19.2) + edge("foot", 16, 12.8) + edge("foot2", 12.8, 9.6) +
+        shade("face", [[0, "#FFFFFF"], [.55, "#F4F4FA"], [1, "#DCDCE4"]]) +
+        shade("far", [[0, "#9A6670"], [1, "#764C55"]]) + shade("near", [[0, "#E39AA9"], [1, "#C47684"]]) + "</defs>" +
+        '<g clip-path="url(#ob-i-tile)">' + part("far", 16, 168) + part("near", 44, 168) + part("face", 72, 224) +
+        '<text id="ob-count" class="ob-moves" x="156" y="128" text-anchor="middle" dominant-baseline="central">1</text>' +
+        lit("top", "#fff", .18) + lit("foot2", "#000", .1) + lit("foot", "#000", .45) + "</g>" +
+        '<rect x="13" y="13" width="230" height="230" rx="54" fill="none" stroke="#141414" stroke-opacity=".2" stroke-width="7"/>';
       const wrap = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
       wrap.className = "ob-ico";
       const svg = new DOMParser().parseFromString(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + MARK + "</svg>", "image/svg+xml").documentElement;
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">' + MARK + "</svg>", "image/svg+xml").documentElement;
       svg.setAttribute("class", "ob-mark");
       wrap.append(doc.importNode(svg, true));
       b.append(wrap);
-      // The disc behind the button shows only while the pointer is over it, and
-      // goes once it's pressed: the icon itself shows which state it's in. It
-      // comes back when the mouse next arrives over the button.
+      // The face slips aside under the pointer, and rests once it's pressed:
+      // the icon itself shows which state it's in. It slips again when the
+      // mouse next arrives over the button.
       b.addEventListener("command", () => b.setAttribute("ob-tapped", "true"));
       b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") b.removeAttribute("ob-tapped"); });
       b.addEventListener("command", () => {
         if (b.hasAttribute("ob-single")) { if (b.obCarried) { b.obCarried = false; return; } mergeBack(); return; }
-        setFolded(!folded()); log("tab button: strip " + (folded() ? "out" : "in"));
+        toggleRow(); log("tab button: strip " + (rowOut() ? "out" : "in"));
       });
-      // In a pulled-out tab's window, its one card is that tab: pulled by the
+      // In a pulled-out tab's window, the button is that one tab: pulled by the
       // mouse, the window itself is carried as by its bar, with the placement
       // map; a tap still merges it back.
       let press = null;
@@ -181,7 +193,7 @@
       window.addEventListener("pointermove", e => {
         if (!press || e.pointerId !== press.id || Math.hypot(e.screenX - press.x, e.screenY - press.y) < 12) return;
         press = null; b.obCarried = true;
-        log("mouse: the window's one card pulled, so the window itself is carried");
+        log("mouse: the window's one tab pulled, so the window itself is carried");
         window.obCarryWhole?.({ x: e.clientX, y: e.clientY });
       }, true);
       for (const ev of ["pointerup", "pointercancel"])
@@ -190,7 +202,10 @@
           // The tap after a carry is not a tap.
           if (b.obCarried) setTimeout(() => { b.obCarried = false; }, 400);
         }, true);
-      nav.insertBefore(b, nav.firstChild);
+      // After the row's first keyboard stop, so Tab reaches it like the
+      // buttons beside it; the CSS draws it first either way.
+      const stop = nav.querySelector(":scope > toolbartabstop");
+      nav.insertBefore(b, stop ? stop.nextSibling : nav.firstChild);
     }
 
     // The window buttons go at the end of the row (or the start, if the
@@ -450,17 +465,58 @@
   // ---- the tab strip
   const toolbox = () => doc.getElementById("navigator-toolbox");
   const folded = () => toolbox().hasAttribute("ob-folded");
+  // Whether the tab button can be seen and pressed. With the whole toolbar out
+  // of sight (full screen, some pop-ups) there is nothing to tell by.
+  function buttonHere() {
+    const bar = doc.getElementById("nav-bar");
+    if (bar && !bar.getBoundingClientRect().height) return true;
+    const r = doc.getElementById("ob-tabs")?.getBoundingClientRect();
+    return !!r && r.width >= 16 && r.height >= 16;
+  }
+  // The strip is never put away without a button to bring it back.
   function setFolded(on) {
+    if (!on && !buttonHere()) { on = true; log("tab button: not there, so the tabs stay out"); }
     toolbox().toggleAttribute("ob-folded", on);
     doc.getElementById("ob-tabs")?.toggleAttribute("checked", on);
+    nameButton();
+  }
+  // Whether the row can be seen: out, and not slid away while reading.
+  const rowOut = () => folded() && !toolbox().hasAttribute("ob-scrolled-away");
+  // A row slid away while reading comes back; otherwise it folds or unfolds.
+  function toggleRow() {
+    if (folded() && !rowOut()) toolbox().removeAttribute("ob-scrolled-away");
+    else setFolded(!folded());
+  }
+  // What the tab button is called when it's read aloud.
+  function nameButton() {
+    const b = doc.getElementById("ob-tabs");
+    if (!b) return;
+    const tip = b.getAttribute("tooltiptext") || "Tabs", one = b.hasAttribute("ob-single");
+    b.setAttribute("aria-label", one ? tip : (rowOut() ? "Hide tabs, " : "Show tabs, ") + tip);
+    if (one) b.removeAttribute("aria-expanded"); else b.setAttribute("aria-expanded", String(rowOut()));
   }
   function updateCount() {
     // Every tab in this window's Space, folded groups' tabs included
     // (visibleTabs leaves those out).
-    const n = gBrowser.tabs.filter(t => !t.hidden && !t.closing).length;
+    // A count that can't be read shows no number rather than an old one.
+    let n = null;
+    try { n = gBrowser.tabs.filter(t => !t.hidden && !t.closing).length; } catch (e) { log("tab count: " + e); }
     const c = doc.getElementById("ob-count");
-    if (c) { c.textContent = n > 99 ? "99" : String(n); c.toggleAttribute("ob-two", n > 9); }
-    doc.getElementById("ob-tabs")?.setAttribute("tooltiptext", n === 1 ? "1 tab" : n + " tabs");
+    if (c) { c.textContent = n === null ? "" : n > 99 ? "99+" : String(n); c.toggleAttribute("ob-many", n > 99); }
+    const b = doc.getElementById("ob-tabs");
+    if (b && !b.hasAttribute("ob-single")) b.setAttribute("tooltiptext", n === null ? "Tabs" : n === 1 ? "1 tab" : n + " tabs");
+    nameButton();
+  }
+  // A tab opened behind this one with the row away: the button's face slips
+  // open and shut once, as its number goes up.
+  let peekTimer = 0;
+  function peekForTab(tab) {
+    const b = doc.getElementById("ob-tabs");
+    if (!b || !tab || tab.closing || tab.hidden || tab === gBrowser.selectedTab || rowOut() ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    b.setAttribute("ob-peek", "true");
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => b.removeAttribute("ob-peek"), 420);
   }
 
   // ---- the menu: only the rows the mock-up has, in its groups:
@@ -1672,8 +1728,12 @@
       log("settings applied (" + why + "): tab row " + (P.getBoolPref("outputbrowser.tabs.shown", false) ? "shown" : "folded") +
         ", loading ring " + (root.hasAttribute("ob-no-ring") ? "off" : "on") + ", extensions shown " + shownMost());
     };
-    setFolded(P.getBoolPref("outputbrowser.tabs.shown", false));
-    apply("window opened");
+    // The first window ever opened starts with its tabs out whatever the
+    // setting, so the whole icon is met before its plain white face.
+    const MET = "outputbrowser.tabs.met", first = !P.getBoolPref(MET, false) && window.toolbar.visible;
+    if (first) P.setBoolPref(MET, true);
+    setFolded(first || P.getBoolPref("outputbrowser.tabs.shown", false));
+    apply(first ? "first window, tabs out" : "window opened");
     const watch = (name, fn) => P.addObserver(name, () => { try { fn(); } catch (e) { log("settings: " + e); } });
     watch("outputbrowser.tabs.shown", () => { setFolded(P.getBoolPref("outputbrowser.tabs.shown", false)); apply("tab row"); });
     watch("outputbrowser.tabs.loadRing", () => apply("loading ring"));
@@ -2135,10 +2195,10 @@
 
 
   // ---- A tab pulled out into its own window.
-  // Its row shows one card in place of the logo; tapping it merges the tab
-  // back into the tabs of the window it came from (or, if that one has
+  // Its button shows the whole face and a 1; tapping it merges the tab back
+  // into the tabs of the window it came from (or, if that one has
   // closed, the browser window used last). Once the window holds more than
-  // one tab it is a browser window like any other, with the logo and count.
+  // one tab it is a browser window like any other.
   const PULLED = "ob-pulled";
   function markPullOuts() {
     const wrap = name => {
@@ -2173,7 +2233,7 @@
     const one = isPulled() && gBrowser.tabs.length === 1;
     if (one === b.hasAttribute("ob-single")) return;
     b.toggleAttribute("ob-single", one);
-    if (one) { setFolded(false); b.setAttribute("tooltiptext", "Back to the browser's tabs"); }
+    if (one) { b.setAttribute("tooltiptext", "Back to the browser's tabs"); setFolded(false); }
     else updateCount();
     // A window that has grown past one tab stays a browser window of its own.
     if (!one && isPulled() && gBrowser.tabs.length > 1) {
@@ -2510,6 +2570,11 @@
   }
 
   onReady(() => {
+    // Ctrl+Shift+Space also folds the strip down and up. First, so it works
+    // whatever fails after it.
+    window.addEventListener("keydown", e => {
+      if (e.ctrlKey && e.shiftKey && e.code === "Space") { toggleRow(); e.preventDefault(); }
+    }, true);
     try { buildRow(); } catch (e) { log("row: " + e); }
     try { keepExtensionsInPlace(); } catch (e) { log("extensions: " + e); }
     try { trimMenu(); } catch (e) { log("menu: " + e); }
@@ -2559,8 +2624,10 @@
         log(e.target.id + " hidden");
     }, true);
     updateCount();
+    new MutationObserver(nameButton).observe(toolbox(), { attributes: true, attributeFilter: ["ob-scrolled-away"] });
     for (const ev of ["TabOpen", "TabClose", "TabShow", "TabHide"])
       gBrowser.tabContainer.addEventListener(ev, () => setTimeout(updateCount, 0));
+    gBrowser.tabContainer.addEventListener("TabOpen", e => setTimeout(() => peekForTab(e.target), 0));
     // Firefox holds tab widths after a close until the pointer leaves the
     // strip, which leaves + stranded; let the strip settle straight away. If a
     // closing tab is still there a moment later, finish its close.
@@ -2771,10 +2838,8 @@
         log("session: saved with this window (" + [...Services.wm.getEnumerator("navigator:browser")].length + " windows open)");
       } catch (e) { log("session save: " + e); }
     }, 1500);
-    // Ctrl+Shift+Space also folds the strip down and up.
-    window.addEventListener("keydown", e => {
-      if (e.ctrlKey && e.shiftKey && e.code === "Space") { setFolded(!folded()); e.preventDefault(); }
-    }, true);
+    if (Services.env.get("OB_TABS_SELFTEST"))
+      try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabs-selftest.js", window); } catch (e) { log("tabs self-test: failed: " + e); }
     doc.documentElement.setAttribute("output-browser", "true");
     log("ready (" + gBrowser.tabs.length + " tabs, " + [...Services.wm.getEnumerator("navigator:browser")].length + " windows, reduced motion " + window.matchMedia("(prefers-reduced-motion: reduce)").matches + ")");
   });
