@@ -1,7 +1,7 @@
 // Output Browser: the tab row's ends and the tab list.
-// The row is indented at both ends to line up with the tab button above it:
-// the ⌄ (tab list) sits right under the tab button, and the + at the far end
-// stops the same distance in from the other side. The ⌄ opens a tall sheet
+// The row is indented at both ends: the ⌄ (tab list) sits under the middle of
+// the tab button's icon, and the + at the far end stops just inside the page
+// box's other side. The ⌄ opens a tall sheet
 // with a search at the top and every open tab below. With "Hide the tab row
 // while scrolling" on, the row slides away as you read down a page and comes
 // back when you scroll up. Loaded into each window by output.uc.js.

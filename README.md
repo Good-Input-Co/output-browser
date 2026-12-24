@@ -47,7 +47,7 @@ On the [Shuffle](https://shuffleplasma.com) desktop, also:
 
 | To | Do |
 | --- | --- |
-| Show or hide the tab strip | Tap the tab button (it shows how many tabs are open) |
+| Show or hide the tab strip | Tap the tab button, Output's icon (with the tabs away it shows how many are open) |
 | Move a tab | Hold it for a moment, then drag; with a mouse, drag |
 | A tab's menu | Hold a tab and lift, or right-click it |
 | Fold or open a group | Tap its name pill |

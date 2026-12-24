@@ -173,9 +173,9 @@
       b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") b.removeAttribute("ob-tapped"); });
       b.addEventListener("command", () => {
         if (b.hasAttribute("ob-single")) { if (b.obCarried) { b.obCarried = false; return; } mergeBack(); return; }
-        setFolded(!folded()); log("tab button: strip " + (folded() ? "out" : "in"));
+        toggleRow(); log("tab button: strip " + (rowOut() ? "out" : "in"));
       });
-      // In a pulled-out tab's window, its one card is that tab: pulled by the
+      // In a pulled-out tab's window, the button is that one tab: pulled by the
       // mouse, the window itself is carried as by its bar, with the placement
       // map; a tap still merges it back.
       let press = null;
@@ -186,7 +186,7 @@
       window.addEventListener("pointermove", e => {
         if (!press || e.pointerId !== press.id || Math.hypot(e.screenX - press.x, e.screenY - press.y) < 12) return;
         press = null; b.obCarried = true;
-        log("mouse: the window's one card pulled, so the window itself is carried");
+        log("mouse: the window's one tab pulled, so the window itself is carried");
         window.obCarryWhole?.({ x: e.clientX, y: e.clientY });
       }, true);
       for (const ev of ["pointerup", "pointercancel"])
@@ -463,13 +463,20 @@
     doc.getElementById("ob-tabs")?.toggleAttribute("checked", on);
     nameButton();
   }
+  // Whether the row can be seen: out, and not slid away while reading.
+  const rowOut = () => folded() && !toolbox().hasAttribute("ob-scrolled-away");
+  // A row slid away while reading comes back; otherwise it folds or unfolds.
+  function toggleRow() {
+    if (folded() && !rowOut()) toolbox().removeAttribute("ob-scrolled-away");
+    else setFolded(!folded());
+  }
   // What the tab button is called when it's read aloud.
   function nameButton() {
     const b = doc.getElementById("ob-tabs");
     if (!b) return;
     const tip = b.getAttribute("tooltiptext") || "Tabs", one = b.hasAttribute("ob-single");
-    b.setAttribute("aria-label", one ? tip : (folded() ? "Hide tabs, " : "Show tabs, ") + tip);
-    if (one) b.removeAttribute("aria-expanded"); else b.setAttribute("aria-expanded", String(folded()));
+    b.setAttribute("aria-label", one ? tip : (rowOut() ? "Hide tabs, " : "Show tabs, ") + tip);
+    if (one) b.removeAttribute("aria-expanded"); else b.setAttribute("aria-expanded", String(rowOut()));
   }
   function updateCount() {
     // Every tab in this window's Space, folded groups' tabs included
@@ -486,8 +493,7 @@
   let peekTimer = 0;
   function peekForTab(tab) {
     const b = doc.getElementById("ob-tabs");
-    const rowOut = folded() && !toolbox().hasAttribute("ob-scrolled-away");
-    if (!b || !tab || tab.closing || tab.hidden || tab === gBrowser.selectedTab || rowOut ||
+    if (!b || !tab || tab.closing || tab.hidden || tab === gBrowser.selectedTab || rowOut() ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     b.setAttribute("ob-peek", "true");
     clearTimeout(peekTimer);
@@ -2170,10 +2176,10 @@
 
 
   // ---- A tab pulled out into its own window.
-  // Its row shows one card in place of the logo; tapping it merges the tab
-  // back into the tabs of the window it came from (or, if that one has
+  // Its button shows the whole face and a 1; tapping it merges the tab back
+  // into the tabs of the window it came from (or, if that one has
   // closed, the browser window used last). Once the window holds more than
-  // one tab it is a browser window like any other, with the logo and count.
+  // one tab it is a browser window like any other.
   const PULLED = "ob-pulled";
   function markPullOuts() {
     const wrap = name => {
@@ -2594,6 +2600,7 @@
         log(e.target.id + " hidden");
     }, true);
     updateCount();
+    new MutationObserver(nameButton).observe(toolbox(), { attributes: true, attributeFilter: ["ob-scrolled-away"] });
     for (const ev of ["TabOpen", "TabClose", "TabShow", "TabHide"])
       gBrowser.tabContainer.addEventListener(ev, () => setTimeout(updateCount, 0));
     gBrowser.tabContainer.addEventListener("TabOpen", e => setTimeout(() => peekForTab(e.target), 0));
@@ -2809,7 +2816,7 @@
     }, 1500);
     // Ctrl+Shift+Space also folds the strip down and up.
     window.addEventListener("keydown", e => {
-      if (e.ctrlKey && e.shiftKey && e.code === "Space") { setFolded(!folded()); e.preventDefault(); }
+      if (e.ctrlKey && e.shiftKey && e.code === "Space") { toggleRow(); e.preventDefault(); }
     }, true);
     doc.documentElement.setAttribute("output-browser", "true");
     log("ready (" + gBrowser.tabs.length + " tabs, " + [...Services.wm.getEnumerator("navigator:browser")].length + " windows, reduced motion " + window.matchMedia("(prefers-reduced-motion: reduce)").matches + ")");

@@ -306,7 +306,7 @@
   order: -1 !important; box-sizing: border-box !important;
   display: flex !important; align-items: center; justify-content: flex-start;
   width: 42px; min-width: 42px !important; align-self: stretch !important;
-  padding: 0 9px !important; margin: 0 4px 0 -8px !important; border-radius: 0 !important;
+  padding: 0 9px !important; margin-block: 0 !important; margin-inline: -8px 4px !important; border-radius: 0 !important;
   appearance: none !important; position: relative;
   --ob-face: -56px; --ob-near: -14px; --ob-far: 12px; --ob-num: -28px; --ob-rose: 0; --ob-rose-wait: 180ms;
 }
@@ -417,7 +417,8 @@
 }
 
 
-/* ---- One highlight for every button in the row and the strip: a 32 px
+/* ---- One highlight for every button in the row and the strip but the tab
+   button, whose face slips aside instead: a 32 px
    circle, light grey on hover, brighter while pressed or open. Firefox's own
    tints (on the button, its icon, or the star's page-action box) are cleared
    so only this one shows. */
@@ -852,9 +853,8 @@
 
 /* ---- The strip lines up with the page box below it: the first tab's edge
    on the page's left edge, the + on its right edge, nothing past either. */
-/* Both ends are indented to line up with the tab button (tabrow.js
-   measures them): the ⌄ under the tab button, the + as far in from the
-   page's other side. */
+/* Both ends are indented (tabrow.js measures them): the ⌄ sits under the
+   middle of the tab button's icon, the + just inside the page's other side. */
 #TabsToolbar { padding-inline: var(--ob-in-l, 5px) var(--ob-in-r, 5px) !important; }
 #TabsToolbar > .toolbar-items, #TabsToolbar-customization-target { flex: 1 1 auto !important; min-width: 0 !important; }
 #tabbrowser-tabs, #tabbrowser-arrowscrollbox, #pinned-tabs-container {
@@ -1715,7 +1715,7 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-fxtheme]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
 /* Buttons that sit straight on the frame take the theme's text colour. */
 :root[ob-fxtheme] :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button,
-  #unified-extensions-button, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
+  #unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
   --ob-ghost: var(--ob-fx-ink);
   --ob-sec: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent);
   --toolbarbutton-icon-fill: var(--ob-fx-ink) !important;
