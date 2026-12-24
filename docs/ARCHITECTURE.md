@@ -28,6 +28,8 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
 | `tests/install.sh` | Installs over a made-up Firefox: one that changes while it is copied, a disk that fills during an install, and the restart that waits for this window only. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
+| `packaging/` | A system package, for everyone on the computer. `lay-out.sh` puts Output's files in `/usr/share/output-browser` with one launcher and the command `output-browser-gecko`; `arch/PKGBUILD` packages that for Arch. The command runs `install.sh` for each person at their first start, and again when the package is newer and Output is closed. There Output's own update check, Uninstall and default-browser question are left out, since the system does those. |
+| `tests/package.sh` | Starts the packaged command over a made-up Firefox: a first start, a newer package with Output open and closed, a set-up that fails, and a person's own install beside it. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 
 ## How the start page talks to the browser

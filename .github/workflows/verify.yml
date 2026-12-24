@@ -10,3 +10,4 @@ jobs:
           node-version: 22
       - run: bash verify.sh
       - run: bash tests/install.sh
+      - run: bash tests/package.sh

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Opens Output Browser where a system package installed it. The package's files
+# are the same for everyone and read only; what runs is each person's own copy
+# (their Firefox copy, profile and launcher script), which install.sh makes here
+# the first time and refreshes when the package is newer. A refresh waits while
+# Output is open: it opens as it is and is refreshed at a later start.
+#   output-browser-gecko [address | --group NAME URL...]
+set -uo pipefail
+SELF=$(readlink -f "$0")
+SHARE=$(readlink -f "$(dirname "$SELF")/../share/output-browser")
+KIT=${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko
+MARK="$KIT/system-build"
+
+# A copy the person installed on their own has no mark: it opens as it is.
+own() { [ -x "$KIT/run.sh" ] && [ ! -f "$MARK" ]; }
+current() { [ -x "$KIT/run.sh" ] && cmp -s "$SHARE/system-build" "$MARK"; }
+running() { pgrep -f "$KIT/firefox/" >/dev/null 2>&1; }
+setup() {
+  mkdir -p "$KIT" || return 1
+  # Two quick taps on the icon: the second waits for the first one's set-up.
+  ( flock 9 || exit 1
+    current && exit 0
+    [ -x "$KIT/run.sh" ] && running && exit 0
+    OUTPUT_COMMAND="$SELF" bash "$SHARE/install.sh" "$KIT" 9>&-
+  ) 9> "$KIT/setup.lock" > "$KIT/setup.log" 2>&1
+}
+own || current || setup || echo "Output Browser: setting up failed, see $KIT/setup.log" >&2
+if [ ! -x "$KIT/run.sh" ]; then
+  T="Output Browser couldn't get ready" M="The disk may be full. Make some room, then open it again."
+  if command -v notify-send >/dev/null; then notify-send -a "Output Browser" -i co.goodinput.output "$T" "$M" || true; fi
+  exit 1
+fi
+# run.sh comes back here when it is started directly (a restart, another
+# profile), so those starts are refreshed too; this says it came from here.
+export OUTPUT_FROM_COMMAND=1
+exec "$KIT/run.sh" "$@"

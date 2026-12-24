@@ -15,7 +15,7 @@ fi
 rm -f "$DATA/applications/output-browser-gecko.desktop" "$HOME/.local/bin/output-browser-gecko"
 find "$DATA/icons/hicolor" -name 'co.goodinput.output*' -delete 2>/dev/null || true
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -f -t "$DATA/icons/hicolor" >/dev/null 2>&1 || true
-rm -rf "$DEST/firefox" "$DEST/firefox-own" "$DEST/refresh-firefox.sh" "$DEST/run.sh" "$DEST/workspace-helper.py" "$DEST/output-browser-gecko.desktop"
+rm -rf "$DEST/firefox" "$DEST/firefox-own" "$DEST/refresh-firefox.sh" "$DEST/run.sh" "$DEST/workspace-helper.py" "$DEST/output-browser-gecko.desktop" "$DEST/system-build"
 if [ "$ALL" = 1 ]; then
   rm -rf "$DEST"
   echo "Removed Output Browser and its profile."
