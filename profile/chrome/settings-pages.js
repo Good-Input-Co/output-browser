@@ -922,9 +922,13 @@
     s.close();
     return v;
   }
+  // Installed for the whole computer by a system package, which updates and
+  // removes it (install.sh sets this).
+  const fromSystem = () => prefs.getBoolPref("outputbrowser.system", false);
   // Updates for Output itself (updates.js): what's out, and one tap to get it.
   function updatesRow() {
     const U = win()?.obUpdates;
+    if (fromSystem()) return row("Output updates", "Arrive with your system's updates");
     if (!U) return row("Output updates", "Not available in this window");
     let note = null;
     const b = pill("Check now", async () => {
@@ -1057,7 +1061,8 @@
       row("Restart with extensions off", "Firefox's Troubleshoot Mode. It also switches Output's look off, so it shows plain Firefox until you restart.",
         sure("Restart…", "Restart with extensions off", () => S().restart("safe"), "", "Output shows plain Firefox until you restart it again.")),
       row("Reset Output", "Puts every setting on these pages and Output's look back to new. Keeps saved sites, passwords, history and open tabs.",
-        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")),
+        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")));
+    if (!fromSystem()) fix.append(
       row("Uninstall Output", "Removes Output from this computer. Firefox itself isn't touched.",
         sure("Uninstall…", "Uninstall", () => uninstall(false), "", "Output closes and is removed. Your profile (sign-ins, saved sites, history) is kept, so installing again brings it back."),
         sure("Remove everything…", "Uninstall and remove everything", () => uninstall(true), "red", "Output closes and is removed with your profile: sign-ins, saved sites, passwords and history on this computer. This can't be undone.")));

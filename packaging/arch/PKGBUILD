@@ -1,0 +1,22 @@
+# Builds Output Browser from this checkout as a system package, for everyone on
+# the computer:
+#   cd packaging/arch && makepkg -si
+_root="$startdir/../.."
+pkgname=output-browser
+# Worked out here, not in pkgver(), which would write it into this file and
+# get in the way of the next git pull.
+pkgver=$(tr -d ' \n' < "$_root/VERSION").r$(git -C "$_root" rev-list --count HEAD).g$(git -C "$_root" rev-parse --short HEAD)
+pkgrel=1
+pkgdesc="Output Browser: Firefox with a frame of its own"
+arch=(any)
+url="https://github.com/Good-Input-Co/output-browser"
+license=(GPL-2.0-or-later)
+# It runs a copy of the system's Firefox; the helpers read the desktop's
+# Workspaces and find a running copy.
+depends=(firefox bash python procps-ng util-linux systemd dbus hicolor-icon-theme)
+optdepends=('libnotify: says so when the first start fails')
+makedepends=(git)
+
+package() {
+  bash "$_root/packaging/lay-out.sh" "$pkgdir" "$pkgver-$pkgrel" "$(git -C "$_root" rev-parse --short HEAD)"
+}

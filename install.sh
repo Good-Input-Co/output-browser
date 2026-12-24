@@ -8,8 +8,11 @@
 #   bash install.sh [folder]        (default ~/.local/share/output-browser-gecko)
 # Run it again after changing the kit: it refreshes our files and keeps the
 # profile's own data (sign-ins, extensions, history).
+# Run from a system package (packaging/), it makes this person's copy only: the
+# launcher, command, icons and updates are the package's, and nothing is asked.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
+SYSTEM=""; [ -f "$HERE/system-build" ] && { SYSTEM=1; OUTPUT_DEFAULT=no; }
 # Its own folder. ~/.local/share/output-browser held an earlier engine's
 # data and is never touched.
 DEST=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko}
@@ -35,6 +38,13 @@ cp "$HERE"/profile/chrome/* "$IN/" || { echo "Couldn't copy Output's files to $D
 # Output's own files for the Firefox copy, kept with the install so the
 # launcher can lay them on a fresh copy without this checkout.
 cp "$HERE/autoconfig/config-prefs.js" "$HERE/autoconfig/config.js" "$DEST/kit/"
+chmod u+w "$DEST/kit/config.js"
+# A package's copy is updated and removed with the system, so Settings and Help
+# leave those out, and Output never asks GitHub.
+[ -z "$SYSTEM" ] || cat >> "$DEST/kit/config.js" <<'CONF'
+lockPref("outputbrowser.system", true);
+lockPref("outputbrowser.updates.check", false);
+CONF
 # Firefox's own policy file: Output's defaults, locked only where Output
 # would break (its start page, the hidden toolbar and Firefox View).
 sed "s|@START@|file://$DEST/profile/chrome/start.html|" "$HERE/policies/policies.json" > "$DEST/kit/policies.json"
@@ -104,7 +114,7 @@ mv -f "$IN"/* "$DEST/profile/chrome/"
 cp "$HERE/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$DEST/profile/chrome/output-icon.svg"
 # Output's version (VERSION) and, from a git checkout, its commit.
 V=$(tr -d ' \n' < "$HERE/VERSION" 2>/dev/null || true)
-C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)
+if [ -n "$SYSTEM" ]; then C=$(cut -s -d' ' -f2 "$HERE/system-build"); else C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true); fi
 echo "${V:-0.0.0}${C:+ ($C)}" > "$DEST/profile/chrome/version.txt"
 # Firefox keeps compiled copies of the code it loads; drop them so the files
 # just copied are the ones it runs.
@@ -115,6 +125,14 @@ date +%s%N > "$DEST/chrome-stamp"
 sed "s|@START@|file://$DEST/profile/chrome/start.html|" "$HERE/profile/user.js" > "$DEST/profile/user.js"
 cat > "$DEST/run.sh" <<RUN
 #!/usr/bin/env bash
+$([ -z "$SYSTEM" ] || cat <<FROM
+# Started directly (a restart, another profile): the package's command first
+# brings this copy up to the package, then comes back.
+if [ -z "\${OUTPUT_FROM_COMMAND:-}" ] && [ -x "${OUTPUT_COMMAND:-/usr/bin/output-browser-gecko}" ]; then
+  exec "${OUTPUT_COMMAND:-/usr/bin/output-browser-gecko}" "\$@"
+fi
+FROM
+)
 # The name the desktop knows the browser by: its media player, its windows and
 # its Card name output-browser-gecko, not Firefox.
 export MOZ_APP_REMOTINGNAME=output-browser-gecko
@@ -179,6 +197,8 @@ if ! cmp -s "$DEST/chrome-stamp" "$DEST/cache-stamp" 2>/dev/null; then
 fi
 # The copy follows the system's Firefox (refresh-firefox.sh).
 "$DEST/refresh-firefox.sh" >> "\$LOG" 2>&1 || true
+# Not handed on to the browser, whose own restarts are direct starts again.
+unset OUTPUT_FROM_COMMAND
 # A browser already running takes the address in its own window: the
 # remoting name and the profile keep it apart from any other Firefox.
 exec "$DEST/firefox/output-browser-gecko" --name output-browser-gecko --class output-browser-gecko \\
@@ -188,6 +208,13 @@ chmod +x "$DEST/run.sh"
 cp "$HERE/helper/workspace-helper.py" "$DEST/workspace-helper.py"
 # Help's Uninstall runs this copy once the browser has closed.
 cp "$HERE/uninstall.sh" "$DEST/uninstall.sh"
+if [ -n "$SYSTEM" ]; then
+  # Last, so a set-up that stopped part way is done again at the next start.
+  cp "$HERE/system-build" "$DEST/system-build"
+  echo "Ready: $DEST/run.sh"
+  exit 0
+fi
+rm -f "$DEST/system-build"
 # The app's icon: the Output icon set, installed into the user's icon theme.
 ICONS=${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor
 mkdir -p "$ICONS"

@@ -48,7 +48,12 @@
   const listeners = new Set();
   const tell = () => { for (const f of listeners) { try { f(latest); } catch (e) {} } };
 
+  // A system package's copy: the system brings new versions, so nothing is
+  // asked or offered here.
+  const SYSTEM = P.getBoolPref("outputbrowser.system", false);
+
   async function check(why) {
+    if (SYSTEM) return null;
     const have = mine();
     if (!have) { log("no version on this copy (" + why + "), so no check"); return null; }
     try {
@@ -179,7 +184,7 @@
   };
   // A known update from an earlier check shows straight away; the check
   // itself runs once a day, a little after start.
-  const known = P.getStringPref(AVAIL, "");
+  const known = SYSTEM ? "" : P.getStringPref(AVAIL, "");
   // (A test can name its own download with outputbrowser.updates.testTarball.)
   if (known && newer(known, mine())) latest = { v: known, tarball: P.getStringPref("outputbrowser.updates.testTarball", "") || "https://api.github.com/repos/" + REPO + "/tarball/v" + known, page: "" };
   else if (known) P.clearUserPref(AVAIL);
