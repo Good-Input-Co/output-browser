@@ -3,7 +3,7 @@ body.set { padding: 0; display: flex; min-height: 100vh; }
 .set nav { width: 300px; flex: none; padding: 36px 14px 40px 56px; position: sticky; top: 0; align-self: flex-start; }
 .set nav h1 { font-size: 28px; font-weight: 600; margin: 0 0 16px 4px; }
 .set nav .search { width: 100%; margin-bottom: 14px; }
-.nv { display: flex; width: 100%; justify-content: flex-start; height: 36px; border-radius: 18px; gap: 10px; padding: 0 13px; font-size: 13px; color: var(--k-d8dae0); background: none; margin-bottom: 3px; }
+.nv { display: flex; width: 100%; justify-content: flex-start; text-align: start; min-height: 36px; border-radius: 18px; gap: 10px; padding: 3px 13px; font-size: 13px; color: var(--k-d8dae0); background: none; margin-bottom: 3px; }
 .nv:hover { background: var(--k-242424); }
 .nv[on] { background: var(--ob-accent); color: var(--ob-on-accent); font-weight: 600; }
 .set main { flex: 1; min-width: 0; padding: 36px 56px 60px 40px; max-width: 1240px; }
