@@ -35,10 +35,16 @@ fi
 # Spaces, and the Workspaces they go with, as they were.
 RC="$XDG_CONFIG_HOME/outputbrowserrc"; mkdir -p "$XDG_CONFIG_HOME"
 printf '[Spaces]\nOrder=s0,work\n\n[Space s0]\nName=Everyday\nColour=#6fa8c9\n\n[Space work]\nName=Work\nColour=#7fc8a9\n\n[Workspaces]\ndesk-2=work\n' > "$RC"
-OB_PROFILE="$KIT/profiles/second" OB_SCOPED=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
+OB_PROFILE="$KIT/profiles/second" OB_SCOPED=1 OB_TABS_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
 pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
 grep -q '^desk-2=work$' "$RC" || { echo "startup: opening a second profile dropped the first one's Workspace link"; fail=1; }
 [ -s "$KIT/profiles/second/outputbrowserrc" ] || { echo "startup: a second profile keeps no Spaces file of its own"; fail=1; }
+# The tab button in that second window: in its corner, counting, sliding the
+# row in and out, and never leaving the tabs out of reach.
+grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs self-test" "$LOG"; echo "startup: the tab button, its count or the tab row's slide is broken"; fail=1; }
+# With Output's window script missing altogether, the tabs are still there:
+# the styles put them away only once the script has started.
+grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }
 [ $fail = 1 ] && { echo "--- run.log"; tail -n 60 "$LOG"; }
 [ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
 exit $fail

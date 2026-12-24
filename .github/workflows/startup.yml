@@ -1,6 +1,7 @@
 name: startup
-# Output on Mozilla's current Firefox, started with no screen: daily, so a new
-# Firefox release that breaks Output shows here, and on every change.
+# Output on Mozilla's current Firefox and on its beta, the next release, started
+# with no screen: daily and on every change. A Firefox that breaks Output shows
+# on the beta weeks before it reaches people.
 on:
   push:
   pull_request:
@@ -9,12 +10,17 @@ on:
   workflow_dispatch:
 jobs:
   startup:
+    name: startup${{ matrix.firefox == 'beta' && ' (Firefox beta)' || '' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        firefox: [release, beta]
     steps:
       - uses: actions/checkout@v4
-      - name: Mozilla's current Firefox
+      - name: Mozilla's Firefox
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libgtk-3-0t64 libasound2t64 libdbus-glib-1-2 >/dev/null || true
-          curl -fsSL -o ff.tar.xz "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
+          curl -fsSL -o ff.tar.xz "https://download.mozilla.org/?product=firefox-${{ matrix.firefox == 'beta' && 'beta-latest' || 'latest' }}-ssl&os=linux64&lang=en-US"
           mkdir ff && tar -xJf ff.tar.xz -C ff
       - run: bash tests/startup.sh ff/firefox

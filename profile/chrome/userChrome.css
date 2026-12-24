@@ -73,8 +73,10 @@
 #titlebar { order: 1 !important; }
 #PersonalToolbar, #toolbar-menubar:not([autohide="false"]) { display: none !important; }
 
-/* The tab strip folds down under the row only when the tab button is on. */
-#navigator-toolbox:not([ob-folded]) :is(#titlebar, #TabsToolbar) { display: none !important; }
+/* The tab strip folds down under the row only when the tab button is on. It
+   is put away only in a window whose script has started (ob-live, set by
+   output.uc.js): without the script there is no button to bring it back. */
+:root[ob-live] #navigator-toolbox:not([ob-folded]) :is(#titlebar, #TabsToolbar) { display: none !important; }
 #TabsToolbar {
   background: var(--ob-chrome) !important;
   padding: 0 8px !important;

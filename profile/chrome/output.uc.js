@@ -11,6 +11,13 @@
   window.__outputBrowserLoaded = true;
   const doc = document;
   const log = m => console.log("[output-browser] " + m);
+  // From here the tab row can be put away (userChrome.css). Whatever fails
+  // below, a window left with no tab button gets its tabs back.
+  doc.documentElement.setAttribute("ob-live", "true");
+  setTimeout(() => {
+    try { if (!buttonHere()) setFolded(true); }
+    catch (e) { doc.documentElement.removeAttribute("ob-live"); }
+  }, 8000);
   // Is Shuffle here? Cards (Kadunce) installs its own data folder. Without
   // it, the parts that only work with Shuffle (pop out as a card, Space
   // follows Workspace, saved sites in Search) are left out, not shown off.
@@ -458,7 +465,17 @@
   // ---- the tab strip
   const toolbox = () => doc.getElementById("navigator-toolbox");
   const folded = () => toolbox().hasAttribute("ob-folded");
+  // Whether the tab button can be seen and pressed. With the whole toolbar out
+  // of sight (full screen, some pop-ups) there is nothing to tell by.
+  function buttonHere() {
+    const bar = doc.getElementById("nav-bar");
+    if (bar && !bar.getBoundingClientRect().height) return true;
+    const r = doc.getElementById("ob-tabs")?.getBoundingClientRect();
+    return !!r && r.width >= 16 && r.height >= 16;
+  }
+  // The strip is never put away without a button to bring it back.
   function setFolded(on) {
+    if (!on && !buttonHere()) { on = true; log("tab button: not there, so the tabs stay out"); }
     toolbox().toggleAttribute("ob-folded", on);
     doc.getElementById("ob-tabs")?.toggleAttribute("checked", on);
     nameButton();
@@ -481,11 +498,13 @@
   function updateCount() {
     // Every tab in this window's Space, folded groups' tabs included
     // (visibleTabs leaves those out).
-    const n = gBrowser.tabs.filter(t => !t.hidden && !t.closing).length;
+    // A count that can't be read shows no number rather than an old one.
+    let n = null;
+    try { n = gBrowser.tabs.filter(t => !t.hidden && !t.closing).length; } catch (e) { log("tab count: " + e); }
     const c = doc.getElementById("ob-count");
-    if (c) { c.textContent = n > 99 ? "99+" : String(n); c.toggleAttribute("ob-many", n > 99); }
+    if (c) { c.textContent = n === null ? "" : n > 99 ? "99+" : String(n); c.toggleAttribute("ob-many", n > 99); }
     const b = doc.getElementById("ob-tabs");
-    if (b && !b.hasAttribute("ob-single")) b.setAttribute("tooltiptext", n === 1 ? "1 tab" : n + " tabs");
+    if (b && !b.hasAttribute("ob-single")) b.setAttribute("tooltiptext", n === null ? "Tabs" : n === 1 ? "1 tab" : n + " tabs");
     nameButton();
   }
   // A tab opened behind this one with the row away: the button's face slips
@@ -2551,6 +2570,11 @@
   }
 
   onReady(() => {
+    // Ctrl+Shift+Space also folds the strip down and up. First, so it works
+    // whatever fails after it.
+    window.addEventListener("keydown", e => {
+      if (e.ctrlKey && e.shiftKey && e.code === "Space") { toggleRow(); e.preventDefault(); }
+    }, true);
     try { buildRow(); } catch (e) { log("row: " + e); }
     try { keepExtensionsInPlace(); } catch (e) { log("extensions: " + e); }
     try { trimMenu(); } catch (e) { log("menu: " + e); }
@@ -2814,10 +2838,8 @@
         log("session: saved with this window (" + [...Services.wm.getEnumerator("navigator:browser")].length + " windows open)");
       } catch (e) { log("session save: " + e); }
     }, 1500);
-    // Ctrl+Shift+Space also folds the strip down and up.
-    window.addEventListener("keydown", e => {
-      if (e.ctrlKey && e.shiftKey && e.code === "Space") { toggleRow(); e.preventDefault(); }
-    }, true);
+    if (Services.env.get("OB_TABS_SELFTEST"))
+      try { Services.scriptloader.loadSubScript("resource://outputbrowser/tabs-selftest.js", window); } catch (e) { log("tabs self-test: failed: " + e); }
     doc.documentElement.setAttribute("output-browser", "true");
     log("ready (" + gBrowser.tabs.length + " tabs, " + [...Services.wm.getEnumerator("navigator:browser")].length + " windows, reduced motion " + window.matchMedia("(prefers-reduced-motion: reduce)").matches + ")");
   });
