@@ -64,7 +64,7 @@ Firefox's own keyboard shortcuts all work.
 from the [latest release](https://github.com/Good-Input-Co/output-browser/releases/latest),
 allow it to run once (Plasma: Properties > Permissions > "Allow executing file as program";
 GNOME: Properties > "Executable as Program"), and open it. It asks before it installs and
-opens Output when it's done. *(No release has been published yet.)*
+opens Output when it's done.
 
 **Quick start** from a terminal, with your distribution's Firefox installed:
 
