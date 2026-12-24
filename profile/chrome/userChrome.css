@@ -295,37 +295,47 @@
 }
 #star-button-box.ob-star > #star-button { width: 16px !important; height: 16px !important; }
 
-/* The tab button: the logo, first in the row. At rest its two cards sit
-   apart; with the strip folded out they slide together into a stack, and the
-   front card holds the number of tabs. */
+/* The tab button: Output's own icon, in the window's top corner, at the size
+   and edge every title bar icon in the suite has (24 px art, 9 px in, whose
+   tile is 21 px wide). With the tabs away the white face fills the tile and
+   carries their number; as the row slides down the face slides over, its two
+   rose edges show and the number goes. It can be pressed out to the window's
+   own edges. The parts' places are transforms on the icon's 256 grid; drawn
+   where output.uc.js puts them, they are the icon exactly. */
 #ob-tabs {
-  order: -1 !important;
-  display: flex !important; align-items: center; justify-content: center;
-  width: 32px; height: 32px; padding: 0 !important; margin-inline: 4px 2px !important;
-  align-self: center !important; border-radius: 16px !important;
-  appearance: none !important; background: transparent !important;
+  order: -1 !important; box-sizing: border-box !important;
+  display: flex !important; align-items: center; justify-content: flex-start;
+  width: 42px; min-width: 42px !important; align-self: stretch !important;
+  padding: 0 9px !important; margin: 0 4px 0 -8px !important; border-radius: 0 !important;
+  appearance: none !important; position: relative;
+  --ob-face: -56px; --ob-near: -14px; --ob-far: 12px; --ob-num: -28px; --ob-rose: 0; --ob-rose-wait: 180ms;
 }
-#ob-tabs .ob-ico { width: 22px; height: 22px; display: block; color: var(--ob-ghost); }
-#ob-tabs .ob-mark { width: 22px; height: 22px; display: block; overflow: visible; }
-/* One box that moves between its three states (shapes from the approved
-   tab button mock, round 9 "slimmer band"). It moves in the same frames as
-   the tab row: same time and curve as the page's slide (#browser below), and
-   it closes again while the row is scrolled away, opening as it returns. */
-#ob-tabs .ob-mark * { transition-duration: 180ms; transition-timing-function: cubic-bezier(.2,0,0,1);
-  transition-property: x, y, width, height, rx, opacity; }
-#ob-tabs .ob-under { fill-opacity: .4; x: 3px; y: 3.835px; width: 14px; height: 12.33px; rx: 3.2px; }
-#ob-tabs .ob-card { x: 3px; y: 3.835px; width: 14px; height: 11px; rx: 3.2px; }
-#ob-tabs #ob-count {
-  fill: currentColor; font: 600 6.4px Inter, system-ui, sans-serif; letter-spacing: -.01em;
-  opacity: 0;
-}
-#ob-tabs #ob-count[ob-two] { font-size: 5.6px; }
-#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]) .ob-under { y: 2.5px; height: 15px; }
-#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]) .ob-card { y: 2.5px; height: 3.5px; rx: .5px; }
-#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]) #ob-count { opacity: 1; }
-#ob-tabs[ob-single] .ob-under { y: 4.5px; height: 11px; }
-#ob-tabs[ob-single] .ob-card { y: 4.5px; }
-@media (prefers-reduced-motion: reduce) { #ob-tabs .ob-mark * { transition-duration: 0ms !important; } }
+#ob-tabs .ob-ico { width: 24px; height: 24px; display: block; }
+#ob-tabs .ob-mark { width: 24px; height: 24px; display: block; overflow: visible; }
+/* It moves in the same frames as the tab row: same time and curve as the
+   page's slide (#browser below), and it closes again while the row is
+   scrolled away, opening as it returns. */
+#ob-tabs .ob-moves { transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 180ms cubic-bezier(.2,0,0,1); }
+/* Covered, the rose is not drawn at all, or its colour would show in the
+   face's own soft edge. It goes once the face has closed over it. */
+#ob-tabs :is(.ob-near, .ob-far) { opacity: var(--ob-rose); transition: transform 180ms cubic-bezier(.2,0,0,1), opacity 0s linear var(--ob-rose-wait); }
+#ob-tabs .ob-face { transform: translateX(var(--ob-face)); }
+#ob-tabs .ob-near { transform: translateX(var(--ob-near)); }
+#ob-tabs .ob-far { transform: translateX(var(--ob-far)); }
+#ob-tabs #ob-count { fill: #141414; font: 800 116px Manrope, Inter, system-ui, sans-serif; letter-spacing: -.03em;
+  transform: translateX(var(--ob-num)); }
+#ob-tabs #ob-count[ob-many] { font-size: 88px; }
+/* Under the pointer, and for a moment when a tab opens out of sight, the face
+   slips aside; pressed, it goes further. */
+#ob-tabs:is(:hover:not([ob-tapped]), [ob-peek]) { --ob-rose: 1; --ob-rose-wait: 0s; --ob-face: -30px; --ob-far: 0px; --ob-num: -15px; }
+#ob-tabs#ob-tabs:active { --ob-rose: 1; --ob-rose-wait: 0s; --ob-face: -18px; --ob-near: -7px; --ob-far: 0px; --ob-num: -9px; }
+#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]) { --ob-rose: 1; --ob-rose-wait: 0s; --ob-face: 0px; --ob-near: 0px; --ob-far: 0px; --ob-num: 0px; }
+#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]):hover:not([ob-tapped]) { --ob-face: -10px; --ob-near: -5px; }
+#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs#ob-tabs:not([ob-single]):active { --ob-face: -18px; --ob-near: -7px; }
+#navigator-toolbox[ob-folded]:not([ob-scrolled-away]) #ob-tabs:not([ob-single]) #ob-count { opacity: 0; }
+/* Reached with the keyboard. */
+#ob-tabs:focus-visible .ob-ico { outline: 1.5px solid var(--ob-ghost); outline-offset: .5px; border-radius: 7px; }
+@media (prefers-reduced-motion: reduce) { #ob-tabs .ob-moves { transition: none !important; } }
 
 /* ---- window buttons, in the row, on the side the desktop setting puts them */
 .ob-wins { display: flex !important; align-items: center; padding-inline-start: 4px; }
@@ -335,6 +345,7 @@
 @media (-moz-gtk-csd-reversed-placement) {
   #nav-bar > .ob-wins { order: -2; padding-inline: 0 4px; flex-direction: row-reverse; }
   #nav-bar > .ob-wins::before { margin-inline: 4px 2px; }
+  #nav-bar:has(> .ob-wins) > #ob-tabs { margin-inline-start: 0 !important; }
 }
 /* The row is the button box. Firefox hides maximise or restore by the
    window's state; nothing here may set display, or both show. */
@@ -428,14 +439,14 @@
 }
 #nav-bar :is(#back-button, #forward-button, #reload-button, #stop-button):not([disabled]):hover > .toolbarbutton-icon,
 #nav-bar #PanelUI-menu-button:hover > .toolbarbutton-badge-stack,
-#star-button-box.ob-star:hover, #ob-tabs:hover:not([ob-tapped]), .ob-wins .titlebar-button:hover,
+#star-button-box.ob-star:hover, .ob-wins .titlebar-button:hover,
 #nav-bar .unified-extensions-item :is(.unified-extensions-item-action-button, .toolbarbutton-1):hover > .toolbarbutton-badge-stack,
 #nav-bar #unified-extensions-button:hover > .toolbarbutton-icon {
   background: var(--ob-hover) !important;
 }
 #nav-bar :is(#back-button, #forward-button, #reload-button, #stop-button):not([disabled]):is(:active, [open]) > .toolbarbutton-icon,
 #nav-bar #PanelUI-menu-button:is(:active, [open]) > .toolbarbutton-badge-stack,
-#star-button-box.ob-star:active, #ob-tabs:active, .ob-wins .titlebar-button:active,
+#star-button-box.ob-star:active, .ob-wins .titlebar-button:active,
 #nav-bar .unified-extensions-item :is(.unified-extensions-item-action-button, .toolbarbutton-1):is([open], [checked], :active) > .toolbarbutton-badge-stack,
 #nav-bar #unified-extensions-button:is([open], :active) > .toolbarbutton-icon {
   background: var(--ob-sel) !important;
@@ -1704,7 +1715,7 @@ findbar checkbox .checkbox-label { margin: 0 !important; }
 :root[ob-fxtheme]:not([ob-glass]) #tabbrowser-tabbox { background: var(--ob-surface) !important; }
 /* Buttons that sit straight on the frame take the theme's text colour. */
 :root[ob-fxtheme] :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button,
-  #unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
+  #unified-extensions-button, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins) {
   --ob-ghost: var(--ob-fx-ink);
   --ob-sec: color-mix(in srgb, var(--ob-fx-ink) 72%, transparent);
   --toolbarbutton-icon-fill: var(--ob-fx-ink) !important;

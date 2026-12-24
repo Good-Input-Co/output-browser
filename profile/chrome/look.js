@@ -89,7 +89,7 @@
   // Piano or Ghost, whichever reads better there; where neither reaches
   // 3:1, a solid chip goes behind the icon.
   const FRAME_BUTTONS = "#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button, " +
-    "#unified-extensions-button, #ob-tabs, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins .titlebar-button";
+    "#unified-extensions-button, #ob-tablist, #tabs-newtab-button, #new-tab-button, .ob-wins .titlebar-button";
   const PIANO = [20, 20, 20], GHOST_RGB = [248, 248, 255];
   let pictureRun = 0;
   const say = m => console.log("[output-browser] look: " + m);

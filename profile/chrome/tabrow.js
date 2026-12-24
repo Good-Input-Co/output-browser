@@ -35,9 +35,10 @@
   P.addObserver("outputbrowser.tabs.listButton", showChev);
   chev.hidden = !listOn();
 
-  // ---- Both ends line up with the tab button: the ⌄ (or the first tab,
-  // with the ⌄ off) starts where the tab button starts, and the + ends that
-  // same distance in from the page box's other side.
+  // ---- Both ends line up: the ⌄ sits under the middle of the tab button's
+  // icon (with the ⌄ off, the first tab starts just inside the page box), and
+  // the + ends just inside the page box's other side.
+  const CHEV_IN = 5, ENDS_IN = 12; // from the tab button's outer edge
   function measure(why) {
     if (!shown()) return;
     requestAnimationFrame(() => {
@@ -46,8 +47,8 @@
         const tb = strip.getBoundingClientRect();
         const page = doc.getElementById("tabbrowser-tabbox")?.getBoundingClientRect();
         if (!tc?.width || !tb.width || !page?.width) return;
-        const inset = tc.left - page.left;
-        const left = Math.max(0, Math.round(tc.left - tb.left));
+        const inset = tc.left + ENDS_IN - page.left;
+        const left = Math.max(0, Math.round(tc.left + (chev.hidden ? ENDS_IN : CHEV_IN) - tb.left));
         const right = Math.max(0, Math.round(tb.right - (page.right - inset)));
         strip.style.setProperty("--ob-in-l", left + "px");
         strip.style.setProperty("--ob-in-r", right + "px");

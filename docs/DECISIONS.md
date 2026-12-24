@@ -25,6 +25,16 @@ security fixes.
 
 The page gets the height. Tabs are one tap away under the tab button.
 
+## Output's icon is the tab button
+
+The icon sits in the window's top corner, at the size and edge the desktop's
+title bars give every app's icon. With the tabs away its white face is whole
+and carries their number, which stands in for the tabs that can't be seen and
+makes a plain tile read as a button, by touch as well as by mouse. As the row
+slides down the face slides aside, the rose edges show, and the number goes:
+the tabs are there to be seen. The first window ever opened starts with its
+tabs out, so the whole icon is met first.
+
 ## No tab joins its page
 
 Every tab, loose, grouped or pinned, floats as its own rounded piece in its

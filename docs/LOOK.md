@@ -13,7 +13,10 @@ own look.
 - A tab is paper, 32 px tall; the chosen tab stands on Piano, joined to its
   page, and the others are flat until the hover wash.
 - Toolbar buttons are bare marks whose hover wash is a pill; nothing in the
-  toolbar casts a shadow or carries an outline.
+  toolbar casts a shadow or carries an outline. The tab button is the one
+  exception: it is Output's icon in its own colours, with no wash, and its
+  face slips aside under the pointer instead. A faint edge keeps its white
+  from melting into a light toolbar.
 - Pop-up panels, menus and the address bar's results are notes, 12 px corners
   with a Quiet hairline.
 - A tab's site icon keeps its own colour and look.
