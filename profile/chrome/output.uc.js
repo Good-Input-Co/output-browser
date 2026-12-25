@@ -1054,8 +1054,8 @@
       else if (!tab.group && after?.group && mid > groupMiddle(after.group)) to = ["After", after.group];
       else if (!tab.group && before?.group && mid < groupMiddle(before.group)) to = ["Before", before.group];
       if (hold.trace) log("mouse: move x " + Math.round(x) + ", middle " + Math.round(mid) + ", before " +
-        (before ? (before.group ? (before.group.label || "") + ":" : "") + Math.round(before.getBoundingClientRect().left) + "-" + Math.round(before.getBoundingClientRect().right) : "none") +
-        ", after " + (after ? (after.group ? (after.group.label || "") + ":" : "") + Math.round(after.getBoundingClientRect().left) + "-" + Math.round(after.getBoundingClientRect().right) : "none") +
+        (before ? (before.group ? "group:" : "") + Math.round(before.getBoundingClientRect().left) + "-" + Math.round(before.getBoundingClientRect().right) : "none") +
+        ", after " + (after ? (after.group ? "group:" : "") + Math.round(after.getBoundingClientRect().left) + "-" + Math.round(after.getBoundingClientRect().right) : "none") +
         ", " + (to ? to[0] + (Date.now() - (hold.swapped || 0) > 60 ? "" : " (too soon)") : "no swap"));
       if (to && Date.now() - (hold.swapped || 0) > 60) {
         const others = row.filter(t => t !== tab).map(t => [t, t.getBoundingClientRect().left]);
@@ -2399,12 +2399,13 @@
     const said = why => {
       for (const w of Services.wm.getEnumerator("navigator:browser")) {
         const gb = w.gBrowser; if (!gb) continue;
-        log("start tabs (" + why + "): " + [...gb.tabs].map((t, i) => {
+        const each = [...gb.tabs].map((t, i) => {
           const b = t.linkedBrowser, spec = b?.currentURI?.spec || "";
           const hist = b?.browsingContext?.sessionHistory?.count ?? b?.sessionHistory?.count ?? "?";
           return i + (t === gb.selectedTab ? "*" : "") + ":" + (isStart(spec) ? "start" : /^https?:/.test(spec) ? "page" : "other") + "/h" + hist +
             (t.pinned ? "/pin" : "") + (t.group ? "/grp" : "") + (t.hasAttribute("pending") ? "/lazy" : "");
-        }).join(" "));
+        });
+        log("start tabs (" + why + "): " + each.join(" "));
       }
     };
     for (const ms of [0, 1500, 5000, 12000]) window.setTimeout(() => said("window +" + ms + " ms"), ms);
@@ -2777,8 +2778,8 @@
       const after = looseAhead();
       if (after.ahead.length) {
         stuck = order(after.tabs);
-        log("groups first: Firefox kept " + after.ahead.length + " loose tab(s) ahead of a group; left as it is (" +
-            after.ahead.map(t => (t.hidden ? "hidden " : "") + JSON.stringify(t.label)).join(", ") + ")");
+        log("groups first: Firefox kept " + after.ahead.length + " loose tab(s) ahead of a group, " +
+            after.ahead.filter(t => t.hidden).length + " of them hidden; left as it is");
       } else log("groups first: moved " + loose.length + " loose tab(s) after the groups");
     };
     const later = () => { if (!ordering && !timer) timer = setTimeout(groupsFirst, 0); };

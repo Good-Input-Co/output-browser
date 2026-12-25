@@ -55,7 +55,7 @@ export class OBMediaChild extends JSWindowActorChild {
     session.metadata = this.mine;
     this.last = key;
     this.told = "ours";
-    this.say(`filled in (${why}, by ${got.by}): "${data.title}"` + (data.artist ? ` / ${data.artist}` : "") + (data.album ? ` / ${data.album}` : "") + (got.art ? ", with a picture" : ", no picture"));
+    this.say(`filled in (${why}, by ${got.by}): a name` + (data.artist ? ", an artist" : "") + (data.album ? ", an album" : "") + (got.art ? ", with a picture" : ", no picture"));
   }
 
   say(m) { try { this.sendAsyncMessage("OBMedia:log", { m }); } catch (e) {} }
