@@ -13,14 +13,20 @@ mkdir -p "$HOME"
 KIT="$XDG_DATA_HOME/output-browser-gecko"
 env OUTPUT_DEFAULT=no FIREFOX_DIR="$FF" bash "$HERE/install.sh" "$KIT" > "$T/install.log" 2>&1 || { cat "$T/install.log"; echo "startup: install failed"; exit 1; }
 python3 "$HERE/tests/modules.py" "$FF" || { echo "startup: a button of Output's would do nothing on this Firefox"; exit 1; }
+# Closes Output and waits until every part of it has gone.
+closed() {
+  pkill -f "$KIT/firefox/" 2>/dev/null
+  for _ in $(seq 600); do pgrep -f "$KIT/firefox/" >/dev/null 2>&1 || return 0; sleep 0.1; done
+  echo "startup: Output was still closing after a minute"; fail=1
+}
+fail=0
 # Two starts: the first makes the profile, the second is an ordinary start.
 for n in 1 2; do
   OB_SCOPED=1 OB_REST_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
-  pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
+  closed
 done
 LOG="$KIT/run.log"
 grep -a "\[output-browser\]" "$LOG" | tail -n 80
-fail=0
 grep -aq "\[output-browser\] Shuffle isn't here" "$LOG" || { echo "startup: Output's window script never ran"; fail=1; }
 grep -aq "\[output-browser\] search engine: " "$LOG" || { echo "startup: start-up stopped before its last step"; fail=1; }
 grep -aq "\[output-browser\] downloads pill: ready" "$LOG" || { echo "startup: the downloads pill never started"; fail=1; }
@@ -37,7 +43,7 @@ fi
 RC="$XDG_CONFIG_HOME/outputbrowserrc"; mkdir -p "$XDG_CONFIG_HOME"
 printf '[Spaces]\nOrder=s0,work\n\n[Space s0]\nName=Everyday\nColour=#6fa8c9\n\n[Space work]\nName=Work\nColour=#7fc8a9\n\n[Workspaces]\ndesk-2=work\n' > "$RC"
 OB_PROFILE="$KIT/profiles/second" OB_SCOPED=1 OB_TABS_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
-pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2
+closed
 grep -q '^desk-2=work$' "$RC" || { echo "startup: opening a second profile dropped the first one's Workspace link"; fail=1; }
 [ -s "$KIT/profiles/second/outputbrowserrc" ] || { echo "startup: a second profile keeps no Spaces file of its own"; fail=1; }
 # The tab button in that second window: in its corner, counting, sliding the
@@ -48,17 +54,20 @@ grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs s
 grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }
 # Every part of Firefox that Output calls by name is still there.
 OB_SCOPED=1 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_HEADLESS=1 timeout 120 "$KIT/run.sh" --headless --marionette about:blank >/dev/null 2>&1 &
-timeout 110 python3 "$HERE/tests/reach.py" || { echo "startup: a button of Output's would do nothing on this Firefox"; fail=1; }
-pkill -f "$KIT/firefox/" 2>/dev/null
+timeout 110 python3 "$HERE/tests/reach.py" --close || { echo "startup: a button of Output's would do nothing on this Firefox"; fail=1; }
 # A private window with a page, a name and words of its own on the console:
-# closed, nothing of it is left in the install folder, the log included.
+# closed, nothing of it is left in the install folder, the log included. It is
+# opened while that last Output is still closing, which takes it longer than
+# Firefox waits: the page has to open all the same.
 SITE="$T/site"; mkdir -p "$SITE"
 echo '<!doctype html><title>obprivatepage</title><script>console.log("obprivatewords"); console.error("obprivatewords")</script>' > "$SITE/obprivateaddress.html"
 python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$SITE" > "$T/site.log" 2>&1 & WEB=$!
 for i in $(seq 50); do PORT=$(sed -n 's/.* port \([0-9]*\) .*/\1/p' "$T/site.log"); [ -n "$PORT" ] && break; sleep 0.1; done
 printf 'user_pref("dom.security.https_only_mode", false);\nuser_pref("dom.security.https_first", false);\nuser_pref("network.proxy.type", 0);\n' >> "$KIT/profile/user.js"
-OB_SCOPED=1 MOZ_HEADLESS=1 timeout 30 "$KIT/run.sh" --headless --private-window "http://127.0.0.1:$PORT/obprivateaddress.html" >/dev/null 2>&1
-pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2; kill $WEB
+for _ in $(seq 100); do [ -s "$KIT/profile/ob-closing" ] && break; sleep 0.1; done
+kill -0 "$(cat "$KIT/profile/ob-closing" 2>/dev/null)" 2>/dev/null || { echo "startup: a closing Output doesn't say so"; fail=1; }
+OB_SCOPED=1 MOZ_HEADLESS=1 timeout 40 "$KIT/run.sh" --headless --private-window "http://127.0.0.1:$PORT/obprivateaddress.html" >/dev/null 2>&1
+closed; kill $WEB
 grep -q 'GET /obprivateaddress' "$T/site.log" || { echo "startup: the private page never opened"; fail=1; }
 LEFT=$(grep -rlaE 'obprivate(page|words|address)' "$KIT" || true)
 [ -z "$LEFT" ] || { echo "startup: a private page can be read back from $LEFT"; grep -ahE 'obprivate(page|words|address)' "$KIT/run.log" | cut -c1-200; fail=1; }

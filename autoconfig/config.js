@@ -68,3 +68,30 @@ try {
     }
   }, "chrome-document-global-created");
 } catch (e) { Components.utils.reportError(e); }
+// While Output closes, its profile holds a file with the closing program's
+// number: the launcher waits for that one to finish, where Firefox would give
+// up after five seconds and lose the link that was opened. The next start
+// takes the file away.
+try {
+  const { classes: Cc, interfaces: Ci, utils: Cu } = Components;
+  const mark = () => {
+    const f = Cc["@mozilla.org/file/directory_service;1"].getService(Ci.nsIProperties).get("ProfD", Ci.nsIFile);
+    f.append("ob-closing");
+    return f;
+  };
+  const watch = {
+    observe(subject, topic) {
+      try {
+        const f = mark();
+        if (topic === "profile-after-change") { if (f.exists()) f.remove(false); return; }
+        const pid = String(Cc["@mozilla.org/xre/app-info;1"].getService(Ci.nsIXULRuntime).processID);
+        const out = Cc["@mozilla.org/network/file-output-stream;1"].createInstance(Ci.nsIFileOutputStream);
+        out.init(f, -1, 0o600, 0);
+        out.write(pid, pid.length);
+        out.close();
+      } catch (e) { Cu.reportError(e); }
+    },
+  };
+  const all = Cc["@mozilla.org/observer-service;1"].getService(Ci.nsIObserverService);
+  for (const t of ["profile-after-change", "quit-application"]) all.addObserver(watch, t);
+} catch (e) { Components.utils.reportError(e); }
