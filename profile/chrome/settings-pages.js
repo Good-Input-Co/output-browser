@@ -415,6 +415,10 @@
     }
     certs = certs || [];
     const C = Ci.nsIX509Cert;
+    // Only what was added here is in this profile's own store; the rest came
+    // with Firefox or the system. Older Firefoxes say so on each certificate.
+    const own = keyToken().tokenName;
+    const builtIn = c => c.isBuiltInRoot ?? c.tokenName !== own;
     const name = c => c.commonName || c.organization || c.displayName || c.subjectName;
     const when = t => new Date(t / 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     let tab = P.certTab || "ca";
@@ -448,9 +452,9 @@
       const mine = certs.filter(c => c.certType === type && (!t || (name(c) + " " + (c.organization || "")).toLowerCase().includes(t)))
         .sort((a, b) => (a.organization || name(a)).localeCompare(b.organization || name(b)));
       for (const c of mine.slice(0, 500)) {
-        const r = row(name(c), [c.organization, c.isBuiltInRoot ? "Built into Firefox" : "Added", "until " + when(c.validity.notAfter)].filter(Boolean).join(" · "));
+        const r = row(name(c), [c.organization, builtIn(c) ? "Built into Firefox" : "Added", "until " + when(c.validity.notAfter)].filter(Boolean).join(" · "));
         r.classList.add("link");
-        if (!c.isBuiltInRoot) r.lastChild.append(sure("Delete", "Delete", () => { db.deleteCertificate(c); ctx.redraw(); }));
+        if (!builtIn(c)) r.lastChild.append(sure("Delete", "Delete", () => { db.deleteCertificate(c); ctx.redraw(); }));
         r.addEventListener("click", () => { const n = r.nextElementSibling; if (n?.classList.contains("detail")) n.remove(); else r.after(detail(c)); });
         l.append(r);
       }
@@ -479,6 +483,12 @@
   } };
 
   // ---- Saved passwords.
+  // Firefox 162 left only the kind of these that is waited for; an older
+  // Firefox may have only the other.
+  const changeLogins = (name, ...args) => {
+    const store = Services.logins;
+    return store[name + "Async"] ? store[name + "Async"](...args) : store[name](...args);
+  };
   let shownUntil = 0;
   async function allowed() {
     if (Date.now() < shownUntil) return true;
@@ -527,14 +537,16 @@
       d.append(el("p", "sub", "Saved " + OB.day(ch.timeCreated) + (ch.timePasswordChanged > ch.timeCreated ? " · changed " + OB.day(ch.timePasswordChanged) : "") +
         (ch.timeLastUsed ? " · last used " + OB.day(ch.timeLastUsed) : "")));
       const a = el("div", "acts");
+      const msg = el("p", "sub");
       a.append(pill("Save changes", async () => {
         const n = lg.clone();
         n.username = user.value;
         if (!pass.readOnly) n.password = pass.value;
-        Services.logins.modifyLogin(lg, n);
+        try { await changeLogins("modifyLogin", lg, n); }
+        catch (e) { log("settings: sign-in " + e); msg.textContent = "It couldn't be saved."; return; }
         ctx.redraw();
-      }, "w"), sure("Delete", "Delete", () => { Services.logins.removeLogin(lg); openLogin = ""; ctx.redraw(); }));
-      d.append(a);
+      }, "w"), sure("Delete", "Delete", async () => { await changeLogins("removeLogin", lg); openLogin = ""; ctx.redraw(); }));
+      d.append(a, msg);
       return d;
     }
     function fill(t) {
@@ -580,7 +592,7 @@
     fill("");
     if (logins.length) {
       const a = el("div", "acts");
-      a.append(sure("Delete all…", "Delete every password", () => { Services.logins.removeAllUserFacingLogins(); ctx.redraw(); }));
+      a.append(sure("Delete all…", "Delete every password", async () => { await changeLogins("removeAllUserFacingLogins"); ctx.redraw(); }));
       body.append(a);
     }
   } };
@@ -763,6 +775,12 @@
 
   // ---- Translations.
   const TP = () => imp("resource://gre/actors/TranslationsParent.sys.mjs").TranslationsParent;
+  // Firefox's own Delete all; before 162 it stood with the rest.
+  const deleteLanguages = () => {
+    let from = TP();
+    if (!from.deleteAllLanguageFiles) from = imp("chrome://global/content/translations/TranslationsUtils.mjs").TranslationsUtils;
+    return from.deleteAllLanguageFiles();
+  };
   async function trLanguages() { const T = TP(); return T.getLanguageList(await T.getSupportedLanguages()); }
   function langPrefPage(prefName, emptyText) {
     return async (body, ctx) => {
@@ -814,7 +832,7 @@
       l.append(row(x.displayName, (have ? "On this computer" : "Not downloaded") + (s ? " · " + s : ""), b));
     }
     const a = el("div", "acts");
-    a.append(pill("Download all", async () => { await T.downloadAllFiles(); ctx.redraw(); }), sure("Delete all", "Delete", async () => { await T.deleteCachedLanguageFiles?.(); ctx.redraw(); }));
+    a.append(pill("Download all", async () => { await T.downloadAllFiles(); ctx.redraw(); }), sure("Delete all", "Delete", async () => { await deleteLanguages(); ctx.redraw(); }));
     body.append(a);
   } };
 

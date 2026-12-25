@@ -186,11 +186,15 @@
   const SIZES = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 48, 56, 72].map(n => [String(n), n]);
   // Firefox's AI features: each is on (available) or off (blocked), set
   // through Firefox's own manager where this Firefox has one.
-  function aiManager() { try { return imp("chrome://browser/content/preferences/OnDeviceModelManager.mjs").OnDeviceModelManager; } catch (e) { return null; } }
-  function aiSet(feature, on) {
-    const m = aiManager();
-    try { if (m) { on ? m.makeAvailable(feature) : m.block(feature); return; } } catch (e) { log("settings: ai " + e); }
+  // The manager is a page's module: it asks for a window, so it is loaded
+  // into this page, never as one of the browser's own.
+  let aiLoad;
+  const aiManager = () => aiLoad ??= import("chrome://browser/content/preferences/OnDeviceModelManager.mjs")
+    .then(m => m.OnDeviceModelManager, e => { log("settings: ai manager " + e); return null; });
+  async function aiSet(feature, on) {
     set("browser.ai.control." + feature, on ? "available" : "blocked");
+    const m = await aiManager();
+    try { if (m) await (on ? m.makeAvailable(feature) : m.block(feature)); } catch (e) { log("settings: ai " + feature + " " + e); }
   }
   const aiOn = feature => {
     const v = get("browser.ai.control." + feature, "default");
@@ -355,7 +359,7 @@
             log("settings: search engine " + name); draw();
           } }),
         pick("Default search engine in private windows", "", null, "", [], {
-          show: () => get("browser.search.separatePrivateDefault.ui.enabled", false),
+          show: () => ["featureGate", "ui.enabled"].some(k => get("browser.search.separatePrivateDefault." + k, false)),
           options: async () => (await OB.search().getVisibleEngines()).map(e => [e.name, e.name]),
           get: async () => (await OB.search().getDefaultPrivate())?.name || "",
           set: async name => {
@@ -533,11 +537,13 @@
         sw("Allow AI features", "Off blocks every feature below and removes their downloaded models", null, true, { tag: "New",
           watch: ["browser.ai.control.default"],
           get: () => get("browser.ai.control.default", "available") !== "blocked",
-          set: v => {
-            const m = aiManager();
-            if (m) for (const f of Object.values(m.features || {})) { try { v ? m.makeAvailable(f) : m.block(f); } catch (e) {} }
+          set: async v => {
             set("browser.ai.control.default", v ? "available" : "blocked");
             set("extensions.ml.enabled", v);
+            const m = await aiManager();
+            // The chatbot and the smart window aren't in Output: never turned on.
+            for (const f of Object.values(m?.features || {}))
+              if (!v || !["sidebarChatbot", "smartWindow"].includes(f)) aiSet(f, v);
           },
           show: () => has("browser.ai.control.default") }),
         sw("Allow AI features", "Firefox's machine learning engine", "browser.ml.enable", true, { show: () => !has("browser.ai.control.default") })]],
@@ -880,7 +886,9 @@
     acceptLangs: () => {
       let v = "";
       try { v = prefs.getComplexValue("intl.accept_languages", Ci.nsIPrefLocalizedString).data; } catch (e) { v = get("intl.accept_languages", ""); }
-      return v.split(",").map(x => x.trim()).filter(Boolean);
+      // "und" stands for Firefox's own language, as it does until one is picked.
+      const own = () => String(Services.locale.acceptLanguages || Services.locale.appLocaleAsBCP47).split(",").map(x => x.split(";")[0]);
+      return [...new Set(v.split(",").map(x => x.trim()).flatMap(x => x === "und" ? own() : x).map(x => x.trim()).filter(Boolean))];
     },
   });
   OBS.pages = OBS.pages || {};

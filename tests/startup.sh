@@ -46,6 +46,10 @@ grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs s
 # With Output's window script missing altogether, the tabs are still there:
 # the styles put them away only once the script has started.
 grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }
+# Every part of Firefox that Output calls by name is still there.
+OB_SCOPED=1 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_HEADLESS=1 timeout 120 "$KIT/run.sh" --headless --marionette about:blank >/dev/null 2>&1 &
+timeout 110 python3 "$HERE/tests/reach.py" || { echo "startup: a button of Output's would do nothing on this Firefox"; fail=1; }
+pkill -f "$KIT/firefox/" 2>/dev/null
 [ $fail = 1 ] && { echo "--- run.log"; tail -n 60 "$LOG"; }
 [ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
 exit $fail

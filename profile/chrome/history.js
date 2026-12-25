@@ -157,7 +157,11 @@
   async function devices() {
     let SyncedTabs;
     try { ({ SyncedTabs } = imp("resource://services-sync/SyncedTabs.sys.mjs")); } catch (e) {}
-    if (!SyncedTabs?.isConfiguredToSyncTabs) {
+    // Until sync has started Firefox takes it to be set up: with no account
+    // there is nothing to wait for.
+    let account = true;
+    try { const { UIState } = imp("resource://services-sync/UIState.sys.mjs"); account = UIState.get().status !== UIState.STATUS_NOT_CONFIGURED; } catch (e) {}
+    if (!account || !SyncedTabs?.isConfiguredToSyncTabs) {
       const b = button("pill", "Turn on Sync", () => win().openPreferences("paneSync"));
       return [["", null, "Sign in to Sync to see the tabs open on your other devices.", b]];
     }

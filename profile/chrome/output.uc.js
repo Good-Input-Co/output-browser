@@ -2061,7 +2061,7 @@
     });
     // A pinned tab can't sit in a group, and Firefox leaves it where it was
     // when asked: it's unpinned first, then it joins.
-    for (const name of ["moveTabToGroup", "moveTabsToGroup", "addTabGroup"]) {
+    for (const name of ["moveTabToExistingGroup", "moveTabToGroup", "moveTabsToGroup", "addTabGroup"]) {
       const orig = gBrowser[name];
       if (typeof orig !== "function" || orig.__ob) continue;
       const wrapped = function (first, ...rest) {
@@ -2247,8 +2247,8 @@
       PrivateBrowsingUtils.isWindowPrivate(w) === PrivateBrowsingUtils.isWindowPrivate(window);
     let target = isOpenBrowser(window.obPulledFrom) ? window.obPulledFrom : null;
     if (!target) {
-      for (const w of Services.wm.getZOrderDOMWindowEnumerator?.("navigator:browser", true) ||
-                      Services.wm.getEnumerator("navigator:browser"))
+      // The window used last before this one.
+      for (const w of window.BrowserWindowTracker?.orderedWindows || Services.wm.getEnumerator("navigator:browser"))
         if (isOpenBrowser(w)) { target = w; break; }
     }
     if (!target) {

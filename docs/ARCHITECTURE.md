@@ -28,6 +28,7 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
 | `tests/install.sh` | Installs over a made-up Firefox: one that changes while it is copied, a disk that fills during an install, and the restart that waits for this window only. |
 | `tests/modules.py` | Checks that a Firefox has every module of its own that Output asks for, since a moved one leaves a button that does nothing. `tests/startup.sh` runs it first. |
+| `tests/reach.py` | Asks a running Firefox whether every part of it that Output calls by name is still there. `tests/startup.sh` ends with it. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 

@@ -947,7 +947,11 @@
         return true;
       }
       case "import": {
-        const MU = window.MigrationUtils || ChromeUtils.importESModule("moz-src:///browser/components/migration/MigrationUtils.sys.mjs").MigrationUtils;
+        const MU = window.MigrationUtils || (() => {
+          // Its place in this Firefox, then the one it had before.
+          try { return ChromeUtils.importESModule("moz-src:///browser/components/migration/MigrationUtils.sys.mjs"); }
+          catch (e) { return ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs"); }
+        })().MigrationUtils;
         // Over the page itself (a dialog on its tab), not over Firefox's settings.
         MU.showMigrationWizard(window, { tabModal: true, entrypoint: MU.MIGRATION_ENTRYPOINTS?.BOOKMARKS_MANAGER || MU.MIGRATION_ENTRYPOINTS?.UNKNOWN });
         return true;
