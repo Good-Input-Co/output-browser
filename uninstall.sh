@@ -17,8 +17,20 @@ find "$DATA/icons/hicolor" -name 'co.goodinput.output*' -delete 2>/dev/null || t
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -f -t "$DATA/icons/hicolor" >/dev/null 2>&1 || true
 rm -rf "$DEST/firefox" "$DEST/firefox-own" "$DEST/refresh-firefox.sh" "$DEST/run.sh" "$DEST/workspace-helper.py" "$DEST/output-browser-gecko.desktop"
 if [ "$ALL" = 1 ]; then
-  rm -rf "$DEST"
+  if [ "$DEST" = "$DATA/output-browser-gecko" ]; then
+    rm -rf "$DEST"
+  else
+    # A folder the person chose may hold things of their own beside Output's:
+    # only what Output makes goes, then the folder if that leaves it empty.
+    for own in firefox.new firefox.old firefox-own.new incoming kit profile profiles profiles.json profiles.json.tmp \
+      site-icons saved-sites.json saved-sites.json.tmp workspace.json run.log run.log.old update \
+      cache-stamp chrome-stamp default-browser-asked output-browser.svg uninstall.sh; do
+      rm -rf "${DEST:?}/$own"
+    done
+    rmdir "$DEST" 2>/dev/null || true
+  fi
   echo "Removed Output Browser and its profile."
+  if [ -d "$DEST" ]; then echo "What else was in $DEST is still there."; fi
 else
   echo "Removed Output Browser. Your profile is kept in $DEST/profile; run with --all to remove it too."
 fi
@@ -34,3 +46,4 @@ done
 rm -f "$DEST/default-browser-asked"
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
 for k in kbuildsycoca6 kbuildsycoca5; do command -v $k >/dev/null && { $k >/dev/null 2>&1 || true; break; }; done
+exit 0

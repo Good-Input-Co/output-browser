@@ -7,7 +7,7 @@
 set -uo pipefail
 FF=$(readlink -f "${1:?give the Firefox folder}")
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/home/.config" XDG_CACHE_HOME="$T/home/.cache"
 mkdir -p "$HOME"
 KIT="$XDG_DATA_HOME/output-browser-gecko"

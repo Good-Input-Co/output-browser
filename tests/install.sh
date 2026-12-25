@@ -6,7 +6,7 @@
 #   tests/install.sh
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
+T=$(mktemp -d) || exit 1; trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
 export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/home/.config" OUTPUT_DEFAULT=no
 mkdir -p "$HOME" "$T/bin" "$T/sys"
 KIT="$XDG_DATA_HOME/output-browser-gecko"
@@ -59,11 +59,20 @@ const s = require("fs").readFileSync(process.argv[1], "utf8");
 process.stdout.write(eval(/const script = ([\s\S]*?);\n/.exec(s)[1]));' "$HERE/profile/chrome/updates.js" > "$T/restart"
 printf '#!/bin/sh\ntouch "%s/reopened"\n' "$T" > "$KIT/run.sh"
 printf '#!/bin/sh\nsleep 60 & wait\n' > "$KIT/firefox/other-profile"; chmod +x "$KIT/firefox/other-profile"
-"$KIT/firefox/other-profile" & 
+"$KIT/firefox/other-profile" & other=$!
 sleep 3 & mine=$!
 bash -c "$(cat "$T/restart")" output-restart "$KIT" "$mine" &
 sleep 1; [ ! -e "$T/reopened" ]; ok $? "a restart waits for this window to close"
 for n in $(seq 40); do [ -e "$T/reopened" ] && break; sleep 0.5; done
 [ -e "$T/reopened" ]; ok $? "and comes back though another profile's window is open"
+
+# Output in a folder of the person's own, with their things beside it.
+kill $other 2>/dev/null; pkill -P $other 2>/dev/null
+MINE="$T/home/Apps"; mkdir -p "$MINE/another-app"; echo theirs > "$MINE/another-app/file"
+bash "$HERE/install.sh" "$MINE" > "$T/log" 2>&1; ok $? "it installs into a folder that holds other things"
+bash "$MINE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; ok $? "and is removed from it with its profile"
+[ "$(cat "$MINE/another-app/file" 2>/dev/null)" = theirs ]; ok $? "leaving the other things there"
+[ "$(ls -A "$MINE")" = another-app ]; ok $? "and nothing of Output's"
+bash "$HERE/uninstall.sh" --all > "$T/log" 2>&1; [ ! -e "$KIT" ]; ok $? "its own folder goes whole"
 [ $fail = 0 ] && echo "install: all checks passed"
 exit $fail
