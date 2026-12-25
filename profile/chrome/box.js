@@ -6,7 +6,8 @@
   "use strict";
   const A = window.frameElement?.obArgs || { kind: new URLSearchParams(location.search).get("kind") || "file", done() {}, size() {} };
   const FP = typeof Ci !== "undefined" ? Ci.nsIFilePicker : { modeOpen: 0, modeSave: 1, modeGetFolder: 2, modeOpenMultiple: 3, returnOK: 0, returnCancel: 1, returnReplace: 2 };
-  const log = m => console.log("[output-browser] box: " + m);
+  // Firefox's own errors quote the file or address they are about.
+  const log = m => console.log("[output-browser] box: " + String(m).replace(/`.*'/g, "(a file)").replace(/(URL constructor: ).* is not/, "$1it is not"));
   const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
   const I = {
     find: ring(11, 11, 7) + "M20 20l-4-4",
@@ -138,7 +139,7 @@
         for (const k of kids) { try { if ((await IOUtils.getChildren(k)).length) out.push({ path: k, label: baseName(k) }); } catch (e) {} }
       }
     }
-    for (const d of out) log("drive " + d.label + " at " + d.path);
+    log(out.length + " drives");
     return out;
   }
 
@@ -237,7 +238,7 @@
     async function ejectDrive(p, b) {
       b.setAttribute("busy", "");
       const ok = await udisks(["unmount", "-b", p.eject]);
-      log("eject " + p.label + ": " + (ok ? "unmounted" : "still in use"));
+      log("eject: " + (ok ? "unmounted" : "still in use"));
       if (!ok) { b.removeAttribute("busy"); p.free = "In use, close its files first"; drawPlaces(); return; }
       await udisks(["power-off", "-b", p.eject]);
       places.splice(places.indexOf(p), 1);
@@ -303,7 +304,7 @@
       if (path === RECENT) return readRecent();
       let kids = [];
       try { kids = await IOUtils.getChildren(path); }
-      catch (e) { log("can't read " + path + ": " + e); return null; }
+      catch (e) { log("can't read a folder: " + e.name); return null; }
       const out = [];
       await Promise.all(kids.map(async k => {
         const name = baseName(k);
@@ -410,7 +411,7 @@
         const n = inp.value.trim().replace(/\//g, "-");
         if (!n) { newRow = null; drawRows(); return; }
         const p = pathJoin(dir, n);
-        try { await IOUtils.makeDirectory(p, { ignoreExisting: true }); log("made folder " + p); await openDir(p); }
+        try { await IOUtils.makeDirectory(p, { ignoreExisting: true }); log("made a folder"); await openDir(p); }
         catch (e) { inp.value = ""; inp.placeholder = "Couldn't make that folder here"; log("new folder: " + e); }
       };
       inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); make(); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); newRow = null; drawRows(); } });

@@ -135,6 +135,9 @@ rm -rf "$DEST/profile/startupCache"
 # A browser left running keeps the old scripts and writes them back into
 # that cache as it quits, so the next fresh start clears it again (run.sh).
 date +%s%N > "$DEST/chrome-stamp"
+# Older versions wrote page names in the log, those of private windows too.
+[ ! -f "$DEST/run.log" ] || : > "$DEST/run.log"
+rm -f "$DEST/run.log.old"
 sed "s|@START@|file://$DEST/profile/chrome/start.html|" "$HERE/profile/user.js" > "$DEST/profile/user.js"
 cat > "$DEST/run.sh" <<RUN
 #!/usr/bin/env bash
@@ -164,14 +167,18 @@ fi
 # The dock matches a window to its launcher by the systemd scope it runs in,
 # then by its program's file name. Both say output-browser-gecko, never
 # firefox: its own app scope, and the program under its own name.
+# The scope's description is given: without one the system's journal would
+# write down the whole command, and the address in it.
 if [ -z "\${OB_SCOPED:-}" ] && command -v systemd-run >/dev/null && command -v systemd-escape >/dev/null; then
   UNIT="app-\$(systemd-escape output-browser-gecko)-\$\$.scope"
-  OB_SCOPED=1 exec systemd-run --user --scope --quiet --collect --unit="\$UNIT" "\$0" "\$@"
+  OB_SCOPED=1 exec systemd-run --user --scope --quiet --collect --description="Output Browser" --unit="\$UNIT" "\$0" "\$@"
 fi
 # Log lines go to run.log beside this file, appended (a second launch while
-# one runs must not cut the first one's log); it starts over past 5 MB.
+# one runs must not cut the first one's log); it starts over past 5 MB. No
+# line names a page, a site, a file, a group or a Space.
 LOG="$DEST/run.log"
 [ -f "\$LOG" ] && [ "\$(stat -c %s "\$LOG")" -gt 5000000 ] && mv "\$LOG" "\$LOG.old"
+touch "\$LOG" && chmod 600 "\$LOG"
 echo "--- start \$(date -Is)" >> "\$LOG"
 # --group NAME URL...: those sites open together as one group (Search's
 # "Open all as a group"). --stack is the older name and still works. It goes to the browser as one request in the start

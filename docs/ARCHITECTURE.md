@@ -50,7 +50,7 @@ the same door: `run.sh --group NAME URL...` opens sites together as one group.
 | Saved groups | Profile preferences `outputbrowser.stacks*` (the older internal name is kept so saved data stays readable) |
 | Spaces and their Workspace links, shared with Shuffle Settings | `~/.config/outputbrowserrc`: `[Spaces] Order=`, `[Space <id>] Name=, Colour=`, `[Workspaces] <workspace id>=<space id>`. The first profile's; any other profile keeps an `outputbrowserrc` in its own folder |
 | The desktop's Workspaces, while the browser runs | `workspace.json` in the install folder |
-| Log | `run.log` in the install folder; starts over past 5 MB |
+| Log | `run.log` in the install folder, readable by its owner only. No line names a page, a site, a file, a group or a Space, and what websites write to their console is left out. Starts over past 5 MB, at an install, and at Clear data |
 
 ## On the Shuffle desktop
 

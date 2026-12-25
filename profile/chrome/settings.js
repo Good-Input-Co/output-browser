@@ -57,7 +57,7 @@
     if (typeof v === "boolean") prefs.setBoolPref(name, v);
     else if (typeof v === "number") prefs.setIntPref(name, v);
     else prefs.setStringPref(name, String(v));
-    log("settings: " + name + " = " + v);
+    log("settings: " + name + (typeof v === "string" ? " changed" : " = " + v));
   }
   const withShuffle = () => {
     const w = win(); if (w && typeof w.obShuffle === "boolean") return w.obShuffle;

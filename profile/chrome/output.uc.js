@@ -1002,7 +1002,7 @@
       if (isNaN(h.divX)) { log("divider: none, nothing is pinned"); return; }
       const tab = h.tab, g = h.grp && tab.group === h.grp ? h.grp : null;
       const mid = e.clientX;
-      log("divider: let go at " + Math.round(mid) + ", divider " + Math.round(h.divX) + ", " + (g ? "group " + JSON.stringify(g.label || "") : "tab") +
+      log("divider: let go at " + Math.round(mid) + ", divider " + Math.round(h.divX) + ", " + (g ? "group" : "tab") +
           (g ? (window.obGroupPins?.has(g) ? " (pinned)" : "") : tab.pinned ? " (pinned)" : ""));
       const pins = window.obGroupPins;
       const isPinned = g ? !!pins?.has(g) : tab.pinned;
@@ -1786,7 +1786,7 @@
       const st = state.get(tab);
       if (!st?.timer) return;
       log("load rings: closed by " + why + " after " + ((Date.now() - st.began) / 1000).toFixed(1) + " s, " +
-          Math.round(st.shown * 100) + "% shown (" + (tab.label || "").slice(0, 40) + ")");
+          Math.round(st.shown * 100) + "% shown");
       clearInterval(st.timer); st.timer = 0;
       st.shown = 1; draw(tab, st);
       setTimeout(() => { if (!state.get(tab)?.timer) tab.removeAttribute("ob-loading"); }, 260);
@@ -1989,7 +1989,7 @@
           for (const ms of [0, 300]) w.setTimeout(() => {
             if (!g.isConnected || g.collapsed) return;
             g.collapsed = true;
-            w.console.log("[output-browser] group: '" + (g.label || "") + "' came back from undo folded, as it was closed (" + ms + " ms)");
+            w.console.log("[output-browser] group: one came back from undo folded, as it was closed (" + ms + " ms)");
           }, ms);
         }
         return g;
@@ -2021,8 +2021,8 @@
         try {
           const g = gBrowser.addTabGroup([t], { id, label: was.label, color: was.color, insertBefore: t });
           if (was.collapsed && g) { Services.__obUndoUntil = Date.now() + 800; g.collapsed = true; }
-          log("group: '" + was.label + "' came back with its last tab" + (was.collapsed ? ", folded" : ""));
-        } catch (err) { log("group: bringing back '" + was.label + "': " + err); }
+          log("group: one came back with its last tab" + (was.collapsed ? ", folded" : ""));
+        } catch (err) { log("group: bringing one back: " + err.name); }
       }, 0);
     });
     // A tab put into a folded group opens the group, so the tab stays in view
@@ -2039,11 +2039,11 @@
     window.addEventListener("SSWindowStateReady", () => { busy = Math.max(0, busy - 1); });
     const openFor = (g, why) => {
       if (!g || g.localName !== "tab-group") return;
-      if (Date.now() < (Services.__obUndoUntil || 0)) { log("group: '" + (g.label || "") + "' stays folded, it is coming back from undo (" + why + ")"); return; }
-      if (restoring || busy) { log("group: '" + (g.label || "") + "' stays folded, the session is being put back (" + why + ")"); return; }
+      if (Date.now() < (Services.__obUndoUntil || 0)) { log("group: one stays folded, it is coming back from undo (" + why + ")"); return; }
+      if (restoring || busy) { log("group: one stays folded, the session is being put back (" + why + ")"); return; }
       // A group is one piece now (groups.js): a tab joining a folded group
       // adds to its count, and the page you're on shows on top; it stays folded.
-      if (window.obGroups) { if (g.collapsed) log("group: '" + (g.label || "") + "' stays folded as one piece, a tab joined it (" + why + ")"); return; }
+      if (window.obGroups) { if (g.collapsed) log("group: one stays folded as one piece, a tab joined it (" + why + ")"); return; }
       // Once Firefox has finished placing the tab: it may fold the group
       // again as it settles, so look twice.
       for (const ms of [0, 250]) setTimeout(() => {
@@ -2056,7 +2056,7 @@
       const t = e.target;
       const g = (e.detail?.localName === "tab-group" && e.detail) || (t.localName === "tab-group" && t) ||
         t.group || t.closest?.("tab-group") || (e.detail?.group);
-      log("group: a tab joined " + (g ? "'" + (g.label || "") + "' collapsed=" + g.collapsed : "an unknown group"));
+      log("group: a tab joined " + (g ? "a group, collapsed=" + g.collapsed : "an unknown group"));
       openFor(g, "event");
     });
     // A pinned tab can't sit in a group, and Firefox leaves it where it was
@@ -2129,7 +2129,7 @@
             else if (gBrowser.moveTabsToGroup) gBrowser.moveTabsToGroup(tabs, g);
             else if (gBrowser.moveTabToGroup) tabs.forEach(t => gBrowser.moveTabToGroup(t, g));
             else { log("group menu: this Firefox has no way to add tabs to a group"); return; }
-            log("group menu: moved " + tabs.length + " tab(s) to '" + (g.label || "") + "'");
+            log("group menu: moved " + tabs.length + " tab(s) to a group");
           });
           if (after) after.after(item); else menu.appendChild(item);
           added++;
@@ -2402,7 +2402,7 @@
         log("start tabs (" + why + "): " + [...gb.tabs].map((t, i) => {
           const b = t.linkedBrowser, spec = b?.currentURI?.spec || "";
           const hist = b?.browsingContext?.sessionHistory?.count ?? b?.sessionHistory?.count ?? "?";
-          return i + (t === gb.selectedTab ? "*" : "") + ":" + (isStart(spec) ? "start" : spec.slice(0, 24)) + "/h" + hist +
+          return i + (t === gb.selectedTab ? "*" : "") + ":" + (isStart(spec) ? "start" : /^https?:/.test(spec) ? "page" : "other") + "/h" + hist +
             (t.pinned ? "/pin" : "") + (t.group ? "/grp" : "") + (t.hasAttribute("pending") ? "/lazy" : "");
         }).join(" "));
       }
@@ -2410,7 +2410,7 @@
     for (const ms of [0, 1500, 5000, 12000]) window.setTimeout(() => said("window +" + ms + " ms"), ms);
     const opened = e => {
       const i = gBrowser.tabs.indexOf(e.target);
-      window.setTimeout(() => log("start: a tab opened at " + i + ", now " + (e.target.linkedBrowser?.currentURI?.spec || "").slice(0, 60)), 300);
+      window.setTimeout(() => log("start: a tab opened at " + i), 300);
     };
     gBrowser.tabContainer.addEventListener("TabOpen", opened);
     window.setTimeout(() => gBrowser.tabContainer.removeEventListener("TabOpen", opened), 15000);
@@ -2502,7 +2502,7 @@
       // nothing, are counted for the log.
       try {
         const saved = window.SessionStore?.getSavedTabGroups?.() || [];
-        if (saved.length) log("groups: " + saved.length + " saved by Firefox's Save and close: " + saved.map(x => "'" + (x.name || "Group") + "'").join(", "));
+        if (saved.length) log("groups: " + saved.length + " saved by Firefox's Save and close");
       } catch (e) {}
     } catch (e) { log("search engine: " + e); }
   }

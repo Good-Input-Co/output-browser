@@ -11,7 +11,8 @@ const OB = (() => {
     throw last;
   };
   const win = () => window.browsingContext.topChromeWindow;
-  const log = m => console.log("[output-browser] page: " + m);
+  // Firefox's own errors quote the file or address they are about.
+  const log = m => console.log("[output-browser] page: " + String(m).replace(/`.*'/g, "(a file)").replace(/(URL constructor: ).* is not/, "$1it is not"));
   const P = {
     x: "M6 6l12 12M18 6L6 18", tab: "M12 5v14M5 12h14",
     priv: "M3 11h18M6 11l2-6h8l2 6M10 16h4M4 16a3 3 0 106 0 3 3 0 10-6 0M14 16a3 3 0 106 0 3 3 0 10-6 0",
@@ -110,11 +111,11 @@ const OB = (() => {
     const veil = el("div", "veil"), card = el("div", "asksheet");
     const note = el("p", null, detail || "This can't be undone.");
     const opened = Date.now();
-    const no = button("btn", "Cancel", () => { log("asked \"" + title + "\": cancelled"); closeAsk(); });
+    const no = button("btn", "Cancel", () => { log("asked: cancelled"); closeAsk(); });
     const yes = button("btn red", yesLabel, async () => {
       if (Date.now() - opened < 400 || yes.disabled) return;
       yes.disabled = no.disabled = true;
-      log("asked \"" + title + "\": yes");
+      log("asked: yes");
       try { await fn(); if (openAsk === veil) closeAsk(); }
       catch (e) { log(e); note.textContent = "That didn't work: " + (e.message || String(e)); no.disabled = false; }
     });
@@ -122,12 +123,12 @@ const OB = (() => {
     acts.append(no, yes);
     card.append(el("b", null, title), note, acts);
     card.addEventListener("click", ev => ev.stopPropagation());
-    veil.addEventListener("click", ev => { ev.stopPropagation(); if (!no.disabled) { log("asked \"" + title + "\": cancelled"); closeAsk(); } });
+    veil.addEventListener("click", ev => { ev.stopPropagation(); if (!no.disabled) { log("asked: cancelled"); closeAsk(); } });
     veil.append(card);
     document.body.append(veil);
     openAsk = veil;
     const r = card.getBoundingClientRect();
-    log("asked \"" + title + "\": sheet at " + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) + " in " + innerWidth + "x" + innerHeight);
+    log("asked: sheet at " + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) + " in " + innerWidth + "x" + innerHeight);
   }
   // Scrolling the page closes a menu; scrolling inside a long menu (a list of
   // fonts) doesn't.

@@ -284,6 +284,15 @@
       }).catch(() => {});
     } catch (e) {}
   }
+  // The log names no page, but Firefox writes there too.
+  async function emptyLog() {
+    try {
+      const up = PathUtils.parent(PathUtils.profileDir), kit = PathUtils.filename(up) === "profiles" ? PathUtils.parent(up) : up;
+      const file = PathUtils.join(kit, "run.log");
+      if (await IOUtils.exists(file)) await IOUtils.write(file, new Uint8Array(), { mode: "overwrite" });
+      await IOUtils.remove(file + ".old", { ignoreAbsent: true });
+    } catch (e) { log("log: " + e.name); }
+  }
   async function clearNow() {
     const San = SAN();
     const span = Services.prefs.getIntPref("privacy.sanitize.timeSpan", 1);
@@ -292,6 +301,7 @@
     parts.clearGo.textContent = "Clearing…";
     try {
       await San.sanitize(items, { range: span ? San.getClearRange(span) : null, ignoreTimespan: !span });
+      await emptyLog();
       log("cleared " + items.join(", ") + " (range " + span + ")");
       panel.hidePopup();
     } catch (e) {

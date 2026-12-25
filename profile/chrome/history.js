@@ -62,7 +62,7 @@
       const { ForgetAboutSite } = imp("moz-src:///toolkit/components/forgetaboutsite/ForgetAboutSite.sys.mjs", "resource://gre/modules/ForgetAboutSite.sys.mjs");
       const base = OB.siteOf(url);
       await ForgetAboutSite.removeDataFromBaseDomain(base);
-      log("forgot " + base);
+      log("forgot a site");
     } catch (e) { log("forget: " + e); }
   }
   function row(v, sub, right, onTap) {

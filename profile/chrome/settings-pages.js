@@ -247,7 +247,7 @@
       l.append(row(name, "", segOf(opts, cur, v => {
         if (!v) Services.perms.removeFromPrincipal(pr, type);
         else Services.perms.addFromPrincipal(pr, type, kind === "tp" ? A().allow : v);
-        log("settings: " + OB.host(origin) + " " + type + " = " + v);
+        log("settings: a site's " + type + " = " + v);
         ctx.redraw();
       })));
     }
@@ -981,7 +981,9 @@
       "System: " + (snap.application?.osVersion || Services.sysinfo.getProperty("name") + " " + Services.sysinfo.getProperty("version")),
       "Extensions: " + (snap.addons || []).filter(a => a.isActive).map(a => a.name + " " + a.version).join(", ")];
     const changed = prefs.getChildList("").filter(n => prefs.prefHasUserValue(n) && !/(password|token|key|secret|email|account|uuid|guid|id$|dir$|path|lastDir|url$)/i.test(n));
-    lines.push("", "Changed settings:", ...changed.map(n => n + " = " + S().get(n, "")));
+    // A text can hold a folder, an address or a name of the person's own.
+    const said = v => (typeof v === "string" ? (v ? "(a text)" : "(empty)") : v);
+    lines.push("", "Changed settings:", ...changed.map(n => n + " = " + said(S().get(n, ""))));
     return lines.join("\n");
   }
   // ---- Profiles and sync: every profile in a list. Each profile's card

@@ -27,6 +27,10 @@ for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh insta
 # What the desktop's media controls are told on a Netflix visit.
 node tests/media-fill.mjs >/dev/null || { node tests/media-fill.mjs | grep FAIL; echo "FAIL: tests/media-fill.mjs"; fail=1; }
 python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" helper/workspace-helper.py || { echo "FAIL: helper/workspace-helper.py"; fail=1; }
+# The log names no page, site, file, group or Space.
+if grep -nE '\blog\([^;]*(\.label\b|\.title\b|currentURI|\bspec\b|\borigin\b|\.url\b|\bhost\(|JSON\.stringify\()' profile/chrome/*.js profile/chrome/*.mjs; then
+  echo "FAIL: a log line may name what someone has open"; fail=1
+fi
 # Public text: no attribution to a person by name or initial.
 # Also no "(J, 14 Dec)" notes and no links to private design chats.
 PERSON="\bJ's\b|\bJ (said|asked|approved|wants|picked)\b|\(J[,;)]"

@@ -34,7 +34,7 @@
       const made = CIS.create(sp.t || "Space", "fingerprint", COLOUR[String(sp.c).toLowerCase()] || "toolbar");
       id = made.userContextId; map[sid] = id;
       Services.prefs.setStringPref(MAP, JSON.stringify(map));
-      log("Space '" + (sp.t || sid) + "' has its own logins now (container " + id + ")");
+      log("a Space has its own logins now (container " + id + ")");
     } else if (there.name !== sp.t && sp.t) {
       CIS.update(id, sp.t, there.icon, there.color);
     }
