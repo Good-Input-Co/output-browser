@@ -37,8 +37,9 @@ user_pref("browser.tabs.groups.smart.userEnabled", false);
 
 // Our [output-browser] lines also go to run.log, for reading without the screen.
 user_pref("devtools.console.stdout.chrome", true);
-// Errors from pages (the start page among them) go to run.log too.
-user_pref("devtools.console.stdout.content", true);
+// What a website writes to its own console stays out of run.log: it can say
+// which page was open, a private one too.
+user_pref("devtools.console.stdout.content", false);
 // Closing and quitting never wait on a question: the session comes back on
 // the next start anyway, and a question that fails to show would leave the
 // browser impossible to close.

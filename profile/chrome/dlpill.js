@@ -63,7 +63,7 @@
         running.delete(d);
         if (d.succeeded) {
           done = d; later();
-          log("finished " + base(d));
+          log("finished one");
         }
       }
       draw();

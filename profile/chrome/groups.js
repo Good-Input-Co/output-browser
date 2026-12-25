@@ -20,7 +20,8 @@
   const doc = document, strip = gBrowser.tabContainer, SS = window.SessionStore;
   const log = m => console.log("[output-browser] groups: " + m);
   const groups = () => [...doc.querySelectorAll("#tabbrowser-tabs tab-group")].filter(g => g.isConnected);
-  const nameOf = g => "'" + (g?.label || "unnamed") + "'";
+  // Which group, for the log, without its name.
+  const nameOf = g => "group " + (g ? gBrowser.tabGroups.indexOf(g) + 1 : "?");
 
   // ---- Which groups are pinned (kept with the window's session).
   const PINKEY = "ob-pinned-groups";
@@ -214,7 +215,7 @@
     if (hoverOpened === g) hoverOpened = null;
     if (!g || g.collapsed) return;
     g.collapsed = true; foldedAt = performance.now();
-    log("folded " + nameOf(g) + " (" + why + "), showing " + JSON.stringify(topOf(g)?.label || ""));
+    log("folded " + nameOf(g) + " (" + why + ")");
   };
   const foldAllBut = (keep, why) => { for (const g of groups()) if (g !== keep && !g.collapsed) fold(g, why); };
   const pieceGroup = el => {

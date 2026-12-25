@@ -33,7 +33,8 @@
   const START = window.obStartURL;
   // Saved sites: every saved site in full (saved.html, next to start.html).
   const SAVED = START.replace(/start\.html$/, "saved.html");
-  const log = m => console.log("[output-browser] organiser: " + m);
+  // Firefox's own errors quote the file or address they are about.
+  const log = m => console.log("[output-browser] organiser: " + String(m).replace(/`.*'/g, "(a file)").replace(/(URL constructor: ).* is not/, "$1it is not"));
   const PU = window.PlacesUtils;
   const B = () => PU.bookmarks;
   const SPACES_PREF = "outputbrowser.spaces.folder";
@@ -470,7 +471,7 @@
           const body = { v: Date.now(), data, icons, answers: shared.answers };
           await IOUtils.writeUTF8(dataFile, "obData(" + JSON.stringify(body) + ");\n", { tmpPath: dataFile + ".tmp" });
           try { await writeSaved(data, icons); } catch (e) { log("saved-sites.json: " + e); }
-          log("wrote the page's bookmarks (" + why + "): Space " + data.space.t + " of " + data.spaceList.length + ", favorites " + data.bar.length + ", " + data.spaces.length +
+          log("wrote the page's bookmarks (" + why + "): one of " + data.spaceList.length + " Spaces" + ", favorites " + data.bar.length + ", " + data.spaces.length +
               " shelves, " + data.stacks.length + " stacks marked, not sorted " + data.unsorted.length + ", " + Object.keys(icons).length + " icons");
         } catch (e) { log("write: " + e); }
       } while (shared.again);
@@ -621,7 +622,7 @@
       const more = await tryIcons(cands, seen);
       if (more && (!best || more.s > best.s)) best = more;
     }
-    log("home-screen icon: " + origin + ": " + notes.join(", ") + "; " + (best ? best.s + " px" : "none"));
+    log("home-screen icon: " + (best ? best.s + " px" : "none"));
     return best;
   }
   // One site at a time, in the background; a site with no icon to find is
@@ -947,7 +948,11 @@
         return true;
       }
       case "import": {
-        const MU = window.MigrationUtils || ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs").MigrationUtils;
+        const MU = window.MigrationUtils || (() => {
+          // Its place in this Firefox, then the one it had before.
+          try { return ChromeUtils.importESModule("moz-src:///browser/components/migration/MigrationUtils.sys.mjs"); }
+          catch (e) { return ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs"); }
+        })().MigrationUtils;
         // Over the page itself (a dialog on its tab), not over Firefox's settings.
         MU.showMigrationWizard(window, { tabModal: true, entrypoint: MU.MIGRATION_ENTRYPOINTS?.BOOKMARKS_MANAGER || MU.MIGRATION_ENTRYPOINTS?.UNKNOWN });
         return true;

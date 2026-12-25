@@ -15,7 +15,7 @@
   // Both are already in every browser window; the module paths are the
   // fallback (Firefox has moved them before).
   const mod = (name, paths) => { for (const p of paths) { try { return ChromeUtils.importESModule(p)[name]; } catch (e) {} } return null; };
-  const CIS = window.ContextualIdentityService || mod("ContextualIdentityService", ["resource://gre/modules/ContextualIdentityService.sys.mjs", "resource://gre/modules/contextualidentity/ContextualIdentityService.sys.mjs"]);
+  const CIS = window.ContextualIdentityService || mod("ContextualIdentityService", ["moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs", "resource://gre/modules/ContextualIdentityService.sys.mjs", "resource://gre/modules/contextualidentity/ContextualIdentityService.sys.mjs"]);
   const PBU = window.PrivateBrowsingUtils || mod("PrivateBrowsingUtils", ["resource://gre/modules/PrivateBrowsingUtils.sys.mjs"]);
   if (!CIS || !PBU) { log("Firefox's containers aren't reachable; Spaces share logins"); return; }
   // Firefox's container colours nearest the Spaces' own.
@@ -34,7 +34,7 @@
       const made = CIS.create(sp.t || "Space", "fingerprint", COLOUR[String(sp.c).toLowerCase()] || "toolbar");
       id = made.userContextId; map[sid] = id;
       Services.prefs.setStringPref(MAP, JSON.stringify(map));
-      log("Space '" + (sp.t || sid) + "' has its own logins now (container " + id + ")");
+      log("a Space has its own logins now (container " + id + ")");
     } else if (there.name !== sp.t && sp.t) {
       CIS.update(id, sp.t, there.icon, there.color);
     }

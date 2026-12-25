@@ -57,7 +57,7 @@
     if (typeof v === "boolean") prefs.setBoolPref(name, v);
     else if (typeof v === "number") prefs.setIntPref(name, v);
     else prefs.setStringPref(name, String(v));
-    log("settings: " + name + " = " + v);
+    log("settings: " + name + (typeof v === "string" ? " changed" : " = " + v));
   }
   const withShuffle = () => {
     const w = win(); if (w && typeof w.obShuffle === "boolean") return w.obShuffle;
@@ -186,11 +186,15 @@
   const SIZES = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 48, 56, 72].map(n => [String(n), n]);
   // Firefox's AI features: each is on (available) or off (blocked), set
   // through Firefox's own manager where this Firefox has one.
-  function aiManager() { try { return imp("chrome://browser/content/preferences/OnDeviceModelManager.mjs").OnDeviceModelManager; } catch (e) { return null; } }
-  function aiSet(feature, on) {
-    const m = aiManager();
-    try { if (m) { on ? m.makeAvailable(feature) : m.block(feature); return; } } catch (e) { log("settings: ai " + e); }
+  // The manager is a page's module: it asks for a window, so it is loaded
+  // into this page, never as one of the browser's own.
+  let aiLoad;
+  const aiManager = () => aiLoad ??= import("chrome://browser/content/preferences/OnDeviceModelManager.mjs")
+    .then(m => m.OnDeviceModelManager, e => { log("settings: ai manager " + e); return null; });
+  async function aiSet(feature, on) {
     set("browser.ai.control." + feature, on ? "available" : "blocked");
+    const m = await aiManager();
+    try { if (m) await (on ? m.makeAvailable(feature) : m.block(feature)); } catch (e) { log("settings: ai " + feature + " " + e); }
   }
   const aiOn = feature => {
     const v = get("browser.ai.control." + feature, "default");
@@ -266,7 +270,7 @@
         sw("Check for Output updates", "Once a day, from Output's page on GitHub. Nothing downloads until you choose Update.", "outputbrowser.updates.check", true),
         btn("Import browser data", "Bookmarks, passwords and history from another browser", "Import…", () => {
           const w = win();
-          try { (w.MigrationUtils || imp("resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
+          try { (w.MigrationUtils || imp("moz-src:///browser/components/migration/MigrationUtils.sys.mjs", "resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
           catch (e) { log("import: " + e); }
         })]],
       ["Tabs", [
@@ -355,7 +359,7 @@
             log("settings: search engine " + name); draw();
           } }),
         pick("Default search engine in private windows", "", null, "", [], {
-          show: () => get("browser.search.separatePrivateDefault.ui.enabled", false),
+          show: () => ["featureGate", "ui.enabled"].some(k => get("browser.search.separatePrivateDefault." + k, false)),
           options: async () => (await OB.search().getVisibleEngines()).map(e => [e.name, e.name]),
           get: async () => (await OB.search().getDefaultPrivate())?.name || "",
           set: async name => {
@@ -403,7 +407,7 @@
         sw("Remember browsing and download history", "", "places.history.enabled", true),
         sw("Remember search and form history", "", "browser.formfill.enable", true),
         sw("Always use private browsing", "Takes effect when Output starts again", "browser.privatebrowsing.autostart", false),
-        sw("Clear history when Output closes", "", null, false, closeRow("browsingHistoryAndDownloads")),
+        sw("Clear browsing and download history when Output closes", "All of it, however old", null, false, closeRow("browsingHistoryAndDownloads")),
         btn("Clear data", "Same as Clear data under ⋯", "Clear…", () => win().obSheet?.open("clear"))]],
     ], [
       ["Security", [
@@ -436,7 +440,7 @@
         sw("Fill in usernames and passwords automatically", "", "signon.autofillForms", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
         sw("Suggest strong passwords", "", "signon.generation.enabled", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
         sw("Alerts about passwords for breached websites", "", "signon.management.page.breach-alerts.enabled", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
-        go("Saved passwords", "", "logins", { sub: async () => { const n = (await Services.logins.getAllLogins()).length; return n + (n === 1 ? " sign-in" : " sign-ins"); } }),
+        go("Saved passwords", "", "logins", { sub: async () => { const n = (await OBS.savedLogins()).length; return n + (n === 1 ? " sign-in" : " sign-ins"); } }),
         go("Primary password", "Protects saved passwords on this device", "primary", { sub: async () => {
           return Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(Ci.nsIPKCS11Token).hasPassword ? "On: protects saved passwords on this device" : "Off";
         } })]],
@@ -533,19 +537,21 @@
         sw("Allow AI features", "Off blocks every feature below and removes their downloaded models", null, true, { tag: "New",
           watch: ["browser.ai.control.default"],
           get: () => get("browser.ai.control.default", "available") !== "blocked",
-          set: v => {
-            const m = aiManager();
-            if (m) for (const f of Object.values(m.features || {})) { try { v ? m.makeAvailable(f) : m.block(f); } catch (e) {} }
+          set: async v => {
             set("browser.ai.control.default", v ? "available" : "blocked");
             set("extensions.ml.enabled", v);
+            const m = await aiManager();
+            // Output keeps these off (user.js): never turned on.
+            for (const f of Object.values(m?.features || {}))
+              if (!v || !["sidebarChatbot", "smartWindow", "smartTabGroups", "linkPreviewKeyPoints"].includes(f)) aiSet(f, v);
           },
           show: () => has("browser.ai.control.default") }),
         sw("Allow AI features", "Firefox's machine learning engine", "browser.ml.enable", true, { show: () => !has("browser.ai.control.default") })]],
       ["On this computer", [
         aiRow("Translations", "Pages translated on this computer", "translations"),
         aiRow("Image descriptions in PDFs", "Alt text written on this computer", "pdfjsAltText"),
-        aiRow("Suggest tab group names", "", "smartTabGroups"),
-        aiRow("Link previews", "A summary when you hold a link", "linkPreviewKeyPoints"),
+        info("Suggest tab group names", "Output keeps this Firefox feature off", "Off"),
+        info("Link previews", "Output keeps this Firefox feature off", "Off"),
         aiRow("Speech recognition", "", "speechRecognition")]],
     ], [
       ["Using an online service", [
@@ -877,10 +883,15 @@
   // Shared with the pages of their own (settings-pages.js).
   window.OBS = Object.assign(window.OBS || {}, {
     get, set, has, own, locked, firefox, openTab, restart, svg, I, rowEl, groupEl, draw, sw, seg, pick, btn, info, go, text, colour, S, SYNC_GROUPS,
+    // The account's own sync keys are kept among the passwords; deleting them
+    // would break sync, so they are never listed or counted.
+    savedLogins: async () => (await Services.logins.getAllLogins()).filter(l => l.origin !== "chrome://FirefoxAccounts"),
     acceptLangs: () => {
       let v = "";
       try { v = prefs.getComplexValue("intl.accept_languages", Ci.nsIPrefLocalizedString).data; } catch (e) { v = get("intl.accept_languages", ""); }
-      return v.split(",").map(x => x.trim()).filter(Boolean);
+      // "und" stands for Firefox's own language, as it does until one is picked.
+      const own = () => String(Services.locale.acceptLanguages || Services.locale.appLocaleAsBCP47).split(",").map(x => x.split(";")[0]);
+      return [...new Set(v.split(",").map(x => x.trim()).flatMap(x => x === "und" ? own() : x).map(x => x.trim()).filter(Boolean))];
     },
   });
   OBS.pages = OBS.pages || {};

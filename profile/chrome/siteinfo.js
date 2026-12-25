@@ -38,7 +38,7 @@
         try { origin = gBrowser.contentPrincipal.origin; } catch (e) {}
         panel.hidePopup?.();
         window.obOpenPage?.("settings", "perm/permissions" + (/^https?:/.test(origin) ? "/" + encodeURIComponent(origin) : ""));
-        log("permissions for " + (origin || "this page"));
+        log("permissions opened");
       });
       clear.before(b);
     }

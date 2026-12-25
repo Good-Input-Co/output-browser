@@ -74,7 +74,7 @@
     const tabs = sites.map((n, i) => gBrowser.addTrustedTab(n.u, { inBackground: i > 0 }));
     gBrowser.selectedTab = tabs[0];
     try { if (gBrowser.addTabGroup) gBrowser.addTabGroup(tabs, { label: node.t, insertBefore: tabs[0] }); } catch (err) { log("stack: " + err); }
-    log("opened " + tabs.length + " sites from " + JSON.stringify(node.t) + " as a stack");
+    log("opened " + tabs.length + " sites as a stack");
   }
 
   function header(text, link) {

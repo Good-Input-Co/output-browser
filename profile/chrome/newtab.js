@@ -342,7 +342,7 @@
     line.textContent = "";
     // Where you left off, when the last session's tabs are waiting.
     try {
-      const { SessionStore } = imp("resource:///modules/sessionstore/SessionStore.sys.mjs");
+      const { SessionStore } = imp("moz-src:///browser/components/sessionstore/SessionStore.sys.mjs", "resource:///modules/sessionstore/SessionStore.sys.mjs");
       if (SessionStore.canRestoreLastSession) {
         html(line, ICON.clock);
         line.append("Your last session is waiting");

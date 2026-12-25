@@ -6,13 +6,22 @@
 #   - its own profile in <folder>/profile,
 #   - its launcher in the app drawer, and the Output icon in the icon theme.
 #   bash install.sh [folder]        (default ~/.local/share/output-browser-gecko)
+# A folder that already holds other things gets a folder of Output's own
+# inside it, output-browser-gecko, so nothing there is mixed with Output's.
 # Run it again after changing the kit: it refreshes our files and keeps the
 # profile's own data (sign-ins, extensions, history).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 # Its own folder. ~/.local/share/output-browser held an earlier engine's
 # data and is never touched.
-DEST=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko}
+OWN=${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko
+DEST=${1:-$OWN}
+# Whether Output is, or was, installed straight into a folder: its launcher is
+# there, or a profile kept from it, or the mark every install leaves.
+has_output() {
+  [ -f "$1/.output-browser" ] || grep -qs output-browser-gecko "$1/run.sh" ||
+    { [ -f "$1/profile/chrome/output.uc.js" ] && { [ -f "$1/kit/policies.json" ] || [ -f "$1/profile/prefs.js" ]; }; }
+}
 # Where the system keeps Firefox: Arch and Debian /usr/lib/firefox, Fedora and
 # openSUSE /usr/lib64/firefox, ESR builds firefox-esr, Mozilla's tarball /opt.
 if [ -z "${FIREFOX_DIR:-}" ]; then
@@ -24,11 +33,25 @@ SRC=${FIREFOX_DIR:-/usr/lib/firefox}
 # The program is "firefox" in Mozilla's builds and "output-browser" in Output's own.
 BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
 [ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox found (looked in /usr/lib, /usr/lib64 and /opt). Install firefox, or set FIREFOX_DIR."; exit 1; }
+mkdir -p "$DEST"
+DEST=$(cd "$DEST" && pwd)
+# Output's parts have everyday names (firefox, profile, update), so in a folder
+# with other things they could be someone's own. An Output already loose in
+# such a folder stays where it is and is updated there.
+if [ "$DEST" != "$OWN" ] && [ -n "$(ls -A "$DEST")" ] && ! has_output "$DEST"; then
+  DEST="$DEST/output-browser-gecko"
+  if [ -n "$(ls -A "$DEST" 2>/dev/null)" ] && ! has_output "$DEST"; then
+    echo "$DEST already holds something else. Nothing was changed. Choose another folder."
+    exit 1
+  fi
+  echo "That folder holds other things, so Output goes in a folder of its own: $DEST"
+fi
 mkdir -p "$DEST/kit"
+: > "$DEST/.output-browser"
 # The new files are copied beside the old ones first and moved into place
 # further down, so a full disk stops the install here, with the browser that
 # was there still whole.
-IN="$DEST/incoming"
+IN="$DEST/.output-incoming"
 trap 'rm -rf "$IN"' EXIT
 rm -rf "$IN"; mkdir "$IN"
 cp "$HERE"/profile/chrome/* "$IN/" || { echo "Couldn't copy Output's files to $DEST. Nothing was changed."; exit 1; }
@@ -55,7 +78,7 @@ if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja"
     echo "[output-browser] firefox: the system has $(ver "$SRC"); the copy follows once the browser is closed"
     exit 0
   fi
-  rm -rf "$DEST/firefox.old"
+  rm -rf "$DEST/.output-firefox.old"
   # The system may be putting its new Firefox in place at this moment, and a
   # copy of half the old one and half the new one never starts. So a copy
   # counts only if the system's files are the same after it as before it.
@@ -63,19 +86,19 @@ if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja"
   files() { (cd "$SRC" && find . -type f -printf '%P %s %T@ %C@\n' | sort | cksum); }
   whole=no
   for try in 1 2 3; do
-    rm -rf "$DEST/firefox.new"
+    rm -rf "$DEST/.output-firefox.new"
     before=$(files)
-    if cp -a "$SRC" "$DEST/firefox.new" && sleep 1 && [ "$before" = "$(files)" ]; then whole=yes; break; fi
+    if cp -a "$SRC" "$DEST/.output-firefox.new" && sleep 1 && [ "$before" = "$(files)" ]; then whole=yes; break; fi
     [ -x "$DEST/firefox/$BIN" ] && break
     sleep 5
   done
   if [ $whole = yes ]; then
-    [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/firefox.old"
-    mv "$DEST/firefox.new" "$DEST/firefox"
-    rm -rf "$DEST/firefox.old" "$DEST/profile/startupCache"
+    [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/.output-firefox.old"
+    mv "$DEST/.output-firefox.new" "$DEST/firefox"
+    rm -rf "$DEST/.output-firefox.old" "$DEST/profile/startupCache"
     echo "[output-browser] firefox: copy is now $(ver "$DEST/firefox")"
   else
-    rm -rf "$DEST/firefox.new"
+    rm -rf "$DEST/.output-firefox.new"
     [ -x "$DEST/firefox/$BIN" ] || { echo "[output-browser] firefox: couldn't copy the system's; try again in a minute"; exit 1; }
     echo "[output-browser] firefox: the system's is changing or didn't copy; staying on $(ver "$DEST/firefox")"
   fi
@@ -112,6 +135,10 @@ rm -rf "$DEST/profile/startupCache"
 # A browser left running keeps the old scripts and writes them back into
 # that cache as it quits, so the next fresh start clears it again (run.sh).
 date +%s%N > "$DEST/chrome-stamp"
+# Older versions wrote page names in the log, those of private windows too.
+# An update restarts without the launcher, so the log is made private here too.
+[ ! -f "$DEST/run.log" ] || { : > "$DEST/run.log"; chmod 600 "$DEST/run.log"; }
+rm -f "$DEST/run.log.old"
 sed "s|@START@|file://$DEST/profile/chrome/start.html|" "$HERE/profile/user.js" > "$DEST/profile/user.js"
 cat > "$DEST/run.sh" <<RUN
 #!/usr/bin/env bash
@@ -141,14 +168,18 @@ fi
 # The dock matches a window to its launcher by the systemd scope it runs in,
 # then by its program's file name. Both say output-browser-gecko, never
 # firefox: its own app scope, and the program under its own name.
+# The scope's description is given: without one the system's journal would
+# write down the whole command, and the address in it.
 if [ -z "\${OB_SCOPED:-}" ] && command -v systemd-run >/dev/null && command -v systemd-escape >/dev/null; then
   UNIT="app-\$(systemd-escape output-browser-gecko)-\$\$.scope"
-  OB_SCOPED=1 exec systemd-run --user --scope --quiet --collect --unit="\$UNIT" "\$0" "\$@"
+  OB_SCOPED=1 exec systemd-run --user --scope --quiet --collect --description="Output Browser" --unit="\$UNIT" "\$0" "\$@"
 fi
 # Log lines go to run.log beside this file, appended (a second launch while
-# one runs must not cut the first one's log); it starts over past 5 MB.
+# one runs must not cut the first one's log); it starts over past 5 MB. No
+# line names a page, a site, a file, a group or a Space.
 LOG="$DEST/run.log"
 [ -f "\$LOG" ] && [ "\$(stat -c %s "\$LOG")" -gt 5000000 ] && mv "\$LOG" "\$LOG.old"
+touch "\$LOG" && chmod 600 "\$LOG"
 echo "--- start \$(date -Is)" >> "\$LOG"
 # --group NAME URL...: those sites open together as one group (Search's
 # "Open all as a group"). --stack is the older name and still works. It goes to the browser as one request in the start

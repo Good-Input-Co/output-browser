@@ -27,6 +27,8 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `helper/workspace-helper.py` | Started by `run.sh`; reports the desktop's Workspaces and the current one (KDE's window manager, over D-Bus) to `workspace.json`. Ends with the browser. |
 | `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
 | `tests/install.sh` | Installs over a made-up Firefox: one that changes while it is copied, a disk that fills during an install, and the restart that waits for this window only. |
+| `tests/modules.py` | Checks that a Firefox has every module of its own that Output asks for, since a moved one leaves a button that does nothing. `tests/startup.sh` runs it first. |
+| `tests/reach.py` | Asks a running Firefox whether every part of it that Output calls by name is still there. `tests/startup.sh` ends with it. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 
@@ -48,7 +50,7 @@ the same door: `run.sh --group NAME URL...` opens sites together as one group.
 | Saved groups | Profile preferences `outputbrowser.stacks*` (the older internal name is kept so saved data stays readable) |
 | Spaces and their Workspace links, shared with Shuffle Settings | `~/.config/outputbrowserrc`: `[Spaces] Order=`, `[Space <id>] Name=, Colour=`, `[Workspaces] <workspace id>=<space id>`. The first profile's; any other profile keeps an `outputbrowserrc` in its own folder |
 | The desktop's Workspaces, while the browser runs | `workspace.json` in the install folder |
-| Log | `run.log` in the install folder; starts over past 5 MB |
+| Log | `run.log` in the install folder, readable by its owner only. No line names a page, a site, a file, a group or a Space, and what websites write to their console is left out. Starts over past 5 MB, at an install, and at Clear data |
 
 ## On the Shuffle desktop
 

@@ -92,7 +92,7 @@
   async function apply() {
     if (busy || !latest) return false;
     busy = true;
-    const dir = PathUtils.join(kit(), "update"), tgz = PathUtils.join(dir, "output-" + latest.v + ".tar.gz"), src = PathUtils.join(dir, "output-" + latest.v);
+    const dir = PathUtils.join(kit(), ".output-update"), tgz = PathUtils.join(dir, "output-" + latest.v + ".tar.gz"), src = PathUtils.join(dir, "output-" + latest.v);
     try {
       await IOUtils.remove(dir, { recursive: true, ignoreAbsent: true });
       await IOUtils.makeDirectory(src, { createAncestors: true });

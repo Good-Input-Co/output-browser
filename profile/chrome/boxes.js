@@ -97,6 +97,9 @@
     const firefoxAsk = gBrowser.warnAboutClosingTabs;
     if (typeof firefoxAsk !== "function") return;
     const KIND = gBrowser.constructor?.closingTabsEnum || gBrowser.closingTabsEnum || { ALL: 0, ALL_DUPLICATES: 7 };
+    // Some releases of Firefox keep a separate setting for private windows;
+    // the others have the one for every window.
+    const PRIVATE_ASK = Services.prefs.getDefaultBranch("").getPrefType("browser.tabs.warnOnClose.pbmode") !== Services.prefs.PREF_INVALID;
     let askedAt = 0;
     gBrowser.warnAboutClosingTabs = function (count, kind, ...rest) {
       try {
@@ -108,7 +111,7 @@
         const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
         const all = kind === KIND.ALL;
         const pref = !all ? "browser.tabs.warnOnCloseOtherTabs"
-          : PrivateBrowsingUtils.isWindowPrivate(window) && !PrivateBrowsingUtils.permanentPrivateBrowsing
+          : PrivateBrowsingUtils.isWindowPrivate(window) && !PrivateBrowsingUtils.permanentPrivateBrowsing && PRIVATE_ASK
             ? "browser.tabs.warnOnClose.pbmode" : "browser.tabs.warnOnClose";
         if (!Services.prefs.getBoolPref(pref, true)) return true;
         if (!all && count <= Services.prefs.getIntPref("browser.sessionstore.max_tabs_undo", 25)) return true;

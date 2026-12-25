@@ -7,11 +7,12 @@
 set -uo pipefail
 FF=$(readlink -f "${1:?give the Firefox folder}")
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/home/.config" XDG_CACHE_HOME="$T/home/.cache"
 mkdir -p "$HOME"
 KIT="$XDG_DATA_HOME/output-browser-gecko"
 env OUTPUT_DEFAULT=no FIREFOX_DIR="$FF" bash "$HERE/install.sh" "$KIT" > "$T/install.log" 2>&1 || { cat "$T/install.log"; echo "startup: install failed"; exit 1; }
+python3 "$HERE/tests/modules.py" "$FF" || { echo "startup: a button of Output's would do nothing on this Firefox"; exit 1; }
 # Two starts: the first makes the profile, the second is an ordinary start.
 for n in 1 2; do
   OB_SCOPED=1 OB_REST_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1
@@ -45,6 +46,23 @@ grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs s
 # With Output's window script missing altogether, the tabs are still there:
 # the styles put them away only once the script has started.
 grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }
+# Every part of Firefox that Output calls by name is still there.
+OB_SCOPED=1 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_HEADLESS=1 timeout 120 "$KIT/run.sh" --headless --marionette about:blank >/dev/null 2>&1 &
+timeout 110 python3 "$HERE/tests/reach.py" || { echo "startup: a button of Output's would do nothing on this Firefox"; fail=1; }
+pkill -f "$KIT/firefox/" 2>/dev/null
+# A private window with a page, a name and words of its own on the console:
+# closed, nothing of it is left in the install folder, the log included.
+SITE="$T/site"; mkdir -p "$SITE"
+echo '<!doctype html><title>obprivatepage</title><script>console.log("obprivatewords"); console.error("obprivatewords")</script>' > "$SITE/obprivateaddress.html"
+python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$SITE" > "$T/site.log" 2>&1 & WEB=$!
+for i in $(seq 50); do PORT=$(sed -n 's/.* port \([0-9]*\) .*/\1/p' "$T/site.log"); [ -n "$PORT" ] && break; sleep 0.1; done
+printf 'user_pref("dom.security.https_only_mode", false);\nuser_pref("dom.security.https_first", false);\nuser_pref("network.proxy.type", 0);\n' >> "$KIT/profile/user.js"
+OB_SCOPED=1 MOZ_HEADLESS=1 timeout 30 "$KIT/run.sh" --headless --private-window "http://127.0.0.1:$PORT/obprivateaddress.html" >/dev/null 2>&1
+pkill -f "$KIT/firefox/" 2>/dev/null; sleep 2; kill $WEB
+grep -q 'GET /obprivateaddress' "$T/site.log" || { echo "startup: the private page never opened"; fail=1; }
+LEFT=$(grep -rlaE 'obprivate(page|words|address)' "$KIT" || true)
+[ -z "$LEFT" ] || { echo "startup: a private page can be read back from $LEFT"; grep -ahE 'obprivate(page|words|address)' "$KIT/run.log" | cut -c1-200; fail=1; }
+[ "$(stat -c %a "$LOG")" = 600 ] || { echo "startup: others can read the log"; fail=1; }
 [ $fail = 1 ] && { echo "--- run.log"; tail -n 60 "$LOG"; }
 [ $fail = 0 ] && echo "startup: Output started and drew its frame on Firefox $("$FF/firefox" --version 2>/dev/null | awk '{print $NF}')"
 exit $fail

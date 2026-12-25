@@ -54,17 +54,15 @@
       ["star", "Add to favorites", () => w.obBookmarks?.addFavorite(v.url, v.title || host(v.url))],
       "-",
       ["x", "Remove from history", () => PlacesUtils.history.remove(v.url)],
-      ["trash", "Forget this site", () => forget(v.url), "Tap again: forget " + host(v.url)],
+      ["trash", "Forget this site", () => forget(v.url), "Forget " + OB.siteOf(v.url) + " and every address under it, with its sign-ins"],
     ]);
   }
   async function forget(url) {
     try {
-      const { ForgetAboutSite } = imp("resource://gre/modules/ForgetAboutSite.sys.mjs");
-      const h = new URL(url).host;
-      let base = h;
-      try { base = Services.eTLD.getBaseDomainFromHost(h); } catch (e) {}
+      const { ForgetAboutSite } = imp("moz-src:///toolkit/components/forgetaboutsite/ForgetAboutSite.sys.mjs", "resource://gre/modules/ForgetAboutSite.sys.mjs");
+      const base = OB.siteOf(url);
       await ForgetAboutSite.removeDataFromBaseDomain(base);
-      log("forgot " + base);
+      log("forgot a site");
     } catch (e) { log("forget: " + e); }
   }
   function row(v, sub, right, onTap) {
@@ -159,7 +157,11 @@
   async function devices() {
     let SyncedTabs;
     try { ({ SyncedTabs } = imp("resource://services-sync/SyncedTabs.sys.mjs")); } catch (e) {}
-    if (!SyncedTabs?.isConfiguredToSyncTabs) {
+    // Until sync has started Firefox takes it to be set up: with no account
+    // there is nothing to wait for.
+    let account = true;
+    try { const { UIState } = imp("resource://services-sync/UIState.sys.mjs"); account = UIState.get().status !== UIState.STATUS_NOT_CONFIGURED; } catch (e) {}
+    if (!account || !SyncedTabs?.isConfiguredToSyncTabs) {
       const b = button("pill", "Turn on Sync", () => win().openPreferences("paneSync"));
       return [["", null, "Sign in to Sync to see the tabs open on your other devices.", b]];
     }
