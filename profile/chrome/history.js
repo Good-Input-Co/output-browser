@@ -54,15 +54,13 @@
       ["star", "Add to favorites", () => w.obBookmarks?.addFavorite(v.url, v.title || host(v.url))],
       "-",
       ["x", "Remove from history", () => PlacesUtils.history.remove(v.url)],
-      ["trash", "Forget this site", () => forget(v.url), "Tap again: forget " + host(v.url)],
+      ["trash", "Forget this site", () => forget(v.url), "Forget " + OB.siteOf(v.url) + " and every address under it, with its sign-ins"],
     ]);
   }
   async function forget(url) {
     try {
-      const { ForgetAboutSite } = imp("resource://gre/modules/ForgetAboutSite.sys.mjs");
-      const h = new URL(url).host;
-      let base = h;
-      try { base = Services.eTLD.getBaseDomainFromHost(h); } catch (e) {}
+      const { ForgetAboutSite } = imp("moz-src:///toolkit/components/forgetaboutsite/ForgetAboutSite.sys.mjs", "resource://gre/modules/ForgetAboutSite.sys.mjs");
+      const base = OB.siteOf(url);
       await ForgetAboutSite.removeDataFromBaseDomain(base);
       log("forgot " + base);
     } catch (e) { log("forget: " + e); }

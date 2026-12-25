@@ -12,6 +12,7 @@ export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/h
 mkdir -p "$HOME"
 KIT="$XDG_DATA_HOME/output-browser-gecko"
 env OUTPUT_DEFAULT=no FIREFOX_DIR="$FF" bash "$HERE/install.sh" "$KIT" > "$T/install.log" 2>&1 || { cat "$T/install.log"; echo "startup: install failed"; exit 1; }
+python3 "$HERE/tests/modules.py" "$FF" || { echo "startup: a button of Output's would do nothing on this Firefox"; exit 1; }
 # Two starts: the first makes the profile, the second is an ordinary start.
 for n in 1 2; do
   OB_SCOPED=1 OB_REST_SELFTEST=1 MOZ_HEADLESS=1 timeout 45 "$KIT/run.sh" --headless about:blank >/dev/null 2>&1

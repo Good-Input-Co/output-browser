@@ -268,16 +268,17 @@
     } catch (e) { dv.textContent = "—"; }
     f.append(l);
     const acts = el("div", "acts");
+    // Firefox forgets by the whole site, so mail.example.com goes with
+    // everything else under example.com: the sheet names what it covers.
+    const whole = OB.siteOf(origin);
     acts.append(pill("Reset to defaults", () => {
       for (const [type] of PERMS) Services.perms.removeFromPrincipal(pr, type);
       ctx.redraw();
-    }), sure("Forget this site…", "Forget it", async () => {
-      const host = new URL(origin).host;
-      let base = host; try { base = Services.eTLD.getBaseDomainFromHost(host); } catch (e) {}
-      const FAS = imp("resource://gre/modules/ForgetAboutSite.sys.mjs").ForgetAboutSite;
-      await FAS.removeDataFromBaseDomain(base);
+    }), sure("Forget " + whole + "…", "Forget " + whole, async () => {
+      const FAS = imp("moz-src:///toolkit/components/forgetaboutsite/ForgetAboutSite.sys.mjs", "resource://gre/modules/ForgetAboutSite.sys.mjs").ForgetAboutSite;
+      await FAS.removeDataFromBaseDomain(whole);
       chosenSite = ""; ctx.redraw();
-    }));
+    }, "", "Its history, downloads list, sign-ins, site data and choices go, with those of every address under " + whole + ". Saved passwords and saved sites are kept."));
     f.append(acts);
     return f;
   }
@@ -1056,11 +1057,11 @@
       }, "", "Output closes and comes back with your windows and tabs.")),
       row("Restart with extensions off", "Firefox's Troubleshoot Mode. It also switches Output's look off, so it shows plain Firefox until you restart.",
         sure("Restart…", "Restart with extensions off", () => S().restart("safe"), "", "Output shows plain Firefox until you restart it again.")),
-      row("Reset Output", "Puts every setting on these pages and Output's look back to new. Keeps saved sites, passwords, history and open tabs.",
-        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Saved sites, passwords, history and open tabs are kept.")),
+      row("Reset Output", "Puts every setting on these pages and Output's look back to new. Keeps your Spaces, groups, saved sites, passwords, history and open tabs.",
+        sure("Reset…", "Reset and restart", () => resetOutput(), "", "Every setting and Output's look go back to new, and this can't be undone. Your Spaces, groups, saved sites, passwords, history and open tabs are kept.")),
       row("Uninstall Output", "Removes Output from this computer. Firefox itself isn't touched.",
-        sure("Uninstall…", "Uninstall", () => uninstall(false), "", "Output closes and is removed. Your profile (sign-ins, saved sites, history) is kept, so installing again brings it back."),
-        sure("Remove everything…", "Uninstall and remove everything", () => uninstall(true), "red", "Output closes and is removed with your profile: sign-ins, saved sites, passwords and history on this computer. This can't be undone.")));
+        sure("Uninstall…", "Uninstall", () => uninstall(false), "", "Output closes and is removed. Your profiles (sign-ins, saved sites, history) are kept, so installing again brings them back."),
+        sure("Remove everything…", "Uninstall and remove everything", () => uninstall(true), "red", "Output closes and is removed with every profile in it: their sign-ins, saved sites, passwords and history on this computer. This can't be undone.")));
     L.append(h3("Something not working?"), fix);
     const gh = list();
     gh.append(
@@ -1121,6 +1122,9 @@
   // Reset Output: every setting the Settings pages show goes back to its
   // default, as do Output's own settings and look; Output's install values
   // come back on the restart that follows.
+  // What a person made is no setting, though it is kept among them: the
+  // Spaces with their logins, pinned tabs and folders, and the saved groups.
+  const MADE = /^outputbrowser\.(spaces\.(?!followWorkspace$|ownLogins$)|stacks?(\.|$))/;
   function resetOutput() {
     const names = new Set();
     for (const sec of S().S) for (const col of sec.cols || []) for (const [, rows] of col) for (const r of rows) {
@@ -1134,7 +1138,7 @@
     for (const n of ["browser.display.document_color_use", "browser.uidensity", "layout.css.prefers-color-scheme.content-override", "media.autoplay.default",
       "dom.disable_open_during_load", "ui.prefersReducedMotion", "intl.accept_languages"]) names.add(n);
     for (const n of names) {
-      if (/^(services\.sync|identity\.)/.test(n)) continue;
+      if (/^(services\.sync|identity\.)/.test(n) || MADE.test(n)) continue;
       try { if (prefs.prefHasUserValue(n) && !prefs.prefIsLocked(n)) prefs.clearUserPref(n); } catch (e) {}
     }
     log("settings: Output reset (" + names.size + " settings)");

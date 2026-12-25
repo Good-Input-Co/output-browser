@@ -3,7 +3,13 @@
 // and downloads directly. The window they sit in does the opening.
 "use strict";
 const OB = (() => {
-  const imp = u => ChromeUtils.importESModule(u);
+  // Firefox moves its modules between releases: a module is asked for by every
+  // address it has had, newest first (tests/modules.py checks them).
+  const imp = (...urls) => {
+    let last;
+    for (const u of urls) { try { return ChromeUtils.importESModule(u); } catch (e) { last = e; } }
+    throw last;
+  };
   const win = () => window.browsingContext.topChromeWindow;
   const log = m => console.log("[output-browser] page: " + m);
   const P = {
@@ -37,6 +43,12 @@ const OB = (() => {
   }
   function copy(text) {
     Components.classes["@mozilla.org/widget/clipboardhelper;1"].getService(Components.interfaces.nsIClipboardHelper).copyString(text);
+  }
+  // The whole site an address belongs to, as Firefox forgets it: example.com
+  // for mail.example.com.
+  function siteOf(url) {
+    let h; try { h = new URL(url).hostname; } catch (e) { return ""; }
+    try { return Services.eTLD.getBaseDomainFromHost(h); } catch (e) { return h; }
   }
   function host(url) { try { return new URL(url).host.replace(/^www\./, ""); } catch (e) { return ""; } }
   // A site's icon, or its first letter when it has none.
@@ -140,5 +152,5 @@ const OB = (() => {
     }
     return null;
   }
-  return { imp, win, log, search, icon, el, button, copy, host, favicon, menu, closeMenu, ask, day, time, size };
+  return { imp, win, log, search, icon, el, button, copy, host, siteOf, favicon, menu, closeMenu, ask, day, time, size };
 })();

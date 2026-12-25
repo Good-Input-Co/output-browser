@@ -244,7 +244,8 @@
       fillClear();
     }, true);
     const tx = el("div", "ob-tx");
-    tx.append(el("b", null, "Clear when Output closes"), el("span", null, "Uses the choices above every time"));
+    parts.closeSub = el("span", null, "");
+    tx.append(el("b", null, "Clear when Output closes"), parts.closeSub);
     parts.onClose = sw(false);
     onClose.append(tx, parts.onClose);
     v.append(onClose);
@@ -263,7 +264,12 @@
     const span = Services.prefs.getIntPref("privacy.sanitize.timeSpan", 1);
     for (const c of parts.ranges.children) c.toggleAttribute("on", +c.dataset.span === span);
     for (const [k] of KINDS) parts.kinds[k].s.toggleAttribute("on", chosen(k));
-    parts.onClose.toggleAttribute("on", Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown", false));
+    // Closing clears all there is of a kind, whatever time is picked above,
+    // and keeps to the kinds chosen when it was turned on: it says which.
+    const closing = Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown", false);
+    const goes = KINDS.filter(([k]) => closing ? Services.prefs.getBoolPref("privacy.clearOnShutdown_v2." + k, false) : chosen(k)).map(([, label]) => label.toLowerCase());
+    parts.closeSub.textContent = goes.length ? (closing ? "Clears all " : "Would clear all ") + goes.join(", ") + ", however old" : "Nothing is chosen above";
+    parts.onClose.toggleAttribute("on", closing);
     parts.clearGo.disabled = !KINDS.some(([k]) => chosen(k));
     parts.clearGo.textContent = "Clear";
     // Sizes, as Firefox's own dialog shows them.

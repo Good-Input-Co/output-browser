@@ -66,6 +66,14 @@ sleep 1; [ ! -e "$T/reopened" ]; ok $? "a restart waits for this window to close
 for n in $(seq 40); do [ -e "$T/reopened" ] && break; sleep 0.5; done
 [ -e "$T/reopened" ]; ok $? "and comes back though another profile's window is open"
 
+# Reset puts settings back and leaves what the person made: a new key for
+# something made has to be told apart here too.
+node -e '
+const s = require("fs").readFileSync(process.argv[1], "utf8"), made = eval(/const MADE = (.*);/.exec(s)[1]);
+const o = "outputbrowser.", keeps = ["spaces.list", "spaces.containers", "spaces.pinned", "spaces.folder", "spaces.root", "spaces.colours", "spaces.current", "stacks", "stacks.colours", "stacks.open"];
+const goes = ["look.theme", "tabs.shown", "spaces.ownLogins", "spaces.followWorkspace", "newtab.url"];
+process.exit(keeps.every(k => made.test(o + k)) && !goes.some(k => made.test(o + k)) ? 0 : 1);' "$HERE/profile/chrome/settings-pages.js"; ok $? "a reset keeps the Spaces and groups a person made"
+
 # Output in a folder of the person's own, with their things beside it under
 # the very names Output's parts have.
 kill $other 2>/dev/null; pkill -P $other 2>/dev/null

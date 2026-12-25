@@ -266,7 +266,7 @@
         sw("Check for Output updates", "Once a day, from Output's page on GitHub. Nothing downloads until you choose Update.", "outputbrowser.updates.check", true),
         btn("Import browser data", "Bookmarks, passwords and history from another browser", "Import…", () => {
           const w = win();
-          try { (w.MigrationUtils || imp("resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
+          try { (w.MigrationUtils || imp("moz-src:///browser/components/migration/MigrationUtils.sys.mjs", "resource:///modules/MigrationUtils.sys.mjs").MigrationUtils).showMigrationWizard(w, { tabModal: true, entrypoint: undefined }); }
           catch (e) { log("import: " + e); }
         })]],
       ["Tabs", [
@@ -403,7 +403,7 @@
         sw("Remember browsing and download history", "", "places.history.enabled", true),
         sw("Remember search and form history", "", "browser.formfill.enable", true),
         sw("Always use private browsing", "Takes effect when Output starts again", "browser.privatebrowsing.autostart", false),
-        sw("Clear history when Output closes", "", null, false, closeRow("browsingHistoryAndDownloads")),
+        sw("Clear browsing and download history when Output closes", "All of it, however old", null, false, closeRow("browsingHistoryAndDownloads")),
         btn("Clear data", "Same as Clear data under ⋯", "Clear…", () => win().obSheet?.open("clear"))]],
     ], [
       ["Security", [

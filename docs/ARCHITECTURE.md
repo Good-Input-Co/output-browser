@@ -27,6 +27,7 @@ rearranges and restyles Firefox's own window parts and adds the start page.
 | `helper/workspace-helper.py` | Started by `run.sh`; reports the desktop's Workspaces and the current one (KDE's window manager, over D-Bus) to `workspace.json`. Ends with the browser. |
 | `build/` | Makes Firefox from source under Output's name, for a package that can't use the system's Firefox. `install.sh` takes the result through `FIREFOX_DIR`. |
 | `tests/install.sh` | Installs over a made-up Firefox: one that changes while it is copied, a disk that fills during an install, and the restart that waits for this window only. |
+| `tests/modules.py` | Checks that a Firefox has every module of its own that Output asks for, since a moved one leaves a button that does nothing. `tests/startup.sh` runs it first. |
 | `verify.sh` | Checks every script parses and no public text names a person. Runs on every push. |
 | `gecko/install.sh` | Forwards to `install.sh`, for older instructions. |
 

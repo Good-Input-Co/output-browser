@@ -15,7 +15,7 @@
   // Both are already in every browser window; the module paths are the
   // fallback (Firefox has moved them before).
   const mod = (name, paths) => { for (const p of paths) { try { return ChromeUtils.importESModule(p)[name]; } catch (e) {} } return null; };
-  const CIS = window.ContextualIdentityService || mod("ContextualIdentityService", ["resource://gre/modules/ContextualIdentityService.sys.mjs", "resource://gre/modules/contextualidentity/ContextualIdentityService.sys.mjs"]);
+  const CIS = window.ContextualIdentityService || mod("ContextualIdentityService", ["moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs", "resource://gre/modules/ContextualIdentityService.sys.mjs", "resource://gre/modules/contextualidentity/ContextualIdentityService.sys.mjs"]);
   const PBU = window.PrivateBrowsingUtils || mod("PrivateBrowsingUtils", ["resource://gre/modules/PrivateBrowsingUtils.sys.mjs"]);
   if (!CIS || !PBU) { log("Firefox's containers aren't reachable; Spaces share logins"); return; }
   // Firefox's container colours nearest the Spaces' own.
