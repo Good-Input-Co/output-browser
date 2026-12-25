@@ -78,7 +78,7 @@ if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja"
     echo "[output-browser] firefox: the system has $(ver "$SRC"); the copy follows once the browser is closed"
     exit 0
   fi
-  rm -rf "$DEST/firefox.old"
+  rm -rf "$DEST/.output-firefox.old"
   # The system may be putting its new Firefox in place at this moment, and a
   # copy of half the old one and half the new one never starts. So a copy
   # counts only if the system's files are the same after it as before it.
@@ -86,19 +86,19 @@ if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja"
   files() { (cd "$SRC" && find . -type f -printf '%P %s %T@ %C@\n' | sort | cksum); }
   whole=no
   for try in 1 2 3; do
-    rm -rf "$DEST/firefox.new"
+    rm -rf "$DEST/.output-firefox.new"
     before=$(files)
-    if cp -a "$SRC" "$DEST/firefox.new" && sleep 1 && [ "$before" = "$(files)" ]; then whole=yes; break; fi
+    if cp -a "$SRC" "$DEST/.output-firefox.new" && sleep 1 && [ "$before" = "$(files)" ]; then whole=yes; break; fi
     [ -x "$DEST/firefox/$BIN" ] && break
     sleep 5
   done
   if [ $whole = yes ]; then
-    [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/firefox.old"
-    mv "$DEST/firefox.new" "$DEST/firefox"
-    rm -rf "$DEST/firefox.old" "$DEST/profile/startupCache"
+    [ -d "$DEST/firefox" ] && mv "$DEST/firefox" "$DEST/.output-firefox.old"
+    mv "$DEST/.output-firefox.new" "$DEST/firefox"
+    rm -rf "$DEST/.output-firefox.old" "$DEST/profile/startupCache"
     echo "[output-browser] firefox: copy is now $(ver "$DEST/firefox")"
   else
-    rm -rf "$DEST/firefox.new"
+    rm -rf "$DEST/.output-firefox.new"
     [ -x "$DEST/firefox/$BIN" ] || { echo "[output-browser] firefox: couldn't copy the system's; try again in a minute"; exit 1; }
     echo "[output-browser] firefox: the system's is changing or didn't copy; staying on $(ver "$DEST/firefox")"
   fi

@@ -33,7 +33,7 @@ if [ "$DEST" = "$OWN" ]; then rm -rf "$DEST/firefox" "$DEST/firefox-own"
 elif [ -e "$DEST/firefox/output-browser-gecko" ]; then rm -rf "$DEST/firefox"; fi
 rm -rf "$DEST/refresh-firefox.sh" "$DEST/run.sh" "$DEST/workspace-helper.py" "$DEST/output-browser-gecko.desktop"
 if [ "$ALL" = 1 ]; then
-  if [ "$DEST" = "$OWN" ]; then
+  if [ "$DEST" = "$OWN" ] || { [ "${DEST##*/}" = output-browser-gecko ] && [ -f "$DEST/.output-browser" ]; }; then
     rm -rf "$DEST"
   else
     # A folder the person chose may hold things of their own beside Output's:
@@ -45,9 +45,12 @@ if [ "$ALL" = 1 ]; then
     for f in config-prefs.js config.js policies.json default16.png default32.png default48.png default64.png default128.png; do
       rm -f "$DEST/kit/$f"
     done
+    for f in firefox-own firefox.old firefox.new; do
+      if [ -e "$DEST/$f/output-browser-gecko" ] || [ -x "$DEST/$f/output-browser" ]; then rm -rf "${DEST:?}/$f"; fi
+    done
     rm -rf "$DEST/update"/output-*
     rmdir "$DEST/profiles" "$DEST/kit" "$DEST/update" 2>/dev/null || true
-    for own in .output-incoming .output-update .output-browser profiles.json profiles.json.tmp \
+    for own in .output-incoming .output-update .output-firefox.old .output-firefox.new .output-browser profiles.json profiles.json.tmp \
       site-icons saved-sites.json saved-sites.json.tmp workspace.json run.log run.log.old \
       cache-stamp chrome-stamp default-browser-asked output-browser.svg uninstall.sh; do
       rm -rf "${DEST:?}/$own"

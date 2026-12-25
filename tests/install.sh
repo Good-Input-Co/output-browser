@@ -36,7 +36,7 @@ S
 chmod +x "$T/bin/cp"
 PATH="$T/bin:$PATH" bash "$KIT/refresh-firefox.sh" > "$T/log" 2>&1; ok $? "opening while Firefox updates still works"
 [ "$(cat "$KIT/firefox/libxul.so")" = "$(cat "$KIT/firefox/omni.ja")" ]; ok $? "and the copy is never half of each"
-[ ! -e "$KIT/firefox.new" ]; ok $? "with nothing left over"
+[ ! -e "$KIT/.output-firefox.new" ] && [ ! -e "$KIT/.output-firefox.old" ]; ok $? "with nothing left over"
 bash "$KIT/refresh-firefox.sh" > "$T/log" 2>&1
 [ "$(cat "$KIT/firefox/libxul.so")$(cat "$KIT/firefox/omni.ja")" = 22 ]; ok $? "the next start has the new Firefox"
 
@@ -80,6 +80,7 @@ grep -q "^Exec=\"$SUB/run.sh\"" "$XDG_DATA_HOME/applications/output-browser-geck
 echo kept > "$SUB/profile/places.sqlite"
 bash "$HERE/install.sh" "$MINE/" > "$T/log" 2>&1 && [ ! -e "$SUB/output-browser-gecko" ] && [ -f "$SUB/profile/places.sqlite" ]; ok $? "installing there again updates it in place"
 bash "$HERE/install.sh" "$SUB" > "$T/log" 2>&1 && [ ! -e "$SUB/output-browser-gecko" ]; ok $? "as does its own update"
+mkdir -p "$SUB/firefox-own" "$SUB/firefox.old" "$SUB/firefox.new"
 bash "$HERE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; ok $? "it is removed from there with its profile"
 [ ! -e "$SUB" ] && [ "$theirs" = "$(all_of "$MINE")" ]; ok $? "leaving the other things as they were"
 bash "$HERE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; [ $? != 0 ] && [ "$theirs" = "$(all_of "$MINE")" ]; ok $? "and a folder without Output is refused, untouched"
@@ -93,6 +94,8 @@ rm "$OLD/.output-browser"; echo kept > "$OLD/profile/places.sqlite"
 mkdir -p "$OLD/another-app" "$OLD/update" "$OLD/incoming" "$OLD/profiles/theirs" "$OLD/profiles/p1/chrome"
 for n in another-app update incoming profiles/theirs kit; do echo theirs > "$OLD/$n/theirs"; done
 touch "$OLD/profiles/p1/chrome/output.uc.js"
+mkdir "$OLD/firefox.old" "$OLD/firefox.new" "$OLD/firefox-own"
+echo theirs > "$OLD/firefox.old/theirs"; for n in firefox.new firefox-own; do touch "$OLD/$n/output-browser-gecko"; done
 theirs=$(find "$OLD" -name theirs -type f | sort)
 bash "$HERE/install.sh" "$OLD" > "$T/log" 2>&1 && [ ! -e "$OLD/output-browser-gecko" ] && [ "$(cat "$OLD/profile/places.sqlite")" = kept ]; ok $? "one already loose in a folder is updated where it is"
 [ "$theirs" = "$(find "$OLD" -name theirs -type f | sort)" ]; ok $? "with the other things there"
