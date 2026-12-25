@@ -37,7 +37,11 @@
   const iconBtn = (d, label, fn) => { const b = button("x", [svg(d)], fn); b.setAttribute("aria-label", label); b.title = label; return b; };
   // A step that can't be undone asks first, in a sheet over the page with
   // Cancel beside the step (OB.ask).
-  const sure = (label, again, fn, cls, detail) => pill(label, () => OB.ask(again + "?", detail, again, fn), cls);
+  const sure = (label, again, fn, cls, detail) => pill(label, () => OB.ask(again + "?", typeof detail === "function" ? detail() : detail, again, fn), cls);
+  // What syncs is deleted from the person's other devices too: the question
+  // says so while this profile syncs it.
+  const alsoElsewhere = (engine, what) => () => prefs.getStringPref("services.sync.username", "") && prefs.getBoolPref("services.sync.engine." + engine, false)
+    ? what + " sync, so this deletes from your other devices too. It can't be undone." : "";
   function field(placeholder, value, opts = {}) {
     const i = el("input", "field" + (opts.wide ? " wide" : ""));
     i.placeholder = placeholder || "";
@@ -503,7 +507,7 @@
   }
   let openLogin = "";
   P.pages.logins = { sec: "key", t: "Saved passwords", s: "Sign-ins Output fills in for you.", draw: async (body, ctx) => {
-    const logins = (await Services.logins.getAllLogins()).sort((a, b) => OB.host(a.origin).localeCompare(OB.host(b.origin)));
+    const logins = (await S().savedLogins()).sort((a, b) => OB.host(a.origin).localeCompare(OB.host(b.origin)));
     const [fl, fi] = find("Find a sign-in", t => fill(t));
     const top = el("div", "acts");
     top.append(fl, pill("Add a password", () => addForm()), pill("Import…", () => pickFile("Import passwords", Ci.nsIFilePicker.modeOpen, [["CSV", "*.csv"]], async f => {
@@ -545,7 +549,7 @@
         try { await changeLogins("modifyLogin", lg, n); }
         catch (e) { log("settings: sign-in " + e); msg.textContent = "It couldn't be saved."; return; }
         ctx.redraw();
-      }, "w"), sure("Delete", "Delete", async () => { await changeLogins("removeLogin", lg); openLogin = ""; ctx.redraw(); }));
+      }, "w"), sure("Delete", "Delete", async () => { await changeLogins("removeLogin", lg); openLogin = ""; ctx.redraw(); }, "", alsoElsewhere("passwords", "Passwords")));
       d.append(a, msg);
       return d;
     }
@@ -592,7 +596,7 @@
     fill("");
     if (logins.length) {
       const a = el("div", "acts");
-      a.append(sure("Delete all…", "Delete every password", async () => { await changeLogins("removeAllUserFacingLogins"); ctx.redraw(); }));
+      a.append(sure("Delete all…", "Delete every password", async () => { await changeLogins("removeAllUserFacingLogins"); ctx.redraw(); }, "", alsoElsewhere("passwords", "Passwords")));
       body.append(a);
     }
   } };
@@ -670,7 +674,7 @@
         if (rec) await st.addresses.update(rec.guid, out, true); else await st.addresses.add(out);
         openAddr = ""; ctx.redraw();
       }, "w"));
-      if (rec) a.append(sure("Delete", "Delete", async () => { await st.addresses.remove(rec.guid); openAddr = ""; ctx.redraw(); }));
+      if (rec) a.append(sure("Delete", "Delete", async () => { await st.addresses.remove(rec.guid); openAddr = ""; ctx.redraw(); }, "", alsoElsewhere("addresses", "Addresses")));
       d.append(a);
       return d;
     };
@@ -695,7 +699,7 @@
       const num = String(c["cc-number"] || "").replace(/\*/g, "•");
       const r = row((c["cc-type"] ? c["cc-type"][0].toUpperCase() + c["cc-type"].slice(1) + " " : "") + num.slice(-8),
         [c["cc-name"], c["cc-exp-month"] && c["cc-exp-year"] ? "Expires " + String(c["cc-exp-month"]).padStart(2, "0") + "/" + c["cc-exp-year"] : ""].filter(Boolean).join(" · "),
-        sure("Delete", "Delete", async () => { await st.creditCards.remove(c.guid); ctx.redraw(); }));
+        sure("Delete", "Delete", async () => { await st.creditCards.remove(c.guid); ctx.redraw(); }, "", alsoElsewhere("creditcards", "Cards")));
       l.append(r);
     }
     if (!all.length) l.append(empty("No saved cards. Output offers to save one when you pay on a site."));

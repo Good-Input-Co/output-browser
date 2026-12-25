@@ -440,7 +440,7 @@
         sw("Fill in usernames and passwords automatically", "", "signon.autofillForms", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
         sw("Suggest strong passwords", "", "signon.generation.enabled", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
         sw("Alerts about passwords for breached websites", "", "signon.management.page.breach-alerts.enabled", true, { dep: "signon.rememberSignons", depName: "Ask to save passwords" }),
-        go("Saved passwords", "", "logins", { sub: async () => { const n = (await Services.logins.getAllLogins()).length; return n + (n === 1 ? " sign-in" : " sign-ins"); } }),
+        go("Saved passwords", "", "logins", { sub: async () => { const n = (await OBS.savedLogins()).length; return n + (n === 1 ? " sign-in" : " sign-ins"); } }),
         go("Primary password", "Protects saved passwords on this device", "primary", { sub: async () => {
           return Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(Ci.nsIPKCS11Token).hasPassword ? "On: protects saved passwords on this device" : "Off";
         } })]],
@@ -541,17 +541,17 @@
             set("browser.ai.control.default", v ? "available" : "blocked");
             set("extensions.ml.enabled", v);
             const m = await aiManager();
-            // The chatbot and the smart window aren't in Output: never turned on.
+            // Output keeps these off (user.js): never turned on.
             for (const f of Object.values(m?.features || {}))
-              if (!v || !["sidebarChatbot", "smartWindow"].includes(f)) aiSet(f, v);
+              if (!v || !["sidebarChatbot", "smartWindow", "smartTabGroups", "linkPreviewKeyPoints"].includes(f)) aiSet(f, v);
           },
           show: () => has("browser.ai.control.default") }),
         sw("Allow AI features", "Firefox's machine learning engine", "browser.ml.enable", true, { show: () => !has("browser.ai.control.default") })]],
       ["On this computer", [
         aiRow("Translations", "Pages translated on this computer", "translations"),
         aiRow("Image descriptions in PDFs", "Alt text written on this computer", "pdfjsAltText"),
-        aiRow("Suggest tab group names", "", "smartTabGroups"),
-        aiRow("Link previews", "A summary when you hold a link", "linkPreviewKeyPoints"),
+        info("Suggest tab group names", "Output keeps this Firefox feature off", "Off"),
+        info("Link previews", "Output keeps this Firefox feature off", "Off"),
         aiRow("Speech recognition", "", "speechRecognition")]],
     ], [
       ["Using an online service", [
@@ -883,6 +883,9 @@
   // Shared with the pages of their own (settings-pages.js).
   window.OBS = Object.assign(window.OBS || {}, {
     get, set, has, own, locked, firefox, openTab, restart, svg, I, rowEl, groupEl, draw, sw, seg, pick, btn, info, go, text, colour, S, SYNC_GROUPS,
+    // The account's own sync keys are kept among the passwords; deleting them
+    // would break sync, so they are never listed or counted.
+    savedLogins: async () => (await Services.logins.getAllLogins()).filter(l => l.origin !== "chrome://FirefoxAccounts"),
     acceptLangs: () => {
       let v = "";
       try { v = prefs.getComplexValue("intl.accept_languages", Ci.nsIPrefLocalizedString).data; } catch (e) { v = get("intl.accept_languages", ""); }
