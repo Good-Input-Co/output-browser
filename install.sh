@@ -197,7 +197,8 @@ fi
 # running and lose the link.
 for _ in \$(seq 700); do
   OLD=\$(cat "\$PROF/ob-closing" 2>/dev/null) && [ -n "\$OLD" ] || break
-  tr '\\0' ' ' < "/proc/\$OLD/cmdline" 2>/dev/null | grep -qF "$DEST/firefox/" || break
+  [ "\$(readlink "\$PROF/lock" 2>/dev/null | sed 's/.*+//')" = "\$OLD" ] || break
+  { tr '\\0' ' ' < "/proc/\$OLD/cmdline"; } 2>/dev/null | grep -qF "$DEST/firefox/" || break
   sleep 0.1
 done
 # The desktop's Workspaces and the current one, for Space follows Workspace,

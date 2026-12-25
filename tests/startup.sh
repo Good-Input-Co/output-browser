@@ -52,9 +52,12 @@ grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs s
 # With Output's window script missing altogether, the tabs are still there:
 # the styles put them away only once the script has started.
 grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }
+# A mark left by the last close is gone once Output runs: kept, it would hold
+# up every link opened from another app.
+echo 1 > "$KIT/profile/ob-closing"
 # Every part of Firefox that Output calls by name is still there.
 OB_SCOPED=1 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_HEADLESS=1 timeout 120 "$KIT/run.sh" --headless --marionette about:blank >/dev/null 2>&1 &
-timeout 110 python3 "$HERE/tests/reach.py" --close || { echo "startup: a button of Output's would do nothing on this Firefox"; fail=1; }
+timeout 110 python3 "$HERE/tests/reach.py" --close || { echo "startup: something of Output's would not work on this Firefox"; fail=1; }
 # A private window with a page, a name and words of its own on the console:
 # closed, nothing of it is left in the install folder, the log included. It is
 # opened while that last Output is still closing, which takes it longer than
