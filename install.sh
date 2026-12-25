@@ -136,7 +136,8 @@ rm -rf "$DEST/profile/startupCache"
 # that cache as it quits, so the next fresh start clears it again (run.sh).
 date +%s%N > "$DEST/chrome-stamp"
 # Older versions wrote page names in the log, those of private windows too.
-[ ! -f "$DEST/run.log" ] || : > "$DEST/run.log"
+# An update restarts without the launcher, so the log is made private here too.
+[ ! -f "$DEST/run.log" ] || { : > "$DEST/run.log"; chmod 600 "$DEST/run.log"; }
 rm -f "$DEST/run.log.old"
 sed "s|@START@|file://$DEST/profile/chrome/start.html|" "$HERE/profile/user.js" > "$DEST/profile/user.js"
 cat > "$DEST/run.sh" <<RUN
