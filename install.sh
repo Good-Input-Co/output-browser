@@ -6,13 +6,22 @@
 #   - its own profile in <folder>/profile,
 #   - its launcher in the app drawer, and the Output icon in the icon theme.
 #   bash install.sh [folder]        (default ~/.local/share/output-browser-gecko)
+# A folder that already holds other things gets a folder of Output's own
+# inside it, output-browser-gecko, so nothing there is mixed with Output's.
 # Run it again after changing the kit: it refreshes our files and keeps the
 # profile's own data (sign-ins, extensions, history).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 # Its own folder. ~/.local/share/output-browser held an earlier engine's
 # data and is never touched.
-DEST=${1:-${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko}
+OWN=${XDG_DATA_HOME:-$HOME/.local/share}/output-browser-gecko
+DEST=${1:-$OWN}
+# Whether Output is, or was, installed straight into a folder: its launcher is
+# there, or a profile kept from it, or the mark every install leaves.
+has_output() {
+  [ -f "$1/.output-browser" ] || grep -qs output-browser-gecko "$1/run.sh" ||
+    { [ -f "$1/profile/chrome/output.uc.js" ] && { [ -f "$1/kit/policies.json" ] || [ -f "$1/profile/prefs.js" ]; }; }
+}
 # Where the system keeps Firefox: Arch and Debian /usr/lib/firefox, Fedora and
 # openSUSE /usr/lib64/firefox, ESR builds firefox-esr, Mozilla's tarball /opt.
 if [ -z "${FIREFOX_DIR:-}" ]; then
@@ -24,11 +33,25 @@ SRC=${FIREFOX_DIR:-/usr/lib/firefox}
 # The program is "firefox" in Mozilla's builds and "output-browser" in Output's own.
 BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
 [ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox found (looked in /usr/lib, /usr/lib64 and /opt). Install firefox, or set FIREFOX_DIR."; exit 1; }
+mkdir -p "$DEST"
+DEST=$(cd "$DEST" && pwd)
+# Output's parts have everyday names (firefox, profile, update), so in a folder
+# with other things they could be someone's own. An Output already loose in
+# such a folder stays where it is and is updated there.
+if [ "$DEST" != "$OWN" ] && [ -n "$(ls -A "$DEST")" ] && ! has_output "$DEST"; then
+  DEST="$DEST/output-browser-gecko"
+  if [ -n "$(ls -A "$DEST" 2>/dev/null)" ] && ! has_output "$DEST"; then
+    echo "$DEST already holds something else. Nothing was changed. Choose another folder."
+    exit 1
+  fi
+  echo "That folder holds other things, so Output goes in a folder of its own: $DEST"
+fi
 mkdir -p "$DEST/kit"
+: > "$DEST/.output-browser"
 # The new files are copied beside the old ones first and moved into place
 # further down, so a full disk stops the install here, with the browser that
 # was there still whole.
-IN="$DEST/incoming"
+IN="$DEST/.output-incoming"
 trap 'rm -rf "$IN"' EXIT
 rm -rf "$IN"; mkdir "$IN"
 cp "$HERE"/profile/chrome/* "$IN/" || { echo "Couldn't copy Output's files to $DEST. Nothing was changed."; exit 1; }

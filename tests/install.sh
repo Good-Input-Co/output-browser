@@ -66,13 +66,40 @@ sleep 1; [ ! -e "$T/reopened" ]; ok $? "a restart waits for this window to close
 for n in $(seq 40); do [ -e "$T/reopened" ] && break; sleep 0.5; done
 [ -e "$T/reopened" ]; ok $? "and comes back though another profile's window is open"
 
-# Output in a folder of the person's own, with their things beside it.
+# Output in a folder of the person's own, with their things beside it under
+# the very names Output's parts have.
 kill $other 2>/dev/null; pkill -P $other 2>/dev/null
-MINE="$T/home/Apps"; mkdir -p "$MINE/another-app"; echo theirs > "$MINE/another-app/file"
+MINE="$T/home/Apps"; SUB="$MINE/output-browser-gecko"
+for n in firefox profile profiles/work update kit incoming; do mkdir -p "$MINE/$n"; echo "$n" > "$MINE/$n/theirs"; done
+printf '#!/bin/sh\n' > "$MINE/firefox/firefox"; echo theirs > "$MINE/run.sh"
+all_of() { (cd "$1" && find . -path ./output-browser-gecko -prune -o -type f -print | sort | xargs cksum); }
+theirs=$(all_of "$MINE")
 bash "$HERE/install.sh" "$MINE" > "$T/log" 2>&1; ok $? "it installs into a folder that holds other things"
-bash "$MINE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; ok $? "and is removed from it with its profile"
-[ "$(cat "$MINE/another-app/file" 2>/dev/null)" = theirs ]; ok $? "leaving the other things there"
-[ "$(ls -A "$MINE")" = another-app ]; ok $? "and nothing of Output's"
+[ -x "$SUB/run.sh" ] && [ "$theirs" = "$(all_of "$MINE")" ]; ok $? "in a folder of its own there, touching none of them"
+grep -q "^Exec=\"$SUB/run.sh\"" "$XDG_DATA_HOME/applications/output-browser-gecko.desktop"; ok $? "and the launcher opens that one"
+echo kept > "$SUB/profile/places.sqlite"
+bash "$HERE/install.sh" "$MINE/" > "$T/log" 2>&1 && [ ! -e "$SUB/output-browser-gecko" ] && [ -f "$SUB/profile/places.sqlite" ]; ok $? "installing there again updates it in place"
+bash "$HERE/install.sh" "$SUB" > "$T/log" 2>&1 && [ ! -e "$SUB/output-browser-gecko" ]; ok $? "as does its own update"
+bash "$HERE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; ok $? "it is removed from there with its profile"
+[ ! -e "$SUB" ] && [ "$theirs" = "$(all_of "$MINE")" ]; ok $? "leaving the other things as they were"
+bash "$HERE/uninstall.sh" --all "$MINE" > "$T/log" 2>&1; [ $? != 0 ] && [ "$theirs" = "$(all_of "$MINE")" ]; ok $? "and a folder without Output is refused, untouched"
+mkdir -p "$SUB"; echo theirs > "$SUB/file"
+bash "$HERE/install.sh" "$MINE" > "$T/log" 2>&1; [ $? != 0 ] && [ "$(ls -A "$SUB")" = file ]; ok $? "nor does it install over a folder of that name that isn't its own"
+
+# An Output from before, loose among other things, with no mark.
+OLD="$T/home/Old"; mkdir "$OLD"
+bash "$HERE/install.sh" "$OLD" > "$T/log" 2>&1 && [ -x "$OLD/run.sh" ]; ok $? "an empty folder is used as it is"
+rm "$OLD/.output-browser"; echo kept > "$OLD/profile/places.sqlite"
+mkdir -p "$OLD/another-app" "$OLD/update" "$OLD/incoming" "$OLD/profiles/theirs" "$OLD/profiles/p1/chrome"
+for n in another-app update incoming profiles/theirs kit; do echo theirs > "$OLD/$n/theirs"; done
+touch "$OLD/profiles/p1/chrome/output.uc.js"
+theirs=$(find "$OLD" -name theirs -type f | sort)
+bash "$HERE/install.sh" "$OLD" > "$T/log" 2>&1 && [ ! -e "$OLD/output-browser-gecko" ] && [ "$(cat "$OLD/profile/places.sqlite")" = kept ]; ok $? "one already loose in a folder is updated where it is"
+[ "$theirs" = "$(find "$OLD" -name theirs -type f | sort)" ]; ok $? "with the other things there"
+rm "$OLD/.output-browser"; bash "$OLD/uninstall.sh" "$OLD" > "$T/log" 2>&1
+bash "$HERE/install.sh" "$OLD" > "$T/log" 2>&1 && [ ! -e "$OLD/output-browser-gecko" ] && [ "$(cat "$OLD/profile/places.sqlite")" = kept ]; ok $? "removed with its profile kept, installing again brings it back"
+bash "$OLD/uninstall.sh" --all "$OLD" > "$T/log" 2>&1; ok $? "and it can be removed whole"
+[ "$theirs" = "$(find "$OLD" -type f | sort)" ]; ok $? "with only the other things left"
 bash "$HERE/uninstall.sh" --all > "$T/log" 2>&1; [ ! -e "$KIT" ]; ok $? "its own folder goes whole"
 [ $fail = 0 ] && echo "install: all checks passed"
 exit $fail

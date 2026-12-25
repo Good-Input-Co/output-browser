@@ -104,6 +104,9 @@ Nothing of your own Firefox changes: Output keeps a private copy of it and a
 profile of its own in `~/.local/share/output-browser-gecko`. It appears in your
 app launcher as **Output Browser**.
 
+Another folder can be given: `bash install.sh ~/Apps`. If it already holds other
+things, Output goes in a folder of its own inside it.
+
 The first time, it asks whether to make Output your default browser, so links
 from other apps open in it. It asks once; uninstalling gives the default back.
 
