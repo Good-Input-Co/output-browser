@@ -211,6 +211,9 @@
       // The same Firefox this install was made with (the system's, or Output's own build).
       const from = fromDir();
       const env = ["OUTPUT_DEFAULT=no"]; if (from) env.push("FIREFOX_DIR=" + from);
+      // The Firefox is brought here (staged above), so the installer doesn't
+      // fetch it a second time.
+      if (staged) env.push("OUTPUT_FIREFOX_FETCH=no");
       if (!(await run([...env, "bash", PathUtils.join(src, "install.sh"), kit()], "install of " + latest.v))) throw new Error("install");
       if (staged) await swapFirefox(staged);
       await IOUtils.remove(dir, { recursive: true, ignoreAbsent: true });

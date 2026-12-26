@@ -23,7 +23,7 @@ for page in ("start.html", "saved.html"):
         print("FAIL:", page, "script", i); bad = 1
 sys.exit(bad)
 PY
-for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh installer/build.sh installer/AppRun tests/startup.sh tests/install.sh; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
+for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh installer/build.sh installer/AppRun tests/startup.sh tests/install.sh tests/firefox-fetch.sh; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
 # user.js is read again at every start, so a setting Output's Settings can
 # change must not be in it, or the person's choice goes back at each start.
 python3 - <<'PY' || { echo "FAIL: profile/user.js sets a pref that Settings changes; make it a defaultPref in autoconfig/config.js"; fail=1; }

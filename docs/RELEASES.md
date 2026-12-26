@@ -13,6 +13,11 @@ installer included.
 2. On the build computer, build Output's own Firefox from that commit
    (`bash build/build.sh <firefox-version>`, about an hour; see
    `build/README.md`). It prints the package's path.
+   Write the package's version and sha256 into
+   `installer/firefox-release.txt` (`162.0.2 <sha256>`) and commit it: an
+   update from inside an older Output runs this release's `install.sh`, which
+   downloads that package, checks it against the sha256 and keeps it as
+   Output's own Firefox for the next start (`tests/firefox-fetch.sh`).
 3. Tag the commit `v<version>` and make a **draft** release from the tag.
    Put the package on the draft:
    `gh release upload v<version> <package> --repo Good-Input-Co/output-browser`.

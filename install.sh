@@ -30,6 +30,9 @@ if [ -z "${FIREFOX_DIR:-}" ]; then
   done
 fi
 SRC=${FIREFOX_DIR:-/usr/lib/firefox}
+# Output's own Firefox left aside by an update that stopped part way goes
+# back before anything looks for it (fetch_firefox, further down).
+case "$SRC" in */firefox-own) [ ! -e "$SRC" ] && [ -d "$SRC.old" ] && mv "$SRC.old" "$SRC" && echo "[output-browser] firefox: put the kept Firefox back" ;; esac
 # The program is "firefox" in Mozilla's builds and "output-browser" in Output's own.
 BIN_NAME=firefox; [ -x "$SRC/firefox" ] || BIN_NAME=output-browser
 [ -x "$SRC/$BIN_NAME" ] || { echo "No Firefox found (looked in /usr/lib, /usr/lib64 and /opt). Install firefox, or set FIREFOX_DIR."; exit 1; }
@@ -123,6 +126,58 @@ cp "$DEST/kit/policies.json" "$F/distribution/policies.json"
 for n in 16 32 48 64 128; do cp "$DEST/kit/default$n.png" "$F/browser/chrome/icons/default/default$n.png"; done
 REFRESH
 chmod +x "$DEST/refresh-firefox.sh"
+# Output's own Firefox, when the install runs on one, comes from Output's
+# releases. installer/firefox-release.txt names the release's Firefox:
+#   <version> <sha256 of the package> [address]
+# When the kept Firefox (<folder>/firefox-own) is older, the package is
+# downloaded, checked against that sha256, unpacked and moved in whole. An
+# update from inside Output runs this file, so this is how an older Output's
+# update brings the new Firefox. Anything that goes wrong leaves the kept
+# Firefox as it was and the install carries on; the system's Firefox is
+# never touched. The launcher copies the new one in at the next start.
+OWN_FF="$DEST/firefox-own"
+fetch_firefox() {
+  local spec want sum url have tmp free
+  # A browser that stopped between the two moves below left the old one aside.
+  if [ ! -e "$OWN_FF" ] && [ -d "$OWN_FF.old" ]; then mv "$OWN_FF.old" "$OWN_FF" && echo "[output-browser] firefox: put the kept Firefox back"; fi
+  [ "$SRC" = "$OWN_FF" ] || return 0
+  # Output's own updater has brought and checked the release's Firefox itself.
+  [ "${OUTPUT_FIREFOX_FETCH:-yes}" = no ] && return 0
+  spec=$(grep -v '^#' "$HERE/installer/firefox-release.txt" 2>/dev/null | head -1) || true
+  read -r want sum url <<< "$spec" || true
+  [ -n "${want:-}" ] && [ -n "${sum:-}" ] || return 0
+  url=${url:-https://github.com/Good-Input-Co/output-browser/releases/download/v$(tr -d ' \n' < "$HERE/VERSION")/output-browser-$want.en-US.linux-x86_64.tar.xz}
+  have=$(sed -n 's/^Version=//p' "$OWN_FF/application.ini" 2>/dev/null | head -1)
+  [ "$have" = "$want" ] && return 0
+  [ "$(printf '%s\n%s\n' "$have" "$want" | sort -V | tail -1)" = "$want" ] || return 0
+  command -v curl >/dev/null || { echo "[output-browser] firefox: no curl, so Firefox $want waits for the installer"; return 0; }
+  # The package, unpacked, and the Firefox it replaces for a moment: about
+  # 600 MB.
+  free=$(df -Pk "$DEST" 2>/dev/null | awk 'NR==2 { print $4 }')
+  if [ -n "$free" ] && [ "$free" -lt 600000 ]; then echo "[output-browser] firefox: too little disk space for Firefox $want; staying on $have"; return 0; fi
+  tmp="$DEST/.output-firefox-fetch"
+  rm -rf "$tmp"; mkdir -p "$tmp/ff"
+  if ! curl -fsSL --retry 2 --connect-timeout 20 --max-time 600 -o "$tmp/pkg" "$url"; then
+    echo "[output-browser] firefox: couldn't download Firefox $want; staying on $have"; rm -rf "$tmp"; return 0
+  fi
+  if [ "$(sha256sum "$tmp/pkg" | cut -d' ' -f1)" != "$sum" ]; then
+    echo "[output-browser] firefox: the download of Firefox $want doesn't match its check; staying on $have"; rm -rf "$tmp"; return 0
+  fi
+  if ! tar -xJf "$tmp/pkg" -C "$tmp/ff" --strip-components=1 2>/dev/null ||
+     [ "$(sed -n 's/^Version=//p' "$tmp/ff/application.ini" 2>/dev/null | head -1)" != "$want" ] || [ ! -x "$tmp/ff/output-browser" ]; then
+    echo "[output-browser] firefox: Firefox $want didn't unpack whole; staying on $have"; rm -rf "$tmp"; return 0
+  fi
+  rm -f "$tmp/pkg"
+  rm -rf "$OWN_FF.old"
+  if mv "$OWN_FF" "$OWN_FF.old" && mv "$tmp/ff" "$OWN_FF"; then
+    rm -rf "$OWN_FF.old"
+    echo "[output-browser] firefox: Firefox $want is kept for the next start (was $have)"
+  else
+    [ -e "$OWN_FF" ] || mv "$OWN_FF.old" "$OWN_FF"
+    echo "[output-browser] firefox: couldn't move Firefox $want in; staying on $have"
+  fi
+  rm -rf "$tmp"
+}
 "$DEST/refresh-firefox.sh"
 mkdir -p "$DEST/profile/chrome"
 mv -f "$IN"/* "$DEST/profile/chrome/"
@@ -326,3 +381,7 @@ case "$ANSWER" in [yY]*) is_default || make_default ;; esac
 # On the PATH as output-browser-gecko, for Search and other apps.
 BIN="$HOME/.local/bin"; mkdir -p "$BIN"; ln -sf "$DEST/run.sh" "$BIN/output-browser-gecko"
 echo "Ready: $DEST/run.sh"
+# Last of all, once Output's files are whole: the Firefox download can take
+# minutes, and a browser closed or a computer asleep in that time must not
+# leave new files under old scripts.
+fetch_firefox || true
