@@ -271,9 +271,10 @@ for _ in \$(seq 700); do
 done
 # The desktop's Workspaces and the current one, for Space follows Workspace,
 # kept in workspace.json beside this file while the browser runs. The helper
-# is given this script's process, which becomes the browser's just below.
+# is given this script's process, which becomes the browser's just below,
+# and the profile, whose lock names the browser again after a restart.
 if command -v python3 >/dev/null && command -v busctl >/dev/null && command -v dbus-monitor >/dev/null; then
-  python3 "$DEST/workspace-helper.py" "$DEST/workspace.json" "\$\$" >> "\$LOG" 2>&1 &
+  python3 "$DEST/workspace-helper.py" "$DEST/workspace.json" "\$\$" "\$PROF" >> "\$LOG" 2>&1 &
 fi
 # Firefox keeps ready-made copies of the browser's own scripts and styles.
 # The first start after an install with no copy of the browser running throws
