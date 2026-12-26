@@ -1,2 +1,3 @@
 # The Firefox package on this release: <version> <sha256> [address].
 # Filled in after the build (docs/RELEASES.md); empty, nothing is fetched.
+162.0.2 e6fdd7a18f61658a3af6a0fe28e35382f99e0fa87cdfed3c49586ce4692bae28
