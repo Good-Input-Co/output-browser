@@ -66,7 +66,8 @@ while True:
     except OSError:
         if follow() is None:
             sys.exit(0)
-        time.sleep(0.5)
+        # Another helper is serving this browser: look now and then.
+        time.sleep(2)
 
 
 def prop(name):

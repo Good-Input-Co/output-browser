@@ -24,8 +24,11 @@ printf '#!/bin/sh\nexec tail -n 0 -f "%s"\n' "$T/signals" > "$BIN/dbus-monitor"
 chmod +x "$BIN/busctl" "$BIN/dbus-monitor"
 # A stand-in browser: a process running from the kit's firefox folder that
 # holds the profile's lock, as Firefox does.
-cp "$(command -v sleep)" "$KIT/firefox/output-browser-gecko"
-browser() { "$KIT/firefox/output-browser-gecko" 600 & B=$!; ln -sfn "127.0.0.1:+$B" "$PROF/lock"; }
+# (A script, not a copy of sleep: some systems' sleep is one program of many,
+# which won't run under another name.)
+printf '#!/bin/sh\nwhile :; do sleep 1; done\n' > "$KIT/firefox/output-browser-gecko"
+chmod +x "$KIT/firefox/output-browser-gecko"
+browser() { "$KIT/firefox/output-browser-gecko" & B=$!; ln -sfn "127.0.0.1:+$B" "$PROF/lock"; }
 helper() { PATH="$BIN:$PATH" OB_WORKSPACE_GRACE=6 python3 "$HERE/helper/workspace-helper.py" "$KIT/workspace.json" "$1" "$PROF" >> "$T/helper.log" 2>&1 & }
 # Moves the desktop to a Workspace and says whether the browser's file followed.
 moves() {

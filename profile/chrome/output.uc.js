@@ -1449,10 +1449,13 @@
     // Firefox's tab menu works on the tab its opening touched, else on the
     // open tab: it sets that itself as the menu shows. So the menu is opened
     // from the held tab's own press or lift, and checked once it shows.
-    let heldTab = null;
+    // The mark lasts only for the menu just asked for: a menu that didn't
+    // open mustn't turn a later right-click on another tab to this one.
+    let heldTab = null, heldAt = 0;
     menu?.addEventListener("popupshowing", e => {
       if (e.target !== menu || !heldTab) return;
       const want = heldTab; heldTab = null;
+      if (Date.now() - heldAt > 1000 || !want.isConnected) return;
       if (TabContextMenu.contextTab !== want) {
         log("touch: hold menu was for another tab; set to the held one");
         TabContextMenu.contextTab = want;
@@ -1466,7 +1469,8 @@
         try { gBrowser.tabGroupMenu.openEditModal(grp); log("touch: hold menu for the folded group (" + how + ")"); return; }
         catch (err) { log("touch: group menu: " + err); }
       }
-      ourMenu = true; heldTab = tab;
+      ourMenu = true; heldTab = tab; heldAt = Date.now();
+      setTimeout(() => { if (heldTab === tab && Date.now() - heldAt >= 1000) heldTab = null; }, 1100);
       TabContextMenu.contextTab = tab;
       menu?.openPopupAtScreen(x, y, true, ev?.target?.closest?.(".tabbrowser-tab") === tab ? ev : null);
       log("touch: hold menu (" + how + ")" + (tab.selected ? "" : " on a tab you're not on"));
