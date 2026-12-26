@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Space follows Workspace's helper keeps serving the browser across the two
-# ways it used to stop: Help > Restart Output (the browser comes back as a new
-# process) and a close followed at once by a reopen (the closing browser's
-# helper was still finishing). KWin and the session bus are stand-ins.
+# Space follows Workspace's helper keeps serving the browser, one helper per
+# browser, across the ways it used to stop or pile up: Help > Restart Output
+# (the browser comes back as a new process), a close followed at once by a
+# reopen (the closing browser's helper was still finishing), and links opened
+# from other apps. KWin and the session bus are stand-ins.
 #   tests/workspace-helper.sh
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -54,7 +55,15 @@ browser; A=$B; helper "$A"; sleep 1
 moves desk-2 || { echo "workspace helper: never followed the desktop (second start)"; fail=1; }
 kill "$A"; rm -f "$PROF/lock"; browser; helper "$B"; sleep 10
 moves desk-1 || { echo "workspace helper: stopped after a quick close and reopen"; fail=1; }
-[ "$(pgrep -fc "helper/workspace-helper.py $KIT/")" -le 2 ] || { echo "workspace helper: more than one helper per browser"; fail=1; }
+[ "$(pgrep -fc "helper/workspace-helper.py $KIT/")" = 1 ] || { echo "workspace helper: $(pgrep -fc "helper/workspace-helper.py $KIT/") helpers left after a quick close and reopen"; fail=1; }
+
+# 3. Links opened from other apps: each starts the launcher, whose own
+# process hands the link to the running browser and ends at once.
+for _ in 1 2 3 4; do sh -c 'sleep 0.3' & helper $!; sleep 0.5; done
+sleep 5
+n=$(pgrep -fc "helper/workspace-helper.py $KIT/")
+[ "$n" = 1 ] || { echo "workspace helper: $n helpers for one browser after four links"; fail=1; }
+moves desk-2 || { echo "workspace helper: stopped after links from other apps"; fail=1; }
 
 [ "$fail" = 0 ] && echo "workspace helper: passed" || cat "$T/helper.log"
 exit "$fail"

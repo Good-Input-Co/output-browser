@@ -633,6 +633,15 @@
 #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-content { padding: 0 !important; justify-content: center !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab :is(.tab-label-container, .tab-close-button) { display: none !important; }
 #TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-icon-stack { margin: 0 !important; }
+/* The open tab is a square too, so with no icon of its own it shows the page
+   mark, in its own ink, rather than an empty square. */
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab:not([image]) .tab-icon-stack::after { display: block !important; }
+/* Folded, a small group is a small stack: its top square with the two colour
+   edges behind it, no wider than that, and no count to crowd the icon. */
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small][collapsed] {
+  flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+}
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small][collapsed] .tabbrowser-tab .tab-content[ob-n]::after { content: none !important; }
 /* Folded: only the name pill is left. No count; every tab in the group is
    hidden, the one you were on too (the page moves to a tab outside first). */
 #TabsToolbar tab-group[collapsed] { gap: 0 !important; }
@@ -824,6 +833,9 @@
   -moz-context-properties: fill; fill: var(--ob-sec);
 }
 #TabsToolbar .tabbrowser-tab[pending]:not([image]) .tab-icon-stack::after { opacity: .5; }
+/* The open tab takes its page's colour: there the mark takes the tab's own ink,
+   as a grey one would vanish on a white page's tab. */
+#TabsToolbar .tabbrowser-tab[selected]:not([image]) .tab-icon-stack::after { fill: currentColor !important; }
 
 /* ---- A tab whose page is unloaded (asleep until you tap it) shows a dimmed,
    grey icon and name. */

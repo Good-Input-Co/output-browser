@@ -6,7 +6,10 @@
 # One runs at a time; it ends with the browser. A browser that restarts
 # itself (Help > Restart Output) comes back as a new process, which takes
 # the profile's lock: the helper follows it there. A helper started while an
-# older one is still finishing waits for it, rather than leaving no helper.
+# older one is still finishing waits for it, rather than leaving no helper,
+# and leaves as soon as that one serves the same browser (a link opened from
+# another app starts the launcher, and so a helper, for a browser already
+# served).
 import fcntl, json, os, re, shlex, subprocess, sys, threading, time
 
 OUT, PID = sys.argv[1], int(sys.argv[2])
@@ -41,6 +44,26 @@ def successor():
     return pid if pid != PID and FILES in cmd else None
 
 
+# Which browser the helper holding the lock serves, for a helper waiting.
+SERVED = OUT + ".served"
+holding = False
+
+
+def serve():
+    tmp = SERVED + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(str(PID))
+    os.replace(tmp, SERVED)
+
+
+def served():
+    try:
+        with open(SERVED) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
 def follow():
     """The browser's process, the restarted one after a restart; None once closed."""
     global PID
@@ -51,7 +74,9 @@ def follow():
         n = successor()
         if n:
             PID = n
-            print("[output-browser] workspace: following the restarted browser", flush=True)
+            if holding:
+                serve()
+                print("[output-browser] workspace: following the restarted browser", flush=True)
             return PID
         if time.time() > until:
             return None
@@ -62,11 +87,13 @@ lock = open(OUT + ".lock", "w")
 while True:
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        holding = True
+        serve()
         break
     except OSError:
-        if follow() is None:
+        # Nothing to serve, or the helper holding the lock already serves it.
+        if follow() is None or served() == PID:
             sys.exit(0)
-        # Another helper is serving this browser: look now and then.
         time.sleep(2)
 
 

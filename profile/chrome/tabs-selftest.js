@@ -98,6 +98,18 @@
         await shown;
         is(editor.state === "open", "a right-click on a folded group didn't open its menu (" + editor.state + ")");
         is(row() && !row().hidden && row().getAttribute("label") === "Smaller tabs", "a folded group's menu has no Smaller tabs");
+        // Smaller tabs, folded: a small stack, no wider than its square and
+        // edges, its square showing a page mark where the page has no icon.
+        row()?.doCommand();
+        await wait(900);
+        const top = g.querySelector(".tabbrowser-tab[ob-top]") || piece;
+        const gw = g.getBoundingClientRect().width, tw = top.getBoundingClientRect().width;
+        is(gw > 0 && gw <= 50 && Math.abs(tw - 32) <= 1, "a small folded group is " + Math.round(gw) + " px wide, its square " + Math.round(tw) + " px");
+        // A page with no icon of its own (as a local file has).
+        const bare = t => { try { gBrowser.setIcon(t, null); } catch (e) {} t.removeAttribute("image"); };
+        const mark = t => getComputedStyle(t.querySelector(".tab-icon-stack"), "::after").display === "block";
+        bare(top); await wait(100);
+        is(mark(top), "a small folded group's square shows no icon");
         await hide(editor);
         shown = shows(editor);
         await hold(piece);
@@ -106,6 +118,15 @@
         is(tm.state === "closed", "a finger held on a folded group opened the tab menu");
         is(row() && !row().hidden, "a held group's menu has no Smaller tabs");
         await hide(editor); await hide(tm);
+        // Fanned, the open square with no icon of its own shows the mark too.
+        g.collapsed = false;
+        gBrowser.selectedTab = ta;
+        await wait(900);
+        bare(ta); await wait(100);
+        // In the tab's own ink, which suits its page's colour: a light grey
+        // mark on a white page's tab can't be seen.
+        const st = ta.querySelector(".tab-icon-stack"), ink = getComputedStyle(st).color, fill = getComputedStyle(st, "::after").fill;
+        is(ta.selected && mark(ta) && (fill === ink || fill === "currentcolor"), "the open tab of a small group shows no mark it can be seen by (" + fill + " on ink " + ink + ")");
       }
       for (const t of [ta, tb]) if (t.isConnected) gBrowser.removeTab(t, { animate: false });
       await wait(600);
