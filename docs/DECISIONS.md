@@ -64,17 +64,19 @@ groups and with pinned tabs.
 
 ## Groups fold to one piece
 
-A folded group is one tab: the page you were last on in it, with the group's
-colour as two edges behind it and how many tabs it holds. The colour alone
-marks it in the row; its name shows in its menu and on Shelves. A tap opens it
-in place, and a tap anywhere else folds it. A pinned tab added to a group
-unpins and joins it.
+A folded group is one tab. It shows the page you were last on in that group, with the
+group's color as two edges behind it, and how many tabs it holds.
+
+- Only the color marks the group in the tab row. Its name shows in its menu and on
+  Shelves.
+- A tap opens the group in place. A tap anywhere else folds it.
+- A pinned tab that you add to a group is unpinned and joins it.
 
 ## One gap everywhere in the tab row
 
-Every neighbour in the row, pinned tab, folded group, grouped tab, loose tab, the tab
-you're on, sits 6 px from the next. Each piece carries its gap after it; a
-tab inside a group carries it before.
+Everything in the tab row sits 6 px from the next: pinned tabs, folded groups, tabs in a
+group, other tabs and the tab you're on. Each keeps its gap after it. A tab inside a
+group keeps it before.
 
 Two gaps are different:
 

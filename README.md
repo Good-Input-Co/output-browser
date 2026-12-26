@@ -23,7 +23,7 @@ desktop. Works on its own; part of Shuffle for Plasma.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/groups-1225.jpg" alt="A blue tab group open and an orange one folded in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together fold into one piece: the page you were last on, the group's colour behind it and how many tabs it holds. Tap it to open them, tap anywhere else to fold them; a group can be saved to a Shelf and opened again later.</td>
+    <td width="50%" valign="top"><img src="assets/readme/features/groups-1225.jpg" alt="A blue tab group open and an orange one folded in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together fold into one: the page you were last on, with the group's color behind it and how many tabs it holds. Tap it to open the group, and tap anywhere else to fold it. You can save a group to a Shelf and open it again later.</td>
     <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button, which is Output's own icon.</td>
   </tr>
   <tr>
@@ -48,7 +48,7 @@ Firefox's keyboard shortcuts work too.
 | Move a tab | Hold it for a moment, then drag. With a mouse, drag |
 | A tab's menu | Hold a tab and lift, or right-click it |
 | Open or fold a group | Tap it to open it, or rest the mouse on it; tap anywhere else to fold it |
-| A group's menu (rename, colour, smaller tabs, save) | Hold the folded group, or right-click it |
+| A group's menu (rename, color, smaller tabs, save) | Hold the folded group, or right-click it |
 | Put a tab in a group | The tab's menu > Add tab to group |
 | Find an open tab | The ⌄ at the left of the tabs |
 | Mute a tab | Tap its speaker. If the tab is pinned, open it first, then tap it |

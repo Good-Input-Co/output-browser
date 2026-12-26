@@ -46,9 +46,9 @@ scripts into each window.
 | --- | --- |
 | `autoconfig/` | Firefox's own settings-file mechanism, in the private copy only. `config-prefs.js` turns it on. `config.js` loads `output.uc.js` into each window, sets defaults such as no usage reports to Mozilla, and locks Firefox's AI chatbot and Smart window off |
 | `policies/policies.json` | Firefox's policy file, read at every start. See [Defaults and locks](#defaults-and-locks) |
-| `profile/user.js` | The profile's own look and behaviour settings: dark theme, colours, session saving, no hover cards. |
-| `profile/chrome/output.uc.js` | The frame's behaviour, in each window: the slim row, the folding tab strip, touch holds and drags, groups (fold, menu, saved groups), pinned tabs, restart tidying, window fitting, and the address results surface. |
-| `profile/chrome/userChrome.css` | The frame's look: sizes, colours, the tab row's spacing, groups, pinned tabs, the address bar. |
+| `profile/user.js` | The profile's own look and behavior settings: dark theme, colors, session saving, no hover cards. |
+| `profile/chrome/output.uc.js` | The frame's behavior, in each window: the slim row, the folding tab strip, touch holds and drags, groups (fold, menu, saved groups), pinned tabs, restart tidying, window fitting, and the address results surface. |
+| `profile/chrome/userChrome.css` | The frame's look: sizes, colors, the tab row's spacing, groups, pinned tabs, the address bar. |
 | `look.css`, `look.js` | Output's colors, and the look chosen in Settings > Appearance: Dark, Light or Glass, and the highlight color |
 | `userContent.css` | The PDF viewer's toolbar, and the color of page scrollbars |
 | `groups.js` | How a group opens and folds, pinned groups, and each Space's own pinned tabs and groups |
