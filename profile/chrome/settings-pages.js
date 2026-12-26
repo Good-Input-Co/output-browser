@@ -925,7 +925,7 @@
   // Firefox underneath: its version, whether Output has been checked on it
   // (firefox-tested.txt holds the newest major version checked), and a
   // restart when a newer one waits.
-  function firefoxRow() {
+  function firefoxRow(watching) {
     const v = Services.appinfo.version, major = parseInt(v, 10);
     let tested = 0;
     try { const f = Services.dirsvc.get("UChrm", Ci.nsIFile); f.append("firefox-tested.txt"); if (f.exists()) tested = parseInt(readFile(f), 10) || 0; } catch (e) {}
@@ -936,7 +936,18 @@
     else if (tested && major > tested) note = "Firefox " + major + " is newer than Output has been checked on (" + tested + "). Tell us if anything looks wrong.";
     const ctl = [el("div", "val info", v + " · " + Services.appinfo.appBuildID)];
     if (U?.firefox) { note = "Firefox " + U.firefox + " is installed and waits for a restart. Your tabs come back."; ctl.push(pill("Restart", () => U.restartForFirefox())); }
-    return row("Firefox underneath", note, ...ctl);
+    const r = row("Firefox underneath", note, ...ctl);
+    // A page drawn before the window's update code is ready (a Help page
+    // brought back by a restart), or open while a Firefox comes to wait,
+    // redraws this row instead of keeping an old line.
+    if (!watching) {
+      let cur = r;
+      const again = () => { if (!cur.isConnected) return; const n = firefoxRow(true); cur.replaceWith(n); cur = n; };
+      if (U) U.watch(() => setTimeout(again, 0));
+      else { let n = 0; const t = setInterval(() => { if (win()?.obUpdates || ++n > 20) { clearInterval(t); if (win()?.obUpdates) { again(); win().obUpdates.watch(() => setTimeout(again, 0)); } } }, 1000); }
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) again(); });
+    }
+    return r;
   }
   function readFile(f) {
     const s = Cc["@mozilla.org/network/file-input-stream;1"].createInstance(Ci.nsIFileInputStream);
