@@ -930,8 +930,10 @@
     let tested = 0;
     try { const f = Services.dirsvc.get("UChrm", Ci.nsIFile); f.append("firefox-tested.txt"); if (f.exists()) tested = parseInt(readFile(f), 10) || 0; } catch (e) {}
     const U = win()?.obUpdates;
-    let note = "Your system's Firefox, updated with the system";
-    if (tested && major > tested) note = "Firefox " + major + " is newer than Output has been checked on (" + tested + "). Tell us if anything looks wrong.";
+    let note = U?.ownFirefox ? "Output's own Firefox, updated with Output's updates" : "Your system's Firefox, updated with the system";
+    // Output's own Firefox gets nothing from the system: an old one says so plainly.
+    if (U?.staleDays) note = "This Firefox was built " + Math.floor(U.staleDays / 7) + " weeks ago and may be missing security fixes. Update Output, or install the newest Output from its download page.";
+    else if (tested && major > tested) note = "Firefox " + major + " is newer than Output has been checked on (" + tested + "). Tell us if anything looks wrong.";
     const ctl = [el("div", "val info", v + " · " + Services.appinfo.appBuildID)];
     if (U?.firefox) { note = "Firefox " + U.firefox + " is installed and waits for a restart. Your tabs come back."; ctl.push(pill("Restart", () => U.restartForFirefox())); }
     return row("Firefox underneath", note, ...ctl);
@@ -952,8 +954,9 @@
     let note = null;
     const b = pill("Check now", async () => {
       if (U.latest) {
-        const v = U.latest.v;
-        OB.ask("Update Output to " + v + "?", "Output downloads " + v + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
+        const v = U.latest.v, ff = U.latest.firefox, outNew = /^Update to /.test(U.latest.label || "Update to ");
+        const what = outNew ? "Output " + v + (ff ? " and Firefox " + ff.v : "") : "Firefox " + ff.v;
+        OB.ask("Update to " + what + "?", "Output downloads " + what + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
           b.textContent = "Updating…";
           if (!(await U.apply())) { show(U.latest); throw new Error("the update stopped part way, and nothing was changed"); }
         });
@@ -968,7 +971,7 @@
     function show(l) {
       if (!note) return;
       note.hidden = false;
-      if (l) { note.textContent = "Output " + l.v + " is ready. Output restarts to finish, and your tabs come back."; b.textContent = "Update to " + l.v; }
+      if (l) { note.textContent = (l.label || "Update to " + l.v).replace(/^Update to /, "Output ").replace(/^Update /, "") + " is ready" + (l.firefox ? ", with its security fixes" : "") + ". Output restarts to finish, and your tabs come back."; b.textContent = l.label || "Update to " + l.v; }
       else { note.textContent = "Checked once a day"; b.textContent = "Check now"; }
     }
     U.watch(show);

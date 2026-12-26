@@ -684,7 +684,7 @@
     parts.popout.hidden = !window.obShuffle || !Services.prefs.getBoolPref("outputbrowser.tabs.popOut", true);
     const up = window.obUpdates?.latest, ff = window.obUpdates?.firefox;
     parts.update.hidden = !up && !ff;
-    if (up) parts.update.textContent = "Update to " + up.v;
+    if (up) parts.update.textContent = up.label || "Update to " + up.v;
     else if (ff) parts.update.textContent = "Restart for Firefox " + ff;
     showStar(); showZoom();
     parts.hist.textContent = "…"; parts.saved.textContent = "…"; parts.pw.textContent = "…";

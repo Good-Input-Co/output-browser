@@ -1,6 +1,8 @@
-// Output Browser: updates for Output itself (its frame, pages and settings).
-// Firefox updates reach Output with the system's Firefox (or Output's own
-// build); this is for the rest. Once a day Output asks GitHub for its latest
+// Output Browser: updates for Output itself (its frame, pages and settings),
+// and for Output's own Firefox when it runs on one. On the system's Firefox,
+// Firefox updates come with the system. Output's own Firefox (the one the
+// installer carries) comes only from Output's releases: each release carries
+// one, and an update brings it in when it is newer. Once a day Output asks GitHub for its latest
 // release. When one is newer than this copy, the ⋯ menu and the Help page
 // offer it. Updating downloads that release, runs its installer over this
 // install (sign-ins, history and settings are kept), and restarts Output.
@@ -12,6 +14,7 @@
   const P = Services.prefs;
   const REPO = "Good-Input-Co/output-browser";
   const CHECK = "outputbrowser.updates.check", LAST = "outputbrowser.updates.last", AVAIL = "outputbrowser.updates.available";
+  const AVAIL_FF = "outputbrowser.updates.availableFirefox";
   const DAY = 24 * 60 * 60;
 
   // The install's folder: the private Firefox copy sits in <folder>/firefox.
@@ -44,7 +47,30 @@
     for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
     return false;
   }
-  let latest = null; // { v, tarball, page }
+  // Output's own Firefox, when this install runs on one: the installer keeps
+  // it in <folder>/firefox-own, and the launcher copies it from there.
+  const fromDir = () => (readText(PathUtils.join(kit(), "refresh-firefox.sh")).match(/^SRC="([^"]+)"/m) || [])[1] || "";
+  const iniVersion = dir => (readText(PathUtils.join(dir, "application.ini")).match(/^Version=(.+)$/m) || [])[1]?.trim() || "";
+  const ownFirefox = () => { const d = fromDir(); return d && d === PathUtils.join(kit(), "firefox-own") ? d : ""; };
+  // A Firefox package on a release: output-browser-<version>.<locale>.linux-x86_64.tar.xz.
+  function firefoxAsset(j) {
+    for (const a of j.assets || []) {
+      const m = /^output-browser-(\d+(?:\.\d+){0,2})\..*linux-x86_64\.tar\.xz$/.exec(a.name || "");
+      if (m && a.browser_download_url) return { v: m[1], url: a.browser_download_url };
+    }
+    return null;
+  }
+  // How old Output's own Firefox is, in days, from its build date. Firefox
+  // ships security fixes about every four weeks, so past six weeks without a
+  // newer one, Output says that this Firefox may be missing them.
+  const STALE_DAYS = 42;
+  function ownAge() {
+    if (!ownFirefox()) return 0;
+    const m = /^(\d{4})(\d{2})(\d{2})/.exec(Services.appinfo.appBuildID || "");
+    if (!m) return 0;
+    return Math.floor((Date.now() - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5);
+  }
+  let latest = null; // { v, tarball, page, firefox: { v, url } | null, label }
   const listeners = new Set();
   const tell = () => { for (const f of listeners) { try { f(latest); } catch (e) {} } };
 
@@ -59,13 +85,20 @@
       if (!r.ok) { log("check failed: " + r.status); return latest; }
       const j = await r.json();
       const tag = String(j.tag_name || "").replace(/^v/, "");
-      if (tag && newer(tag, have) && j.tarball_url) {
-        latest = { v: tag, tarball: j.tarball_url, page: j.html_url || "" };
+      // On Output's own Firefox, a release whose Firefox is newer is an
+      // update too, even when Output's own version is the same.
+      const own = ownFirefox(), ff = own ? firefoxAsset(j) : null;
+      const ffNew = ff && newer(ff.v, iniVersion(own) || Services.appinfo.version) ? ff : null;
+      if (tag && j.tarball_url && (newer(tag, have) || ffNew)) {
+        latest = { v: tag, tarball: j.tarball_url, page: j.html_url || "", firefox: ffNew,
+          label: newer(tag, have) ? "Update to " + tag : "Update Firefox to " + ffNew.v };
         P.setStringPref(AVAIL, tag);
-        log("Output " + tag + " is out; this is " + have + " (" + why + ")");
+        if (ffNew) P.setStringPref(AVAIL_FF, JSON.stringify(ffNew)); else P.clearUserPref(AVAIL_FF);
+        log((newer(tag, have) ? "Output " + tag + " is out; this is " + have : "Output " + tag + " carries Firefox " + ffNew.v) +
+          (ffNew && newer(tag, have) ? ", with Firefox " + ffNew.v : "") + " (" + why + ")");
       } else {
         latest = null;
-        P.clearUserPref(AVAIL);
+        P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF);
         log("up to date at " + have + " (" + why + ")");
       }
     } catch (e) { log("check: " + e); }
@@ -102,6 +135,27 @@
       log("downloaded " + latest.v);
       if (!(await run(["tar", "-xzf", tgz, "-C", src, "--strip-components=1"], "unpack"))) throw new Error("unpack");
       if (!(await IOUtils.exists(PathUtils.join(src, "install.sh")))) throw new Error("no installer in the release");
+      // Output's own Firefox from the release, unpacked beside the old one
+      // and moved into place only once whole. The launcher copies it in at
+      // the next start, so this restart goes through the launcher.
+      let viaLauncher = false;
+      const ffDir = ownFirefox();
+      if (ffDir && latest.firefox) {
+        const fdir = PathUtils.join(dir, "firefox"), pkg = PathUtils.join(dir, "firefox.tar.xz");
+        const fr = await fetch(latest.firefox.url, { credentials: "omit", cache: "no-store" });
+        if (!fr.ok) throw new Error("Firefox download " + fr.status);
+        await IOUtils.write(pkg, new Uint8Array(await fr.arrayBuffer()));
+        log("downloaded Firefox " + latest.firefox.v);
+        await IOUtils.makeDirectory(fdir, { createAncestors: true });
+        if (!(await run(["tar", "-xJf", pkg, "-C", fdir, "--strip-components=1"], "unpack Firefox"))) throw new Error("unpack Firefox");
+        if (iniVersion(fdir) !== latest.firefox.v || !(await IOUtils.exists(PathUtils.join(fdir, "output-browser")))) throw new Error("the release's Firefox isn't whole");
+        await IOUtils.remove(ffDir + ".old", { recursive: true, ignoreAbsent: true });
+        await IOUtils.move(ffDir, ffDir + ".old");
+        await IOUtils.move(fdir, ffDir);
+        await IOUtils.remove(ffDir + ".old", { recursive: true, ignoreAbsent: true });
+        log("Firefox " + latest.firefox.v + " is in place for the next start");
+        viaLauncher = true;
+      }
       // The same Firefox this install was made with (the system's, or Output's own build).
       const from = (readText(PathUtils.join(kit(), "refresh-firefox.sh")).match(/^SRC="([^"]+)"/m) || [])[1];
       const env = ["OUTPUT_DEFAULT=no"]; if (from) env.push("FIREFOX_DIR=" + from);
@@ -117,8 +171,10 @@
       // The frame's scripts are kept ready-made between starts; the next
       // start must use the new ones.
       try { Services.appinfo.invalidateCachesOnRestart(); } catch (e) {}
+      P.clearUserPref(AVAIL_FF);
       log("installed " + latest.v + "; restarting");
-      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+      if (viaLauncher) { firefoxWaiting = latest.firefox.v; restartForFirefox(); }
+      else Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
       return true;
     } catch (e) {
       log("update to " + latest?.v + " stopped: " + e);
@@ -132,7 +188,6 @@
   // stays open it keeps running the old one. When a newer one waits, Output
   // says so and offers a restart, which goes through the launcher so the copy
   // is made and the session comes back.
-  const fromDir = () => (readText(PathUtils.join(kit(), "refresh-firefox.sh")).match(/^SRC="([^"]+)"/m) || [])[1] || "";
   let firefoxWaiting = null;
   function watchFirefox(why) {
     const src = fromDir();
@@ -170,6 +225,10 @@
 
   window.obUpdates = {
     get firefox() { return firefoxWaiting; },
+    // Output's own Firefox: whether this install runs on it, and its age in
+    // days once it may be missing security fixes (0 while it is recent).
+    get ownFirefox() { return !!ownFirefox(); },
+    get staleDays() { const d = ownAge(); return d > STALE_DAYS ? d : 0; },
     restartForFirefox,
     version: mine,
     get latest() { return latest; },
@@ -181,8 +240,13 @@
   // itself runs once a day, a little after start.
   const known = P.getStringPref(AVAIL, "");
   // (A test can name its own download with outputbrowser.updates.testTarball.)
-  if (known && newer(known, mine())) latest = { v: known, tarball: P.getStringPref("outputbrowser.updates.testTarball", "") || "https://api.github.com/repos/" + REPO + "/tarball/v" + known, page: "" };
-  else if (known) P.clearUserPref(AVAIL);
+  let knownFF = null;
+  try { knownFF = JSON.parse(P.getStringPref(AVAIL_FF, "null")); } catch (e) {}
+  if (knownFF && !(ownFirefox() && newer(knownFF.v, iniVersion(ownFirefox())))) knownFF = null;
+  if (known && (newer(known, mine()) || knownFF))
+    latest = { v: known, tarball: P.getStringPref("outputbrowser.updates.testTarball", "") || "https://api.github.com/repos/" + REPO + "/tarball/v" + known, page: "", firefox: knownFF,
+      label: newer(known, mine()) ? "Update to " + known : "Update Firefox to " + knownFF.v };
+  else if (known) { P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF); }
   const due = () => P.getBoolPref(CHECK, true) && Date.now() / 1000 - P.getIntPref(LAST, 0) > DAY;
   setTimeout(() => { if (due()) check("daily"); }, 20000);
   setInterval(() => { if (due()) check("daily"); }, 6 * 60 * 60 * 1000);

@@ -127,7 +127,17 @@ mv -f "$IN"/* "$DEST/profile/chrome/"
 cp "$HERE/icons/hicolor/scalable/apps/co.goodinput.output.svg" "$DEST/profile/chrome/output-icon.svg"
 # Output's version (VERSION) and, from a git checkout, its commit.
 V=$(tr -d ' \n' < "$HERE/VERSION" 2>/dev/null || true)
-C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)
+# A checkout names its commit, and "+changes" when its files differ from it; a
+# download (a release, the installer, an update) carries it in commit.txt.
+# (Only Output's own checkout: a folder inside some other repository isn't one.)
+C=""
+[ "$(git -C "$HERE" rev-parse --show-toplevel 2>/dev/null)" = "$(cd "$HERE" && pwd -P)" ] && C=$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || true)
+if [ -n "$C" ]; then
+  git -C "$HERE" diff --quiet HEAD -- 2>/dev/null || C="$C+changes"
+else
+  C=$(tr -d ' \n' < "$HERE/profile/commit.txt" 2>/dev/null || true)
+  case "$C" in *'$'*|*Format*) C="" ;; esac
+fi
 echo "${V:-0.0.0}${C:+ ($C)}" > "$DEST/profile/chrome/version.txt"
 # Firefox keeps compiled copies of the code it loads; drop them so the files
 # just copied are the ones it runs.

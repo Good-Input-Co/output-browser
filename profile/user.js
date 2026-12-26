@@ -20,18 +20,18 @@ user_pref("widget.use-xdg-desktop-portal.mime-handler", 1);
 // Video: Widevine for Netflix (config.js turns protected video on), and the
 // system's codecs.
 user_pref("media.gmp-widevinecdm.visible", true);
-user_pref("media.gmp-widevinecdm.enabled", true);
 user_pref("media.ffmpeg.vaapi.enabled", true);
 user_pref("privacy.file_unique_origin", false);
 user_pref("browser.tabs.groups.enabled", true);
+// Settings a person can change in Output's Settings are not here: this file
+// is read again at every start and would undo the change. They are Output's
+// starting values in autoconfig/config.js instead.
 // The session is written every 5 s (Firefox waits 15), so a browser that is
 // stopped rather than quit loses as little as possible.
 user_pref("browser.sessionstore.interval", 5000);
 // Firefox's own AI features stay off; the browser's helpers will be ours.
-user_pref("browser.ml.enable", false);
 user_pref("browser.ml.chat.enabled", false);
 user_pref("browser.ml.chat.sidebar", false);
-user_pref("browser.ml.linkPreview.enabled", false);
 user_pref("browser.tabs.groups.smart.enabled", false);
 user_pref("browser.tabs.groups.smart.userEnabled", false);
 
@@ -43,29 +43,16 @@ user_pref("devtools.console.stdout.content", false);
 // Closing and quitting never wait on a question: the session comes back on
 // the next start anyway, and a question that fails to show would leave the
 // browser impossible to close.
-user_pref("browser.tabs.warnOnClose", false);
 user_pref("browser.warnOnQuit", false);
-user_pref("browser.warnOnQuitShortcut", false);
 user_pref("browser.sessionstore.warnOnQuit", false);
-// No hover card under a tab: the tab already shows its name.
-user_pref("browser.tabs.hoverPreview.enabled", false);
-user_pref("browser.tabs.hoverPreview.showThumbnails", false);
+// No hover card under a folded group: the group already shows its name.
 user_pref("browser.tabs.groups.hoverPreview.enabled", false);
-// The address bar shows your bookmarks bar when empty (surface.js), so
-// Firefox's own list of top sites and recent searches stays closed until you type.
-user_pref("browser.urlbar.suggest.topsites", false);
-user_pref("browser.urlbar.suggest.trending", false);
-user_pref("browser.urlbar.suggest.recentsearches", false);
+// The address bar's results carry no group headings.
 user_pref("browser.urlbar.groupLabels.enabled", false);
 
 // Apart from the desktop's colours: menus are drawn by the browser, not the
 // system. The colours the system would hand the browser (menus, pop-ups,
 // fields, selection, accent) are set to Output's own for the chosen look
 // by output.uc.js.
-user_pref("browser.display.use_system_colors", false);
 user_pref("widget.gtk.native-context-menus", false);
 user_pref("widget.non-native-theme.enabled", true);
-// A page's scrollbar is always there at its normal width; its colour is set
-// quiet in userContent.css.
-user_pref("ui.useOverlayScrollbars", 0);
-user_pref("widget.gtk.overlay-scrollbars.enabled", false);

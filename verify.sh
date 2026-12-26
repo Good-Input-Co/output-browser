@@ -24,6 +24,16 @@ for page in ("start.html", "saved.html"):
 sys.exit(bad)
 PY
 for f in install.sh uninstall.sh verify.sh gecko/install.sh build/build.sh installer/build.sh installer/AppRun tests/startup.sh tests/install.sh; do bash -n "$f" || { echo "FAIL: $f"; fail=1; }; done
+# user.js is read again at every start, so a setting Output's Settings can
+# change must not be in it, or the person's choice goes back at each start.
+python3 - <<'PY' || { echo "FAIL: profile/user.js sets a pref that Settings changes; make it a defaultPref in autoconfig/config.js"; fail=1; }
+import re, sys
+u = set(re.findall(r'user_pref\("([^"]+)"', open("profile/user.js").read()))
+s = "".join(open("profile/chrome/" + f).read() for f in ("settings.js", "settings-pages.js"))
+both = sorted(u & set(re.findall(r'"([a-z][\w-]*(?:\.[\w-]+)+)"', s)))
+for n in both: print("  " + n)
+sys.exit(1 if both else 0)
+PY
 # What the desktop's media controls are told on a Netflix visit.
 node tests/media-fill.mjs >/dev/null || { node tests/media-fill.mjs | grep FAIL; echo "FAIL: tests/media-fill.mjs"; fail=1; }
 python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" helper/workspace-helper.py || { echo "FAIL: helper/workspace-helper.py"; fail=1; }
