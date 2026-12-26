@@ -227,8 +227,8 @@ belong to a workspace (one of Plasma's virtual desktops): move to that workspace
 and Output shows its Space. The setting is called **Space follows Workspace**,
 and you link the two from the Space button in Saved sites.
 
-[Shuffle for Plasma](https://shuffleplasma.com) is a touch-first desktop that
-offers Output as an optional app. There:
+[Shuffle for Plasma](https://shuffleplasma.com) is a desktop for any PC, especially
+tablets. It offers Output as an optional app. There:
 
 - each browser window is a card you can flip through
 - the music or video it's playing has controls on the desktop
