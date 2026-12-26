@@ -958,7 +958,9 @@
         const what = outNew ? "Output " + v + (ff ? " and Firefox " + ff.v : "") : "Firefox " + ff.v;
         OB.ask("Update to " + what + "?", "Output downloads " + what + " from GitHub, installs it and restarts. Your tabs, sign-ins and settings stay.", "Update", async () => {
           b.textContent = "Updating…";
-          if (!(await U.apply())) { show(U.latest); throw new Error("the update stopped part way, and nothing was changed"); }
+          const ok = await U.apply();
+          if (ok === null) { show(U.latest); throw new Error("an update is already running, so try again in a minute"); }
+          if (!ok) { show(U.latest); throw new Error("the update stopped part way, and nothing was changed"); }
         });
       } else {
         b.textContent = "Checking…";

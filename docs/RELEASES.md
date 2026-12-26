@@ -40,13 +40,13 @@ On the system's Firefox, Firefox itself is not part of this: it updates with
 the system. Output's own Firefox (the one the installer carries) gets nothing
 from the system, so it updates with Output: the daily check also reads the
 release's Firefox package, and when it is newer than this install's, the
-update the person asks for brings it too. When Output itself is current (a
-release that only brings Firefox, or the first start after an update from
-0.1.2 or earlier, whose updater brought Output alone), the newer Firefox is
-fetched quietly, never on a metered connection, and moved in beside the kept
+update the person asks for brings it too. A newer Firefox of the same major
+version (162.0.1 to 162.0.2), or any newer one when Output itself is current,
+is fetched quietly, never on a metered connection, and moved in beside the kept
 one; Output never restarts for it unasked. Help and the ⋯ menu offer
 "Restart for Firefox <version>", and unpressed it goes in at the next start.
-One update runs at a time across all windows, a broken package isn't fetched
+A new major Firefox under an older Output waits for
+Output's own update, whose line says it brings security fixes. One update runs at a time across all windows, a broken package isn't fetched
 again, and a Firefox left aside by a browser that stopped part way is put
 back. That makes
 each new build of Output's own Firefox, attached to a release, the only way

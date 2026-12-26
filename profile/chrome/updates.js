@@ -156,9 +156,13 @@
     await IOUtils.write(pkg, new Uint8Array(await fr.arrayBuffer()));
     log("downloaded Firefox " + ff.v);
     await IOUtils.makeDirectory(fdir, { createAncestors: true });
-    const whole = (await run(["tar", "-xJf", pkg, "-C", fdir, "--strip-components=1"], "unpack Firefox"))
-      && iniVersion(fdir) === ff.v && (await IOUtils.exists(PathUtils.join(fdir, "output-browser")));
-    if (!whole) { P.setStringPref(TRIED, ff.url); throw new Error("the release's Firefox isn't whole"); }
+    // A failed unpack (a full disk, say) is tried again later; a package that
+    // unpacked but isn't what it is named for is not.
+    if (!(await run(["tar", "-xJf", pkg, "-C", fdir, "--strip-components=1"], "unpack Firefox"))) throw new Error("unpack Firefox");
+    if (iniVersion(fdir) !== ff.v || !(await IOUtils.exists(PathUtils.join(fdir, "output-browser")))) {
+      P.setStringPref(TRIED, ff.url);
+      throw new Error("the release's Firefox isn't what it is named for");
+    }
     await IOUtils.remove(pkg, { ignoreAbsent: true });
     return fdir;
   }
@@ -179,14 +183,17 @@
   // leaves this copy as it was if any step fails. The person asked for it,
   // so it restarts at once.
   async function apply() {
-    if (!latest || !lock()) return false;
+    if (!latest) return false;
+    // null: another window's update, or the quiet Firefox fetch, is running.
+    if (!lock()) return null;
     const dir = PathUtils.join(kit(), ".output-update"), tgz = PathUtils.join(dir, "output-" + latest.v + ".tar.gz"), src = PathUtils.join(dir, "output-" + latest.v);
     try {
       await IOUtils.remove(dir, { recursive: true, ignoreAbsent: true });
       await IOUtils.makeDirectory(src, { createAncestors: true });
       // On Output's own Firefox the release's Firefox comes too. It is
       // checked first and moved in only after the install worked.
-      const staged = ownFirefox() && latest.firefox && newer(latest.firefox.v, iniVersion(ownFirefox())) ? await stageFirefox(dir, latest.firefox) : null;
+      const staged = ownFirefox() && latest.firefox && P.getStringPref(TRIED, "") !== latest.firefox.url
+        && newer(latest.firefox.v, iniVersion(ownFirefox())) ? await stageFirefox(dir, latest.firefox) : null;
       const r = await fetch(latest.tarball, { credentials: "omit", cache: "no-store" });
       if (!r.ok) throw new Error("download " + r.status);
       await IOUtils.write(tgz, new Uint8Array(await r.arrayBuffer()));
@@ -211,6 +218,7 @@
       try { Services.appinfo.invalidateCachesOnRestart(); } catch (e) {}
       P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF);
       log("installed " + latest.v + "; restarting");
+      unlock();
       // A new Firefox goes in through the launcher.
       if (staged) { firefoxWaiting = latest.firefox.v; restartForFirefox(); }
       else Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
@@ -223,9 +231,9 @@
     }
   }
 
-  // A newer Firefox for Output's own Firefox, when Output itself is current
-  // (a release that only brings Firefox, or the first start after an updater
-  // from before 0.1.3, which brought Output but not Firefox). It carries
+  // A newer Firefox for Output's own Firefox, from Output's latest release:
+  // always when Output itself is current, and within the same major Firefox
+  // when Output is behind (a newer Output stays on offer). It carries
   // security fixes, so it comes without a question: quietly, never on a
   // metered connection, and never with a restart. Help and the ⋯ menu then
   // offer "Restart for Firefox <version>"; unpressed, it goes in at the
@@ -236,8 +244,12 @@
   }
   async function fetchFirefox(why) {
     const ff = latest?.firefox;
-    if (!ff || !ownFirefox() || newer(latest.v, mine()) || P.getStringPref(TRIED, "") === ff.url) return;
+    if (!ff || !ownFirefox() || P.getStringPref(TRIED, "") === ff.url) return;
     if (!fromRelease(ff) || !newer(ff.v, iniVersion(ownFirefox()))) return;
+    // Under an older Output only a fix of the same Firefox comes this way
+    // (162.0.1 to 162.0.2): a new major Firefox may need the newer Output's
+    // frame, so it comes with Output's update, which says it brings fixes.
+    if (newer(latest.v, mine()) && parseInt(ff.v, 10) !== parseInt(iniVersion(ownFirefox()), 10)) return;
     if (await metered()) { log("Firefox " + ff.v + " waits: the connection is metered (" + why + ")"); return; }
     if (!lock()) return;
     const dir = PathUtils.join(kit(), ".output-firefox-update");
@@ -245,8 +257,12 @@
       await IOUtils.remove(dir, { recursive: true, ignoreAbsent: true });
       await IOUtils.makeDirectory(dir, { createAncestors: true });
       await swapFirefox(await stageFirefox(dir, ff));
-      P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF);
-      latest = null; tell();
+      // A newer Output stays on offer; only its Firefox part is done.
+      P.clearUserPref(AVAIL_FF);
+      if (latest?.firefox === ff) latest.firefox = null;
+      if (latest && !newer(latest.v, mine())) { latest = null; P.clearUserPref(AVAIL); }
+      else if (latest) latest.label = "Update to " + latest.v;
+      tell();
       watchFirefox("Firefox " + ff.v + " fetched");
     } catch (e) {
       log("Firefox " + ff.v + " stopped: " + e);
