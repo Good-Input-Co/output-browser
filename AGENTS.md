@@ -1,38 +1,70 @@
-# Agent instructions
+# Working on Output Browser
 
-## Startup
+The rules for anyone who changes this repository, person or assistant.
 
-1. Read `AGENTS.md`, `README.md` and `docs/README.md`, then only the documents
-   the task needs. `docs/ARCHITECTURE.md` says which file holds what.
-2. For anything a person sees, read the suite's visual language, Itasca, first:
-   `../kadunce/docs/ITASCA-VISUAL-LANGUAGE.md` in the Kadunce checkout beside this one.
-3. The product contract, plan, design approvals, test results and
-   cross-repository dependencies belong to the suite record, kept privately
-   with the Shuffle repository. Say so when it is not at hand.
+## Before you start
 
-## Rules
+1. Read this page, `README.md` and `docs/README.md`. Then open only the pages
+   your change touches. `docs/ARCHITECTURE.md` says which file does what.
+2. Look in `docs/DECISIONS.md` before you propose an approach. It may have been
+   turned down already. `docs/LIMITATIONS.md` lists what Output doesn't do yet.
+3. For anything a person sees, read the shared visual language first:
+   [Itasca](https://github.com/Good-Input-Co/kadunce/blob/main/docs/ITASCA-VISUAL-LANGUAGE.md),
+   in the Kadunce repository. `docs/LOOK.md` says how Output uses it.
 
-- This repository is public. Its documents, code comments and commit messages
-  describe the software in the present tense. They carry no names, approvals or
-  approval dates, and no chat or handover narration. Planned behaviour is kept
-  privately, never here. `verify.sh` rejects text that names a person.
-- Firefox is used as Mozilla publishes it. The frame changes Firefox's window
-  through `profile/chrome/` and the settings files only; a change to Firefox's
-  own files is a fork and is not made here. Never hand out a changed Firefox
-  under Mozilla's name.
-- The browser works without Shuffle. Anything that uses the desktop (Cards,
-  islands, Search, Space follows Workspace) falls away cleanly when it is
-  absent.
-- Run `bash verify.sh` before every push.
-- Visible changes follow an approved mock-up, and are checked on a running
-  desktop before they are called done (`docs/TESTING.md`). Measure what is
-  painted; don't report a fix that hasn't been seen.
-- Tests use throwaway tabs, groups and Spaces, never a person's own.
-- Never touch `~/.local/share/output-browser`, an earlier engine's data.
-- Code comments explain code behaviour or reasoning only.
-- Changes reach `main` through a pull request. Never rewrite pushed history.
+If you have the private Shuffle checkout beside this one, also read
+`../shuffle/docs/suite/OUTPUT-BROWSER-CONTRACT.md`. The plan, design approvals,
+test results and work that spans repositories are kept with it. Without that
+checkout, say that the record wasn't available. Don't invent a plan.
+
+## Rules for every Good Input repository
+
+- Get the maintainer's agreement on behavior and looks before you build. Open an
+  issue with your evidence, limits and alternatives. Don't build a proposal that
+  hasn't been agreed.
+- If these pages don't answer a question, ask the maintainer. Don't guess.
+- One person or assistant changes the code in a repository at a time. Anyone
+  else only reviews, or works on different files.
+- Reproduce a bug before you fix it, and measure what causes it.
+- Never depend on Shuffle's private features. Every browsing feature must work
+  without Shuffle. Anything that uses the desktop (cards, media controls, Search,
+  Space follows Workspace) is left out when that part of the desktop isn't there.
+
+## Rules for Output Browser
+
+- Change Firefox only through `profile/chrome/` and the settings files. Never
+  change Firefox's own files here: that would be a fork.
+- Never hand out a changed Firefox under Mozilla's name. Output's own build goes
+  out under Output's name (`docs/UPSTREAM.md`).
+- A visible change follows a picture the maintainer has agreed to. Check it on a
+  running desktop before you call it done (`docs/TESTING.md`).
+- Measure what is on the screen. Don't report a fix you haven't seen work.
+- Test with throwaway tabs, groups and Spaces, never a person's own.
+- Never touch `~/.local/share/output-browser`. An earlier version of Output kept
+  its data there, and someone may still have theirs.
+
+## Writing
+
+- This repository is public. Documents, code comments and commit messages say
+  what the software does now.
+- Leave out people's names, approvals and their dates, and anything from a chat
+  or a handover. `verify.sh` catches some of these, but not all.
+- Plans are kept privately, never here.
+- Put a decision in `docs/DECISIONS.md`: the rule, why, and what was turned
+  down.
+- Code comments explain what the code does and why, and nothing else.
 
 ## Git history
 
-Commits carry no AI-assistant author, committer or credit lines; the
-`Commit credit` check enforces it.
+- Commits carry no AI assistant as author or committer, and no credit lines for
+  one. The `Commit credit` check enforces it.
+- Changes reach `main` through a pull request.
+- Before you push, clean up your commits. They should show product or
+  engineering changes, not your debugging. Keep separate decisions in separate
+  commits.
+- Never rewrite history you have pushed.
+
+## Checks
+
+Run `bash verify.sh` before every push. `docs/TESTING.md` lists the other checks
+and what each one needs.

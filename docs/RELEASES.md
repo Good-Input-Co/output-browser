@@ -1,61 +1,83 @@
 # Releases and updates
 
-Output's own version lives in `VERSION` (for example `0.1.0`). `install.sh`
-writes it, with the commit when installed from a git checkout, to
-`profile/chrome/version.txt`, which Help shows.
+How an installed copy of Output updates, how the installer works, and how to make
+a release.
 
-## Making a release
+There are two things to keep up to date: Output, and the Firefox it runs on.
 
-1. Raise `VERSION` on `main` (0.1.0 → 0.1.1 for fixes, 0.2.0 for new parts).
-2. On the build computer, build Output's own Firefox from that commit
-   (`bash build/build.sh <firefox-version>`, about an hour; see
-   `build/README.md`). It prints the package's path.
-3. Tag the commit `v<version>` and make a **draft** release from the tag.
-   Put the package on the draft:
-   `gh release upload v<version> <package> --repo Good-Input-Co/output-browser`.
-4. Publish the draft. The Installer workflow builds the installer with that
-   Firefox inside and attaches it. Output's own updates need only the tag:
-   they download the tag's source.
+## How Output updates
 
-## How a copy updates
+Once a day, Output asks GitHub for its latest published release. The **Check for
+Output updates** switch in Settings > General turns this off.
 
-Once a day (Settings › General › "Check for Output updates"), Output asks
-GitHub for the latest release. When it is newer than this copy, Help and the
-⋯ menu offer "Update to <version>". Nothing downloads until the person
-chooses it. Then Output downloads the release, runs its `install.sh` over the
-install (same folder, same Firefox it was made with), and restarts. Sign-ins,
-history and settings stay. If any step fails, the copy stays as it was.
+If the release is newer, the ⋯ menu and Settings > Help offer
+"Update to <version>". Nothing downloads until you choose it. Then Output:
 
-Firefox itself is not part of this: it updates with the system's Firefox, or
-with each build of Output's own Firefox.
+1. downloads the release's source
+2. runs its `install.sh` over this install, in the same folder and with the same
+   Firefox
+3. restarts
 
-The download is checked by HTTPS only; releases are not yet signed.
+Sign-ins, history and settings stay. The download is checked by HTTPS only,
+because releases aren't signed yet.
 
-## Firefox underneath
+This never brings a newer Firefox.
 
-`profile/chrome/firefox-tested.txt` holds the newest Firefox major version
-Output has been checked on. When the Firefox underneath is newer, Help says so
-(Output still runs it: holding back Firefox would hold back its security
-fixes). Raise the number once a new Firefox passes a check on a real desktop.
+## How Firefox updates
 
-When the system's Firefox (or Output's own build) updates while Output is
-open, Output keeps running the old copy. Within half an hour Help and the ⋯
-menu offer "Restart for Firefox <version>"; the restart goes through the
-launcher, which makes the new copy, and the session comes back.
+| Install | Where its Firefox comes from | When it gets newer |
+| --- | --- | --- |
+| Terminal | A copy of the system's Firefox | At Output's next start after the system updates Firefox |
+| AppImage | Output's own build, kept beside the install | When a newer AppImage is installed |
+
+An AppImage install stays on the Firefox it came with until then, and Output
+doesn't say that a newer one is out.
+
+If the system's Firefox updates while Output is open, Output keeps running the
+older copy. Within half an hour, Settings > Help and the ⋯ menu offer a restart.
+The restart copies the new Firefox and brings your tabs back.
+
+`profile/chrome/firefox-tested.txt` holds the newest major version of Firefox that
+Output has been checked on. On a newer one, Help says so, and Output still runs.
+Holding Firefox back would hold back its security fixes. Raise the number once a
+new Firefox passes a check on a real desktop.
 
 ## The installer
 
-`installer/build.sh` makes `Output-Browser-<version>-x86_64.AppImage`, one
-file that installs Output in a window, with the desktop's own dialogs (KDE's
-or GNOME's) and no terminal or administrator password. It carries Output's
-files and the release's own Firefox package (step 3 above). A release
-without that package gets an installer that uses the system's Firefox and
-explains how to get it when it's missing; the workflow warns when that
-happens.
-Publishing a release attaches the installer to it (the Installer workflow),
-so the Good Input page can link to the latest release's file. Run again, it
-updates an installed Output.
+`installer/build.sh` makes `Output-Browser-<version>-x86_64.AppImage`. This one
+file installs Output with no terminal and no administrator password.
 
-The browser saves downloads without permission to run them, so the page asks
-people to allow it once: Properties › Permissions › "Allow executing" on
-Plasma; on GNOME, right-click › Properties › "Executable as Program".
+- It shows its own window. If that can't start, it uses KDE's or GNOME's dialogs.
+- It carries Output's files and the release's Firefox package.
+- If a release has no Firefox package, its installer uses the system's Firefox. If
+  there isn't one, it says how to get it.
+- Opened on a computer that already has Output, it updates that install, Firefox
+  included.
+
+A downloaded file isn't allowed to run until you say so, so the README explains
+how to allow it on Plasma and on GNOME.
+
+## Making a release
+
+1. Raise `VERSION` on `main`: 0.1.0 to 0.1.1 for fixes, 0.2.0 for new parts.
+2. Build Output's own Firefox from that commit with
+   `bash build/build.sh <firefox-version>`. It takes about an hour and prints the
+   package's path. [build/README.md](../build/README.md) says what it needs.
+3. Tag the commit `v<version>` and make a **draft** release from the tag. Put the
+   package on the draft:
+
+   ```bash
+   gh release upload v<version> <package> --repo Good-Input-Co/output-browser
+   ```
+
+4. Publish the draft. The Installer workflow builds the AppImage with that Firefox
+   inside and attaches it to the release. It warns if the package is missing.
+
+Installed copies see the update once the release is published. They download the
+tag's source, so they don't wait for the AppImage.
+
+Use a current Firefox in step 2 for every release. It's the only way AppImage
+installs get Firefox's security fixes.
+
+`install.sh` writes the version to `profile/chrome/version.txt`, with the commit
+when it runs from a git checkout. Help shows it.
