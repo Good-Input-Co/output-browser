@@ -1,8 +1,11 @@
 # Releases and updates
 
 Output's own version lives in `VERSION` (for example `0.1.0`). `install.sh`
-writes it, with the commit when installed from a git checkout, to
-`profile/chrome/version.txt`, which Help shows.
+writes it, with its commit, to `profile/chrome/version.txt`, which Help
+shows. A git checkout gives the commit (with `+changes` when its files differ
+from it); a download carries it in `profile/commit.txt`, which git fills in
+for every archive (`export-subst`), GitHub's source downloads and the
+installer included.
 
 ## Making a release
 
@@ -17,6 +20,11 @@ writes it, with the commit when installed from a git checkout, to
    Firefox inside and attaches it. Output's own updates need only the tag:
    they download the tag's source.
 
+Each Firefox release with security fixes (about every four weeks) needs a
+new build of Output's own Firefox on a release, or people on it keep the old
+one. When Output itself hasn't changed, raise the last number of `VERSION`
+and release with the new build.
+
 ## How a copy updates
 
 Once a day (Settings › General › "Check for Output updates"), Output asks
@@ -26,8 +34,14 @@ chooses it. Then Output downloads the release, runs its `install.sh` over the
 install (same folder, same Firefox it was made with), and restarts. Sign-ins,
 history and settings stay. If any step fails, the copy stays as it was.
 
-Firefox itself is not part of this: it updates with the system's Firefox, or
-with each build of Output's own Firefox.
+On the system's Firefox, Firefox itself is not part of this: it updates with
+the system. Output's own Firefox (the one the installer carries) gets nothing
+from the system, so it updates with Output: the daily check also reads the
+release's Firefox package, and when it is newer than this install's, the
+update downloads it too, even if Output's own version is the same. That makes
+each new build of Output's own Firefox, attached to a release, the only way
+its security fixes reach people. Help says plainly when this Firefox is more
+than six weeks old.
 
 The download is checked by HTTPS only; releases are not yet signed.
 
