@@ -1,23 +1,21 @@
-# Upstream
+# What Output needs from Firefox
 
-## Firefox
+Output changes Firefox's window from the outside, so a new Firefox can move or
+rename a part that Output uses. This page lists those parts, what you see when
+one breaks, and what Mozilla's trademarks allow.
 
-The frame is written against the current Firefox release (161). Each new
-release is checked against the frame before it is installed: Firefox can
-rename or move a window part the frame restyles, and `output.uc.js` logs when
-it can't find one.
+Check each new Firefox release with Output before you rely on it. When Output
+can't find a part, `output.uc.js` says so in the log. The newest Firefox that has
+been checked is in `profile/chrome/firefox-tested.txt`.
 
-Parts of Firefox the frame relies on: the tab strip and `tab-group` element,
-the tab group editor, the address bar's open-results overhang
-(`--urlbar-background-overhang-open`), the session store
-(`window.SessionStore`), the bookmarks service, and the settings-file
-mechanism (`general.config.filename`).
+## The tab button
 
-The tab button (`#ob-tabs`) leans on these, and when one moves:
+The tab button (`#ob-tabs`) shows and hides the tabs, so a break here is the
+most serious.
 
-| Part of Firefox | What a person sees if it moves |
+| Part of Firefox | What you see if it moves |
 | --- | --- |
-| `#nav-bar`, `#nav-bar-customization-target`, `#urlbar-container` | No tab button; the tabs stay out |
+| `#nav-bar`, `#nav-bar-customization-target`, `#urlbar-container` | No tab button; the tabs stay showing |
 | `#navigator-toolbox`, `#TabsToolbar`, `#titlebar` | Firefox's own tab row, always showing |
 | `gBrowser.tabs` and a tab's `hidden` and `closing` | The button with no number |
 | `TabOpen`, `TabClose`, `TabShow`, `TabHide` on `gBrowser.tabContainer` | A number that stops changing |
@@ -25,17 +23,34 @@ The tab button (`#ob-tabs`) leans on these, and when one moves:
 | `toolbartabstop` | A button the Tab key can't reach |
 | `general.config.filename`, `browser-delayed-startup-finished` | Firefox's own tab row, always showing, and Output's row unfinished |
 
-The tab row is put away only in a window where Output's script has started and
-its button can be pressed; otherwise the tabs stay out. Ctrl+Shift+Space and
-Settings' "Tab row" bring them out without the button. `tests/startup.sh` uses
-the button on the current Firefox and on the beta, daily and on every change.
+Output hides the tabs only in a window where its script has started and the
+button can be pressed. Otherwise they stay showing. `Ctrl+Shift+Space` and the
+**Tab row** setting bring them out without the button.
+
+`tests/startup.sh` presses the button on the current Firefox and on the beta,
+daily and on every change.
+
+## Other parts
+
+- The tab row and the `tab-group` element
+- The tab group editor
+- How far the address bar's open results reach past the field
+  (`--urlbar-background-overhang-open`)
+- The session store (`window.SessionStore`)
+- The bookmarks service
+- The settings file (`general.config.filename`)
+
+`tests/modules.py` and `tests/reach.py` check for the modules and names that
+Output calls.
 
 ## Mozilla's trademarks
 
-Output Browser uses the computer's own Firefox and never hands out a changed
-copy of it. A build of Firefox shipped with Output must be unbranded or
-renamed, under Mozilla's trademark policy.
+Mozilla's trademark policy doesn't allow a changed Firefox to be handed out under
+its name. Output gets its Firefox in two ways:
 
-`build/` makes such a build, under Output's name and with Firefox's own files
-unchanged. [build/README.md](../build/README.md) says what it needs and what
-it leaves out.
+- **The terminal install** copies the Firefox already on the computer. Nothing is
+  handed out.
+- **The AppImage** carries Output's own build. It must have no Mozilla branding,
+  or be renamed. `build/` makes it under Output's name, with Firefox's own files
+  unchanged. [build/README.md](../build/README.md) says what it needs and what it
+  leaves out.

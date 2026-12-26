@@ -1,44 +1,66 @@
 # Decisions
 
-Each entry is a choice that shapes the browser, and the reason for it.
+Why Output works the way it does, and what we tried or turned down. Look here
+before you propose a different approach. [TERMINOLOGY.md](TERMINOLOGY.md) explains
+the names, such as Space and Shelf.
 
 ## Firefox underneath, not Chromium
 
-The browser first ran on the Chromium Embedded Framework (CEF). It moved to
-Firefox because Firefox lets a frame rearrange its own window parts without
-rebuilding the engine, keeps extensions, sync and the password manager whole,
-and takes security fixes straight from Mozilla. A CEF build needed about
-100 GB of disk and several hours per Chromium release. The CEF browser, its
-build scripts and its build job were removed; the last commit holding them is
-`c7079bb`.
+Output is built on Firefox.
 
-## A private copy of the computer's Firefox
+**Why:**
 
-The install copies the system's Firefox instead of shipping one. Mozilla's
-trademark rules don't allow a changed Firefox to be handed out under its name,
-and copying the user's own Firefox hands nothing out. The copy follows the
-system's Firefox: at each start the launcher makes it again when the system's
-is newer, so Output is never more than one restart behind the system's
-security fixes.
+- Firefox lets Output rearrange its window without rebuilding the browser.
+- Extensions, sync and the password manager keep working.
+- Security fixes come from Mozilla.
 
-## One slim row; the tab strip folds away
+**We tried** Chromium first, through the Chromium Embedded Framework (CEF). Each
+Chromium release needed about 100 GB of disk and several hours to build.
 
-The page gets the height. Tabs are one tap away under the tab button.
+## A private copy of Firefox
+
+Output runs on its own copy of a Firefox and never changes the one you use.
+
+- **The terminal install** copies the system's Firefox. At each start, Output
+  copies it again if the system has a newer one. You get a security fix with the
+  first restart after your system does.
+- **The AppImage** brings a Firefox built under Output's name, so the computer
+  needs no Firefox. It stays on that version until a newer AppImage is
+  installed.
+
+**Why:** Mozilla's trademark rules don't allow a changed Firefox to be handed out
+under its name. A copy made on your own computer hands nothing out, and a build
+under Output's name is allowed.
+
+## One slim row, and tabs that fold away
+
+The tabs are hidden until you tap Output's icon.
+
+**Why:** the page gets the height, and the tabs are one tap away.
 
 ## Output's icon is the tab button
 
-The icon sits in the window's top corner, at the size and edge the desktop's
-title bars give every app's icon. With the tabs away its white face is whole
-and carries their number, which stands in for the tabs that can't be seen and
-makes a plain tile read as a button, by touch as well as by mouse. As the row
-slides down the face slides aside, the rose edges show, and the number goes:
-the tabs are there to be seen. The first window ever opened starts with its
-tabs out, so the whole icon is met first.
+Output's icon sits in the window's top corner, the size and place that desktop
+title bars give an app's icon. It shows and hides the tabs:
+
+- While the tabs are hidden, its white front covers the icon and shows how many
+  are open.
+- When they appear, the front slides aside, the icon's rose edges show, and the
+  number goes.
+
+**Why:** the number makes the icon look like a button, for touch as well as a
+mouse, and tells you what's hidden.
+
+The first window you ever open starts with its tabs showing, so you see the whole
+icon first.
 
 ## No tab joins its page
 
-Every tab, loose, grouped or pinned, floats as its own rounded piece in its
-page's colour. Joined tab shapes broke at group edges and with pinned tabs.
+Every tab is a separate rounded piece. The open tab takes the color of the top of
+its page, unless you turn that off in Settings.
+
+**We tried** tabs that join the page below them. The shape broke at the edges of
+groups and with pinned tabs.
 
 ## Groups fold to a name pill
 
@@ -53,26 +75,35 @@ Every neighbour in the row, pinned tab, pill, grouped tab, loose tab, the tab
 you're on, sits 6 px from the next. Each piece carries its gap after it; a
 tab inside a group carries it before.
 
+Two gaps are different:
+
+- 4 px between the tabs of an open group
+- 15 px after the last pinned tab or group, with a thin line in it
+
 ## Sound on a pin-sized tab
 
-A pin-sized tab making sound shows its speaker in place of its icon, at the
-same size. The speaker there is a sign only: a tap opens the tab, and mute is
-in the tab's menu. On a full tab the speaker mutes.
+A pin-sized tab that makes sound shows a speaker in place of its icon, at the
+same size. The first tap opens the tab. On a pinned tab, the next tap mutes it or
+turns the sound back on. **Mute tab** is in the tab's menu too. On a full tab, the
+speaker is the mute button.
 
-## Spaces are independent; following a Workspace is a choice
+## Spaces are independent, and following a workspace is a choice
 
-A Space goes with at most one Workspace, and a Workspace with at most one
-Space; giving it to another moves it. The browser switches Space only when the
-Workspace changes, so a Space picked by hand stays until then. Unlinked, a
-Workspace keeps whichever Space was used there last.
+- A Space belongs to one workspace at most, and a workspace to one Space. If you
+  give a Space to another workspace, it moves.
+- Output changes Space only when the workspace changes. A Space you pick by hand
+  stays until then.
+- When you go to a workspace with no Space, the Space you were in stays.
 
-## The browser stands on its own
+## The browser works without Shuffle
 
-Every browsing feature works without Shuffle. Shuffle adds Cards, the media
-island, Search and the Settings page, and those parts fall away cleanly
-without it.
+Every browsing feature works without Shuffle, the desktop that offers Output as
+an app. Shuffle adds cards, media controls, Search and a page in its Settings.
+Without it, those parts are left out.
 
-## Settings that scale
+## Long lists get a search field
 
-Lists of Spaces and Workspaces are rows with a searchable picker, never a row
-of buttons per item, so 25 Workspaces and 25 Spaces read as easily as 4.
+Spaces and workspaces are chosen from rows with a search field, never from a row
+of buttons.
+
+**Why:** 25 workspaces and 25 Spaces are as easy to read as 4.
