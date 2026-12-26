@@ -1,11 +1,11 @@
 name: Firefox watch
-# Once a day: when Mozilla's latest Firefox is newer than the Firefox package
+# Every six hours: when Mozilla's latest Firefox is newer than the Firefox package
 # on Output's latest release, open one issue asking for a build and a patch
 # release. People on Output's own Firefox get Firefox's security fixes only
 # through those releases. Nothing is built or released here.
 on:
   schedule:
-    - cron: "17 13 * * *"
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
 permissions:
   issues: write

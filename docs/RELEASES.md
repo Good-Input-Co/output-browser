@@ -24,8 +24,13 @@ Each Firefox release with security fixes (about every four weeks) needs a
 new build of Output's own Firefox on a release, or people on it keep the old
 one. When Output itself hasn't changed, raise the last number of `VERSION`
 and release with the new build. The Firefox watch workflow
-(`.github/workflows/firefox-watch.yml`) checks Mozilla's latest Firefox once a
-day and opens an issue when the latest release carries an older one.
+(`.github/workflows/firefox-watch.yml`) checks Mozilla's latest Firefox every
+six hours and opens an issue when the latest release carries an older one.
+
+A new release follows each Firefox security fix within 48 hours of Mozilla's
+release: noticed within 6 hours, built and checked on the build computer,
+then tagged and published. Installed copies hear of it at their next daily
+check.
 
 ## How a copy updates
 
