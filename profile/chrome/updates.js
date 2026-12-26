@@ -15,6 +15,10 @@
   const REPO = "Good-Input-Co/output-browser";
   const CHECK = "outputbrowser.updates.check", LAST = "outputbrowser.updates.last", AVAIL = "outputbrowser.updates.available";
   const AVAIL_FF = "outputbrowser.updates.availableFirefox";
+  const TEST_RELEASE = (() => {
+    const u = P.getStringPref("outputbrowser.updates.testRelease", "");
+    return /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(u) ? u : "";
+  })();
   const DAY = 24 * 60 * 60;
 
   // The install's folder: the private Firefox copy sits in <folder>/firefox.
@@ -78,7 +82,7 @@
     const have = mine();
     if (!have) { log("no version on this copy (" + why + "), so no check"); return null; }
     try {
-      const r = await fetch("https://api.github.com/repos/" + REPO + "/releases/latest",
+      const r = await fetch(TEST_RELEASE || "https://api.github.com/repos/" + REPO + "/releases/latest",
         { headers: { Accept: "application/vnd.github+json" }, credentials: "omit", cache: "no-store" });
       P.setIntPref(LAST, Math.floor(Date.now() / 1000));
       if (r.status === 404) { log("no releases yet (" + why + ")"); latest = null; P.clearUserPref(AVAIL); tell(); return null; }
@@ -132,7 +136,11 @@
   };
   const unlock = () => P.clearUserPref(BUSY);
   // Only Output's own release downloads count as a Firefox to bring in.
-  const RELEASES = "https://github.com/" + REPO + "/releases/download/";
+  // A test can stand in its own release (outputbrowser.updates.testRelease,
+  // the address of a release's JSON on this computer, such as
+  // http://127.0.0.1:8765/release.json); its packages may then come from the
+  // same place.
+  const RELEASES = TEST_RELEASE ? new URL(TEST_RELEASE).origin + "/" : "https://github.com/" + REPO + "/releases/download/";
   const fromRelease = ff => !!ff && typeof ff.url === "string" && ff.url.startsWith(RELEASES) && /^\d+(\.\d+){0,2}$/.test(ff.v || "");
   // A package that turned out mislabelled or broken isn't fetched again.
   const TRIED = "outputbrowser.updates.triedFirefox";
