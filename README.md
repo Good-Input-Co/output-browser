@@ -188,7 +188,8 @@ There are two parts to keep up to date:
   updates Output and leaves its Firefox as it is.
 - **Firefox.** It stays on the version that came in the AppImage. Firefox's
   security fixes arrive when you install a newer AppImage, so it's worth doing
-  that when a new release comes out. Download it, open it and choose **Update**.
+  that when a new release comes out. We aim to publish one within 48 hours of a
+  Firefox security fix. Download it, open it and choose **Update**.
   Your tabs, sign-ins, history and settings stay.
 
 Settings > Help shows the Firefox version you have.

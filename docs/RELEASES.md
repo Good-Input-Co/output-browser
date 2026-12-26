@@ -79,5 +79,9 @@ tag's source, so they don't wait for the AppImage.
 Use a current Firefox in step 2 for every release. It's the only way AppImage
 installs get Firefox's security fixes.
 
+**The aim is a new AppImage within 48 hours of a Firefox security fix**, counted
+from when Mozilla publishes it. The aim is new: Firefox 162.0.2 came out on 21
+December 2026, before there was a routine for it, and missed the 48 hours.
+
 `install.sh` writes the version to `profile/chrome/version.txt`, with the commit
 when it runs from a git checkout. Help shows it.
