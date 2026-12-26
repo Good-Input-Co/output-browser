@@ -292,7 +292,15 @@
     if (!src) return;
     const v = (readText(PathUtils.join(src, "application.ini")).match(/^Version=(.+)$/m) || [])[1]?.trim() || "";
     const now = Services.appinfo.version;
-    const next = v && v !== now && newer(v, now) ? v : null;
+    // A restart for this Firefox that came back still on the old one (a copy
+    // that couldn't be made, or a Firefox whose own word differs from its
+    // label) isn't offered again: offering it would only repeat.
+    const tried = P.getStringPref("outputbrowser.updates.restartedFor", "");
+    let next = v && v !== now && newer(v, now) ? v : null;
+    if (next && tried === next + ">" + now) {
+      if (firefoxWaiting !== null || why === "start") log("Firefox " + next + " didn't come in on the last restart; not offering it again until it changes");
+      next = null;
+    }
     if (next !== firefoxWaiting) {
       firefoxWaiting = next;
       log(next ? "Firefox " + next + " is waiting; this window runs " + now + " (" + why + ")" : "Firefox is current at " + now);
@@ -315,6 +323,7 @@
     p.init(f);
     const args = ["setsid", "-f", "bash", "-c", script, "output-restart", k, String(Services.appinfo.processID)];
     p.runAsync(args, args.length);
+    P.setStringPref("outputbrowser.updates.restartedFor", firefoxWaiting + ">" + Services.appinfo.version);
     log("restarting through the launcher for Firefox " + firefoxWaiting);
     Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
   }

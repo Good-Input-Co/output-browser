@@ -73,7 +73,10 @@ REFRESH
 cat >> "$DEST/refresh-firefox.sh" <<'REFRESH'
 [ -x "$SRC/$BIN" ] || { echo "[output-browser] firefox: none at $SRC, keeping the copy"; exit 0; }
 ver() { sed -n 's/^Version=//p' "$1/application.ini" 2>/dev/null | head -1; }
-if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja" ]; then
+# A newer one by date, or a different build by its own word (application.ini's
+# BuildID), is copied: a package unpacked with older file dates still counts.
+bid() { sed -n 's/^BuildID=//p' "$1/application.ini" 2>/dev/null | head -1; }
+if [ ! -x "$DEST/firefox/$BIN" ] || [ "$SRC/omni.ja" -nt "$DEST/firefox/omni.ja" ] || [ "$(bid "$SRC")" != "$(bid "$DEST/firefox")" ]; then
   if pgrep -f "$DEST/firefox/" >/dev/null 2>&1; then
     echo "[output-browser] firefox: the system has $(ver "$SRC"); the copy follows once the browser is closed"
     exit 0
