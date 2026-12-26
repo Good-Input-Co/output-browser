@@ -62,16 +62,17 @@ its page, unless you turn that off in Settings.
 **We tried** tabs that join the page below them. The shape broke at the edges of
 groups and with pinned tabs.
 
-## Groups fold to a name pill
+## Groups fold to one piece
 
-A folded group is its name pill and how many tabs it holds; the tab you're on
-stays shown. A group with no name reads "Group". The pill is the same shape
-open and folded, so the thing you tap never moves. A pinned tab added to a
-group unpins and joins it.
+A folded group is one tab: the page you were last on in it, with the group's
+colour as two edges behind it and how many tabs it holds. The colour alone
+marks it in the row; its name shows in its menu and on Shelves. A tap opens it
+in place, and a tap anywhere else folds it. A pinned tab added to a group
+unpins and joins it.
 
 ## One gap everywhere in the tab row
 
-Every neighbour in the row, pinned tab, pill, grouped tab, loose tab, the tab
+Every neighbour in the row, pinned tab, folded group, grouped tab, loose tab, the tab
 you're on, sits 6 px from the next. Each piece carries its gap after it; a
 tab inside a group carries it before.
 

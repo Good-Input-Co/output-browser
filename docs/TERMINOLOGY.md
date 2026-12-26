@@ -5,7 +5,7 @@ The names Output uses for things, on screen and in these pages.
 | Term | Meaning |
 | --- | --- |
 | Favorite | One saved website. |
-| Group | Websites kept together in the tab row behind one name pill; can be saved and reopened together. Never "stack" in the browser: Stacks belong to Shuffle's Cards. |
+| Group | Websites kept together in the tab row, folding into one piece; can be saved and reopened together. Never "stack" in the browser: Stacks belong to Shuffle's Cards. |
 | Folder | A container for saved items, to pick one from. Opening a folder does not open its sites together. |
 | Shelf | A named card that holds sites, folders and saved groups for later. Shelves are on a new tab, below your favorites, and in Saved sites. |
 | Space | A separate set of favorites, shelves and pinned tabs, such as Work or Family. Spaces after the first also have their own sign-ins. A Space can belong to one workspace. |

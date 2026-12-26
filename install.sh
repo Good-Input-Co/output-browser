@@ -191,6 +191,16 @@ if { [ "\${1:-}" = "--group" ] || [ "\${1:-}" = "--stack" ]; } && [ \$# -ge 3 ] 
 elif [ "\${1:-}" = "--group" ] || [ "\${1:-}" = "--stack" ]; then
   shift \$(( \$# < 2 ? \$# : 2 ))
 fi
+# Opened again while the last one is still closing: this waits for it to
+# finish (config.js says which one that is), up to the minute Firefox gives
+# itself. Firefox alone would wait five seconds, then say it is already
+# running and lose the link.
+for _ in \$(seq 700); do
+  OLD=\$(cat "\$PROF/ob-closing" 2>/dev/null) && [ -n "\$OLD" ] || break
+  [ "\$(readlink "\$PROF/lock" 2>/dev/null | sed 's/.*+//')" = "\$OLD" ] || break
+  { tr '\\0' ' ' < "/proc/\$OLD/cmdline"; } 2>/dev/null | grep -qF "$DEST/firefox/" || break
+  sleep 0.1
+done
 # The desktop's Workspaces and the current one, for Space follows Workspace,
 # kept in workspace.json beside this file while the browser runs. The helper
 # is given this script's process, which becomes the browser's just below.

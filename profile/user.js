@@ -69,3 +69,6 @@ user_pref("widget.non-native-theme.enabled", true);
 // quiet in userContent.css.
 user_pref("ui.useOverlayScrollbars", 0);
 user_pref("widget.gtk.overlay-scrollbars.enabled", false);
+// The row keeps the size chosen in Settings. Firefox would otherwise draw it
+// compact by itself in any window under 720 px tall.
+user_pref("browser.compactmode.auto.threshold", "0");
