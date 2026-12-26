@@ -66,6 +66,16 @@
     }
     return false;
   };
+  // The desktop's Workspaces, as the workspace helper writes them beside the
+  // first profile (organiser.js reads the same file).
+  const workspacesKnown = () => {
+    try {
+      const p = Services.dirsvc.get("ProfD", Ci.nsIFile).path, up = PathUtils.parent(p);
+      const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      f.initWithPath(PathUtils.join(PathUtils.filename(up) === "profiles" ? PathUtils.parent(up) : up, "workspace.json"));
+      return f.exists();
+    } catch (e) { return false; }
+  };
   const has = name => prefs.getPrefType(name) !== prefs.PREF_INVALID;
   const locked = name => { try { return prefs.prefIsLocked(name); } catch (e) { return false; } };
   // A string setting's own value, or "" while it keeps Firefox's default.
@@ -241,10 +251,14 @@
         info("Window buttons", "Follow the desktop's side", buttonsSide)]],
       ["Spaces and logins", [
         sw("Each Space keeps its own logins", "Sign in to a site in one Space and the others stay signed out. Your first Space uses the logins you already have.", "outputbrowser.spaces.ownLogins", true, { tag: "New" })]],
+      // Space follows Workspace works wherever the desktop's Workspaces are
+      // known (workspace.json, kept by the workspace helper on Plasma), with
+      // Shuffle or without, so its switch shows there.
+      ...(withShuffle() || workspacesKnown() ? [
+      ["Spaces", [
+        sw("Space follows Workspace", "Each desktop Workspace opens its own Space", "outputbrowser.spaces.followWorkspace", true)]]] : []),
       // Only with Shuffle: without it these do nothing, so they aren't shown.
       ...(withShuffle() ? [
-      ["Spaces", [
-        sw("Space follows Workspace", "Each desktop Workspace opens its own Space", "outputbrowser.spaces.followWorkspace", true, { tag: "With Shuffle" })]],
       ["With Shuffle", [
         sw("Saved sites in Search", "Favorites and shelves appear in Shuffle Search", "outputbrowser.search.savedSites", true),
         sw("Pop out a tab as a card", "Pane button and dragging a tab out", "outputbrowser.tabs.popOut", true, {

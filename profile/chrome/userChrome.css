@@ -624,13 +624,15 @@
 }
 
 /* ---- A group's two smaller states.
-   Smaller tabs: each tab is a 32 px square showing only the site's icon. */
-#TabsToolbar tab-group[ob-small] .tabbrowser-tab[fadein]:not([closing]) {
+   Smaller tabs: each tab is a 32 px square showing only the site's icon, the
+   one you're on too. Four ids, so these win over the fanned tray's rules
+   further down (three ids), which give the open tab its name. */
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab.tabbrowser-tab[fadein]:not([closing]) {
   flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important;
 }
-#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-content { padding: 0 !important; justify-content: center !important; }
-#TabsToolbar tab-group[ob-small] .tabbrowser-tab :is(.tab-label-container, .tab-close-button) { display: none !important; }
-#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-icon-stack { margin: 0 !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-content { padding: 0 !important; justify-content: center !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab :is(.tab-label-container, .tab-close-button) { display: none !important; }
+#TabsToolbar#TabsToolbar#TabsToolbar#TabsToolbar tab-group[ob-small] .tabbrowser-tab .tab-icon-stack { margin: 0 !important; }
 /* Folded: only the name pill is left. No count; every tab in the group is
    hidden, the one you were on too (the page moves to a tab outside first). */
 #TabsToolbar tab-group[collapsed] { gap: 0 !important; }
