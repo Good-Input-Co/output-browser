@@ -56,3 +56,6 @@ user_pref("browser.urlbar.groupLabels.enabled", false);
 // by output.uc.js.
 user_pref("widget.gtk.native-context-menus", false);
 user_pref("widget.non-native-theme.enabled", true);
+// The row keeps the size chosen in Settings. Firefox would otherwise draw it
+// compact by itself in any window under 720 px tall.
+user_pref("browser.compactmode.auto.threshold", "0");

@@ -5,6 +5,8 @@ Firefox drops or renames its own calls between releases, and the button that
 used one then does nothing. Start Output with --marionette and
 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1, then:
     tests/reach.py
+With --close it then closes Output, slowly: eight seconds, longer than Firefox
+waits for a profile that is still in use.
 """
 import json
 import pathlib
@@ -127,4 +129,19 @@ for line in neither:
     print("reach: this Firefox has none of " + line)
 if not gone and not neither:
     print(f"reach: all {len(called) + len(EITHER)} parts of Firefox that Output calls are there")
-sys.exit(1 if gone or neither else 0)
+late = False
+if "--close" in sys.argv:
+    # The mark of a closing Output has to be gone while one runs.
+    late = firefox.ask("WebDriver:ExecuteScript", args=[], script="""
+const mark = Services.dirsvc.get("ProfD", Ci.nsIFile);
+mark.append("ob-closing");
+const late = mark.exists();
+const { AsyncShutdown } = ChromeUtils.importESModule("resource://gre/modules/AsyncShutdown.sys.mjs");
+const { setTimeout: later } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+AsyncShutdown.profileBeforeChange.addBlocker("Output's start-up check", () => new Promise(done => later(done, 8000)));
+later(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit), 200);
+return late;
+""")["value"]
+    if late:
+        print("reach: a running Output still says it is closing")
+sys.exit(1 if gone or neither or late else 0)
