@@ -22,7 +22,7 @@ For any Linux desktop with your distribution's Firefox. Free and open source.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/groups-1225.jpg" alt="A blue tab group open and an orange one folded in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together sit behind one coloured name pill. Tap the pill to fold the group; a group can be saved to a Shelf and opened again later.</td>
+    <td width="50%" valign="top"><img src="assets/readme/features/groups-1225.jpg" alt="A blue tab group open and an orange one folded in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together fold into one piece: the page you were last on, the group's colour behind it and how many tabs it holds. Tap it to open them, tap anywhere else to fold them; a group can be saved to a Shelf and opened again later.</td>
     <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button, which is Output's own icon.</td>
   </tr>
   <tr>
@@ -50,8 +50,8 @@ On the [Shuffle](https://shuffleplasma.com) desktop, also:
 | Show or hide the tab strip | Tap the tab button, Output's icon (with the tabs away it shows how many are open) |
 | Move a tab | Hold it for a moment, then drag; with a mouse, drag |
 | A tab's menu | Hold a tab and lift, or right-click it |
-| Fold or open a group | Tap its name pill |
-| A group's menu (rename, colour, smaller tabs, save) | Hold its name pill, or right-click it |
+| Open or fold a group | Tap it to open it, or rest the mouse on it; tap anywhere else to fold it |
+| A group's menu (rename, colour, smaller tabs, save) | Hold the folded group, or right-click it |
 | Put a tab in a group | The tab's menu > Add tab to group |
 | Mute a tab | The tab's menu > Mute tab |
 | Switch Space | The Space pill at the top of the start page |

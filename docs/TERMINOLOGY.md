@@ -3,7 +3,7 @@
 | Term | Meaning |
 | --- | --- |
 | Favorite | One saved website. |
-| Group | Websites kept together in the tab row behind one name pill; can be saved and reopened together. Never "stack" in the browser: Stacks belong to Shuffle's Cards. |
+| Group | Websites kept together in the tab row, folding into one piece; can be saved and reopened together. Never "stack" in the browser: Stacks belong to Shuffle's Cards. |
 | Folder | A container for saved items, to pick one from. Opening a folder does not open its sites together. |
 | Shelf | A card on the start page holding Groups and Folders for later. |
 | Space | An independent set of Favorites and Shelves. May go with one Shuffle Workspace. |
