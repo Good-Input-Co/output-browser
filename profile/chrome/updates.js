@@ -239,6 +239,20 @@
   // A known update from an earlier check shows straight away; the check
   // itself runs once a day, a little after start.
   const known = P.getStringPref(AVAIL, "");
+  // The first start after an update to this version, on Output's own
+  // Firefox: an updater from before 0.1.3 brought Output but not Firefox, so
+  // the update finishes here by itself, with no second question. It looks
+  // for the release's Firefox and, when that is newer, brings it in and
+  // restarts once more. Only the first window does it (the pref is cleared
+  // at once).
+  if (known && known === mine() && ownFirefox()) {
+    P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF);
+    log("finishing the update to " + known + ": looking for its Firefox");
+    setTimeout(async () => {
+      const l = await check("finishing an update");
+      if (l?.firefox && !newer(l.v, mine())) { log("bringing in Firefox " + l.firefox.v + " for " + known); apply(); }
+    }, 8000);
+  }
   // (A test can name its own download with outputbrowser.updates.testTarball.)
   let knownFF = null;
   try { knownFF = JSON.parse(P.getStringPref(AVAIL_FF, "null")); } catch (e) {}

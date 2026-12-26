@@ -1,0 +1,45 @@
+name: Firefox watch
+# Once a day: when Mozilla's latest Firefox is newer than the Firefox package
+# on Output's latest release, open one issue asking for a build and a patch
+# release. People on Output's own Firefox get Firefox's security fixes only
+# through those releases. Nothing is built or released here.
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Compare Mozilla's Firefox with the release's
+        run: |
+          set -euo pipefail
+          moz=$(curl -fsS https://product-details.mozilla.org/1.0/firefox_versions.json | jq -r .LATEST_FIREFOX_VERSION)
+          tag=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || echo none)
+          ours=$(gh api "repos/$REPO/releases/latest" --jq '.assets[].name' 2>/dev/null \
+            | sed -n 's/^output-browser-\([0-9.]*\)\..*linux-x86_64\.tar\.xz$/\1/p' | head -1)
+          echo "Mozilla: $moz; release $tag carries: ${ours:-none}"
+          [ -n "$ours" ] || { echo "The latest release carries no Firefox package; nothing to compare."; exit 0; }
+          newest=$(printf '%s\n%s\n' "$moz" "$ours" | sort -V | tail -1)
+          [ "$newest" = "$moz" ] && [ "$moz" != "$ours" ] || { echo "Up to date."; exit 0; }
+          title="Firefox $moz is out: build Output's own Firefox and release"
+          if gh api "repos/$REPO/issues?state=open&per_page=100" --jq '.[].title' | grep -qxF "$title"; then
+            echo "Already asked."; exit 0
+          fi
+          body="Mozilla's latest Firefox is $moz. Output's latest release, $tag, carries Firefox $ours, so everyone who installed Output with its installer runs $ours until a release carries $moz.
+
+          See docs/RELEASES.md, Making a release:
+          1. Raise the last number of VERSION on main.
+          2. On the build computer: \`bash build/build.sh $moz\` (about an hour, about 25 GB free).
+          3. Tag, make a draft release and upload the package.
+          4. Publish. Installed copies offer the new Firefox within a day.
+
+          Opened by the daily Firefox watch. Close it once the release is out."
+          gh api "repos/$REPO/issues" -f title="$title" -f body="$body" --jq .html_url
