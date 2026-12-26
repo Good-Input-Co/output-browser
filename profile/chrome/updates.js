@@ -88,7 +88,7 @@
       // On Output's own Firefox, a release whose Firefox is newer is an
       // update too, even when Output's own version is the same.
       const own = ownFirefox(), ff = own ? firefoxAsset(j) : null;
-      const ffNew = fromRelease(ff) && newer(ff.v, iniVersion(own) || Services.appinfo.version) ? ff : null;
+      const ffNew = fromRelease(ff) && P.getStringPref(TRIED, "") !== ff.url && newer(ff.v, iniVersion(own) || Services.appinfo.version) ? ff : null;
       if (tag && j.tarball_url && (newer(tag, have) || ffNew)) {
         latest = { v: tag, tarball: j.tarball_url, page: j.html_url || "", firefox: ffNew,
           label: newer(tag, have) ? "Update to " + tag : "Update Firefox to " + ffNew.v };
@@ -219,8 +219,9 @@
       P.clearUserPref(AVAIL); P.clearUserPref(AVAIL_FF);
       log("installed " + latest.v + "; restarting");
       unlock();
-      // A new Firefox goes in through the launcher.
-      if (staged) { firefoxWaiting = latest.firefox.v; restartForFirefox(); }
+      // A new Firefox, brought now or fetched earlier, goes in through the launcher.
+      const waiting = staged ? latest.firefox.v : (fromDir() && newer(iniVersion(fromDir()), Services.appinfo.version) ? iniVersion(fromDir()) : "");
+      if (waiting) { firefoxWaiting = waiting; restartForFirefox(); }
       else Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
       return true;
     } catch (e) {
