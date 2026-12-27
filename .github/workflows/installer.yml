@@ -8,12 +8,18 @@ name: Installer
 # an hour), not here. Its package is put on the release while the release is
 # still a draft; publishing then builds the installer with it inside. A
 # release without one gets an installer that uses the computer's Firefox.
+# The Release workflow, which publishes releases by itself, starts this one
+# with the tag (a release it publishes doesn't start workflows on its own).
 on:
   release:
     types: [published]
   pull_request:
     paths: ["installer/**", "install.sh", "VERSION"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "A published release's tag, e.g. v0.1.5, to build and attach its installer"
+        required: false
 
 permissions:
   contents: write
@@ -23,8 +29,21 @@ jobs:
     name: Build installer
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # The release to build for: the one just published, or the tag asked for.
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: The tag asked for is a published release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
+          [ "$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .draft)" = false ] || { echo "::error::$TAG isn't a published release"; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.TAG || github.ref }}
+          persist-credentials: false
       - name: Tools
         # Ubuntu's own lists are all this needs; a third-party list on the
         # runner image (Microsoft's, refused with a 403 on 15 Dec) must not
@@ -35,12 +54,12 @@ jobs:
           sudo apt-get install -y -q desktop-file-utils
       - name: Output's own Firefox
         id: ff
-        if: github.event_name == 'release'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p ff
-          gh release download "${{ github.event.release.tag_name }}" -p 'output-browser-*.linux-x86_64.tar.*' -D ff || true
+          gh release download "$TAG" -p 'output-browser-*.linux-x86_64.tar.*' -D ff || true
           pkg=$(ls ff/* 2>/dev/null | head -1)
           [ -n "$pkg" ] || echo "::warning::No Firefox package on this release: the installer will use the computer's Firefox"
           echo "pkg=$pkg" >> "$GITHUB_OUTPUT"
@@ -48,12 +67,12 @@ jobs:
         id: build
         run: echo "file=$(bash installer/build.sh dist ${{ steps.ff.outputs.pkg }} | tail -1)" >> "$GITHUB_OUTPUT"
       - name: Attach to the release
-        if: github.event_name == 'release'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.build.outputs.file }}" --clobber
+        run: gh release upload "$TAG" "${{ steps.build.outputs.file }}" --clobber
       - name: Keep as a test download
-        if: github.event_name != 'release'
+        if: env.TAG == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: output-browser-installer
