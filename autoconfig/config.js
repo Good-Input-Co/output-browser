@@ -19,6 +19,25 @@ defaultPref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
 defaultPref("media.eme.enabled", true);
 // Tell websites not to sell or share your data (Global Privacy Control).
 defaultPref("privacy.globalprivacycontrol.enabled", true);
+// Output's starting values for what Output's Settings can change. They are
+// defaults, so a person's own choice is kept from one start to the next
+// (user.js would set them again at every start). Firefox's own AI features,
+// hover cards under tabs, the address bar's top sites and recent searches,
+// the system's colours and hiding scrollbars start off; closing many tabs
+// doesn't ask; protected video's plug-in is on.
+defaultPref("media.gmp-widevinecdm.enabled", true);
+defaultPref("browser.ml.enable", false);
+defaultPref("browser.ml.linkPreview.enabled", false);
+defaultPref("browser.tabs.warnOnClose", false);
+defaultPref("browser.warnOnQuitShortcut", false);
+defaultPref("browser.tabs.hoverPreview.enabled", false);
+defaultPref("browser.tabs.hoverPreview.showThumbnails", false);
+defaultPref("browser.urlbar.suggest.topsites", false);
+defaultPref("browser.urlbar.suggest.trending", false);
+defaultPref("browser.urlbar.suggest.recentsearches", false);
+defaultPref("browser.display.use_system_colors", false);
+defaultPref("ui.useOverlayScrollbars", 0);
+defaultPref("widget.gtk.overlay-scrollbars.enabled", false);
 // Firefox's AI chatbot and Smart window stay off: they live in Firefox's
 // sidebar, which Output doesn't use.
 lockPref("browser.ai.control.sidebarChatbot", "blocked");

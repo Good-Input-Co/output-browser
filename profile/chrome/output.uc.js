@@ -849,7 +849,7 @@
       // holds the row still, makes a window of its own when it ends outside,
       // and keeps the pointer from whoever would carry the tab's window.
       const face = (tab.querySelector(".tab-background") || tab).getBoundingClientRect();
-      hold = { tab, x: e.screenX, y: e.screenY, id: e.pointerId, moved: false, mouse, shift: 0, at: Date.now(),
+      hold = { tab, x: e.screenX, y: e.screenY, id: e.pointerId, moved: false, mouse, shift: 0, at: Date.now(), down: e,
                // Taken from a folded group, the whole group is in hand; known
                // now, before the press picks the tab (which may open it).
                grp: tab.group?.collapsed ? tab.group : null,
@@ -1111,7 +1111,11 @@
         }
         hold = null; return;
       }
-      if (!h.mouse && h.picked && !h.moved && Date.now() - h.at >= 450) { letGo(h.tab); hold = null; openHoldMenu(h.tab, h.x, h.y, "pointer"); return; }
+      if (!h.mouse && h.picked && !h.moved && Date.now() - h.at >= 450) {
+        letGo(h.tab); hold = null;
+        openHoldMenu(h.tab, h.x, h.y, "pointer", e.target?.closest?.(".tabbrowser-tab") === h.tab ? e : h.down, h.grp);
+        return;
+      }
       // The let go's own place counts too: a quick hand can land far from
       // the last move the row saw.
       if (h.moved && !h.swipe && !piece && (h.mouse || h.rode) && e.type === "pointerup") {
@@ -1136,7 +1140,8 @@
       const tab = e.target.closest?.(".tabbrowser-tab");
       if (!tab || e.touches.length !== 1) return;
       const t = e.touches[0];
-      start = { x: t.screenX, y: t.screenY, tab, at: Date.now(), still: true, bottom: doc.getElementById("TabsToolbar").getBoundingClientRect().bottom };
+      start = { x: t.screenX, y: t.screenY, tab, at: Date.now(), still: true, bottom: doc.getElementById("TabsToolbar").getBoundingClientRect().bottom,
+                grp: tab.group?.collapsed ? tab.group : null };
       timer = setTimeout(() => { timer = null; }, 500);
     }, { passive: true });
     window.addEventListener("touchmove", e => {
@@ -1147,10 +1152,10 @@
         pullOut(tab, "touch");
       }
     }, { passive: true, capture: true });
-    window.addEventListener("touchend", () => {
+    window.addEventListener("touchend", e => {
       // Held and let go without moving: the tab's menu (the pointer path
       // opens it too; whichever comes first, once).
-      if (start?.tab && start.still && Date.now() - start.at >= 450) openHoldMenu(start.tab, start.x, start.y, "touch");
+      if (start?.tab && start.still && Date.now() - start.at >= 450) openHoldMenu(start.tab, start.x, start.y, "touch", e, start.grp);
       if (start) start.tab = null;
     }, { passive: true, capture: true });
     const cancel = e => {
@@ -1441,12 +1446,34 @@
       if (hold && !hold.mouse && !ourMenu) { e.preventDefault(); log("touch: tab menu held back while the finger is down"); }
       ourMenu = false;
     }, true);
-    function openHoldMenu(tab, x, y, how) {
+    // Firefox's tab menu works on the tab its opening touched, else on the
+    // open tab: it sets that itself as the menu shows. So the menu is opened
+    // from the held tab's own press or lift, and checked once it shows.
+    // The mark lasts only for the menu just asked for: a menu that didn't
+    // open mustn't turn a later right-click on another tab to this one.
+    let heldTab = null, heldAt = 0;
+    menu?.addEventListener("popupshowing", e => {
+      if (e.target !== menu || !heldTab) return;
+      const want = heldTab; heldTab = null;
+      if (Date.now() - heldAt > 1000 || !want.isConnected) return;
+      if (TabContextMenu.contextTab !== want) {
+        log("touch: hold menu was for another tab; set to the held one");
+        TabContextMenu.contextTab = want;
+      }
+    });
+    function openHoldMenu(tab, x, y, how, ev, grp) {
       if (Date.now() - openedAt < 800) return;
-      openedAt = Date.now(); ourMenu = true;
+      openedAt = Date.now();
+      // A folded group is one piece: held, it opens the group's own menu.
+      if (grp?.collapsed && grp.contains(tab) && gBrowser.tabGroupMenu?.openEditModal) {
+        try { gBrowser.tabGroupMenu.openEditModal(grp); log("touch: hold menu for the folded group (" + how + ")"); return; }
+        catch (err) { log("touch: group menu: " + err); }
+      }
+      ourMenu = true; heldTab = tab; heldAt = Date.now();
+      setTimeout(() => { if (heldTab === tab && Date.now() - heldAt >= 1000) heldTab = null; }, 1100);
       TabContextMenu.contextTab = tab;
-      menu?.openPopupAtScreen(x, y, true);
-      log("touch: hold menu (" + how + ")");
+      menu?.openPopupAtScreen(x, y, true, ev?.target?.closest?.(".tabbrowser-tab") === tab ? ev : null);
+      log("touch: hold menu (" + how + ")" + (tab.selected ? "" : " on a tab you're not on"));
     }
   }
 
@@ -2166,11 +2193,13 @@
     // The row in the group's menu.
     doc.addEventListener("popupshowing", e => {
       const panel = e.target;
-      if (!/tab-group-editor|tabGroupEditor/i.test(panel.id || "")) return;
+      // The menu itself has no name of its own: it is the panel inside
+      // Firefox's <tabgroup-menu id="tab-group-editor">.
+      if (panel !== editorPanel() && !/tab-group-editor|tabGroupEditor/i.test(panel.id || "")) return;
       const g = (gBrowser.tabGroupMenu?.activeGroup) || menuGroup;
       let row = panel.querySelector("#ob-group-small");
       if (!row) {
-        const first = panel.querySelector("toolbarbutton, .subviewbutton, button");
+        const first = panel.querySelector("#tabGroupEditor_addNewTabInGroup") || panel.querySelector("toolbarbutton, .subviewbutton, button");
         if (!first) { log("group menu: no rows found"); return; }
         row = doc.createXULElement("toolbarbutton");
         row.id = "ob-group-small";
@@ -2188,6 +2217,8 @@
         first.parentNode.insertBefore(sep, first);
       }
       row._group = g;
+      row.hidden = !g || !!gBrowser.tabGroupMenu?.createMode;
+      if (row.nextElementSibling?.localName === "toolbarseparator") row.nextElementSibling.hidden = row.hidden;
       row.setAttribute("label", g && small.has(g.id) ? "Full-size tabs" : "Smaller tabs");
       log("group menu shown" + (g ? "" : " (group not known)"));
     }, true);

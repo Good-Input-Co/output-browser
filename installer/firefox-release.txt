@@ -1,0 +1,2 @@
+# The Firefox package on this release: <version> <sha256> [address].
+# Filled in after the build (docs/RELEASES.md); empty, nothing is fetched.

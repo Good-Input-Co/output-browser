@@ -1,8 +1,11 @@
 # Releases and updates
 
 Output's own version lives in `VERSION` (for example `0.1.0`). `install.sh`
-writes it, with the commit when installed from a git checkout, to
-`profile/chrome/version.txt`, which Help shows.
+writes it, with its commit, to `profile/chrome/version.txt`, which Help
+shows. A git checkout gives the commit (with `+changes` when its files differ
+from it); a download carries it in `profile/commit.txt`, which git fills in
+for every archive (`export-subst`), GitHub's source downloads and the
+installer included.
 
 ## Making a release
 
@@ -10,12 +13,29 @@ writes it, with the commit when installed from a git checkout, to
 2. On the build computer, build Output's own Firefox from that commit
    (`bash build/build.sh <firefox-version>`, about an hour; see
    `build/README.md`). It prints the package's path.
+   Write the package's version and sha256 into
+   `installer/firefox-release.txt` (`162.0.2 <sha256>`) and commit it: an
+   update from inside an older Output runs this release's `install.sh`, which
+   downloads that package, checks it against the sha256 and keeps it as
+   Output's own Firefox for the next start (`tests/firefox-fetch.sh`).
 3. Tag the commit `v<version>` and make a **draft** release from the tag.
    Put the package on the draft:
    `gh release upload v<version> <package> --repo Good-Input-Co/output-browser`.
 4. Publish the draft. The Installer workflow builds the installer with that
    Firefox inside and attaches it. Output's own updates need only the tag:
    they download the tag's source.
+
+Each Firefox release with security fixes (about every four weeks) needs a
+new build of Output's own Firefox on a release, or people on it keep the old
+one. When Output itself hasn't changed, raise the last number of `VERSION`
+and release with the new build. The Firefox watch workflow
+(`.github/workflows/firefox-watch.yml`) checks Mozilla's latest Firefox every
+six hours and opens an issue when the latest release carries an older one.
+
+A new release follows each Firefox security fix within 48 hours of Mozilla's
+release: noticed within 6 hours, built and checked on the build computer,
+then tagged and published. Installed copies hear of it at their next daily
+check.
 
 ## How a copy updates
 
@@ -26,8 +46,22 @@ chooses it. Then Output downloads the release, runs its `install.sh` over the
 install (same folder, same Firefox it was made with), and restarts. Sign-ins,
 history and settings stay. If any step fails, the copy stays as it was.
 
-Firefox itself is not part of this: it updates with the system's Firefox, or
-with each build of Output's own Firefox.
+On the system's Firefox, Firefox itself is not part of this: it updates with
+the system. Output's own Firefox (the one the installer carries) gets nothing
+from the system, so it updates with Output: the daily check also reads the
+release's Firefox package, and when it is newer than this install's, the
+update the person asks for brings it too. A newer Firefox of the same major
+version (162.0.1 to 162.0.2), or any newer one when Output itself is current,
+is fetched quietly, never on a metered connection, and moved in beside the kept
+one; Output never restarts for it unasked. Help and the ⋯ menu offer
+"Restart for Firefox <version>", and unpressed it goes in at the next start.
+A new major Firefox under an older Output waits for
+Output's own update, whose line says it brings security fixes. One update runs at a time across all windows, a broken package isn't fetched
+again, and a Firefox left aside by a browser that stopped part way is put
+back. That makes
+each new build of Output's own Firefox, attached to a release, the only way
+its security fixes reach people. Help says plainly when this Firefox is more
+than six weeks old.
 
 The download is checked by HTTPS only; releases are not yet signed.
 
