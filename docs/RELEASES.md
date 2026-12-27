@@ -9,21 +9,39 @@ installer included.
 
 ## Making a release
 
-1. Raise `VERSION` on `main` (0.1.0 → 0.1.1 for fixes, 0.2.0 for new parts).
-2. On the build computer, build Output's own Firefox from that commit
+A release publishes itself once its pull request is merged into `main`. The
+merge is the yes: nothing is tagged or published by hand.
+
+1. On the build computer, build Output's own Firefox when it needs a new one
    (`bash build/build.sh <firefox-version>`, about an hour; see
-   `build/README.md`). It prints the package's path.
-   Write the package's version and sha256 into
-   `installer/firefox-release.txt` (`162.0.2 <sha256>`) and commit it: an
-   update from inside an older Output runs this release's `install.sh`, which
-   downloads that package, checks it against the sha256 and keeps it as
-   Output's own Firefox for the next start (`tests/firefox-fetch.sh`).
-3. Tag the commit `v<version>` and make a **draft** release from the tag.
-   Put the package on the draft:
-   `gh release upload v<version> <package> --repo Good-Input-Co/output-browser`.
-4. Publish the draft. The Installer workflow builds the installer with that
-   Firefox inside and attaches it. Output's own updates need only the tag:
-   they download the tag's source.
+   `build/README.md`), and put the package on a **draft** release (any tag
+   name; the draft only holds it). A release that keeps the last Firefox needs
+   no build: the package stays on the release that carried it.
+2. Open a pull request into `main` that
+   - raises `VERSION` (0.1.0 → 0.1.1 for fixes, 0.2.0 for new parts);
+   - names the package in `installer/firefox-release.txt`
+     (`162.0.2 <sha256>`): an update from inside an older Output runs this
+     release's `install.sh`, which downloads that package, checks it against
+     the sha256 and keeps it as Output's own Firefox for the next start
+     (`tests/firefox-fetch.sh`);
+   - adds the release notes, in plain words, as
+     `docs/release-notes/<version>.md`.
+3. Merge it. The Release workflow (`.github/workflows/release.yml`) then
+   waits for every check on the merge to pass, finds the package on an
+   earlier release or draft and checks its sha256, tags the merge
+   `v<version>`, makes a draft with the notes and the package, checks the
+   package again, publishes it, and starts the Installer workflow, which
+   attaches the installer. It stops without publishing at the first thing
+   that isn't right, and does nothing for a version already tagged.
+
+Who merges: any release that changes Output's own files waits for the
+product owner, whose go is the merge. A release that changes only Firefox,
+for a security fix (VERSION, the package line and its notes, nothing else),
+is merged as soon as every check passes, so the fix isn't held up.
+
+If the workflow stops after tagging (it says so), the tag and a draft are
+left: publish the draft by hand once the fault is understood, or delete both
+and run the Release workflow again on that merge.
 
 Each Firefox release with security fixes (about every four weeks) needs a
 new build of Output's own Firefox on a release, or people on it keep the old
@@ -34,7 +52,7 @@ six hours and opens an issue when the latest release carries an older one.
 
 A new release follows each Firefox security fix within 48 hours of Mozilla's
 release: noticed within 6 hours, built and checked on the build computer,
-then tagged and published. Installed copies hear of it at their next daily
+then merged, which publishes it. Installed copies hear of it at their next daily
 check.
 
 ## How a copy updates
