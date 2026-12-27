@@ -34,10 +34,10 @@ merge is the yes: nothing is tagged or published by hand.
    attaches the installer. It stops without publishing at the first thing
    that isn't right, and does nothing for a version already tagged.
 
-Who merges: a release that changes Output's own files needs the product
-owner's merge. A release that only brings a newer Firefox (VERSION, the
-package line and its notes) may be merged once every check passes, under the
-product owner's standing yes for Firefox security fixes.
+Who merges: any release that changes Output's own files waits for the
+product owner, whose go is the merge. A release that changes only Firefox,
+for a security fix (VERSION, the package line and its notes, nothing else),
+is merged as soon as every check passes, so the fix isn't held up.
 
 If the workflow stops after tagging (it says so), the tag and a draft are
 left: publish the draft by hand once the fault is understood, or delete both

@@ -21,25 +21,30 @@ on:
         description: "A published release's tag, e.g. v0.1.5, to build and attach its installer"
         required: false
 
-permissions:
-  contents: write
+# Building reads only; attaching to a release is a job of its own, the one
+# that may write, and runs only for a published release.
+permissions: {}
+
+env:
+  # The release to build for: the one just published, or the tag asked for.
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   installer:
     name: Build installer
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      # The release to build for: the one just published, or the tag asked for.
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    permissions:
+      contents: read
     steps:
       - name: The tag asked for is a published release
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
-          [ "$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .draft)" = false ] || { echo "::error::$TAG isn't a published release"; exit 1; }
+          [ "$(gh api "repos/$REPO/releases/tags/$TAG" --jq .draft)" = false ] || { echo "::error::$TAG isn't a published release"; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.TAG || github.ref }}
@@ -60,21 +65,34 @@ jobs:
         run: |
           mkdir -p ff
           gh release download "$TAG" -p 'output-browser-*.linux-x86_64.tar.*' -D ff || true
-          pkg=$(ls ff/* 2>/dev/null | head -1)
+          pkg=$(find ff -maxdepth 1 -type f | head -1)
           [ -n "$pkg" ] || echo "::warning::No Firefox package on this release: the installer will use the computer's Firefox"
           echo "pkg=$pkg" >> "$GITHUB_OUTPUT"
       - name: Build
-        id: build
-        run: echo "file=$(bash installer/build.sh dist ${{ steps.ff.outputs.pkg }} | tail -1)" >> "$GITHUB_OUTPUT"
-      - name: Attach to the release
-        if: env.TAG != ''
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "${{ steps.build.outputs.file }}" --clobber
-      - name: Keep as a test download
-        if: env.TAG == ''
+          PKG: ${{ steps.ff.outputs.pkg }}
+        run: bash installer/build.sh dist ${PKG:+"$PKG"}
+      - name: Keep the installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: output-browser-installer
           path: dist/*.AppImage
           retention-days: 7
+
+  attach:
+    name: Attach to the release
+    needs: installer
+    if: github.event.release.tag_name != '' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # the release
+      actions: read    # this run's installer
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$REPO" -n output-browser-installer -D dist
+          gh release upload "$TAG" --repo "$REPO" dist/*.AppImage --clobber

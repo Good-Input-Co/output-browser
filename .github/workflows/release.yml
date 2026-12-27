@@ -86,7 +86,9 @@ jobs:
             pending=$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")
             have=1; for c in "${need[@]}"; do jq -e --arg c "$c" 'any(.[]; .name == $c)' <<< "$runs" >/dev/null || have=0; done
             if [ "$pending" = 0 ] && [ "$have" = 1 ]; then
-              bad=$(jq -r '.[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral") | "\(.name): \(.conclusion)"' <<< "$runs")
+              # The three every push runs must have passed; any other check may
+              # also have been skipped.
+              bad=$(jq -r --argjson need "$(printf '%s\n' "${need[@]}" | jq -R . | jq -s .)" '.[] | select(if (.name | IN($need[])) then .conclusion != "success" else (.conclusion | IN("success", "skipped", "neutral") | not) end) | "\(.name): \(.conclusion)"' <<< "$runs")
               [ -z "$bad" ] || { echo "::error::Not every check passed:"; echo "$bad"; exit 1; }
               jq -r '.[] | "\(.name): \(.conclusion)"' <<< "$runs"; exit 0
             fi
@@ -100,13 +102,16 @@ jobs:
         run: |
           set -euo pipefail
           name="output-browser-${{ steps.what.outputs.ffv }}.en-US.linux-x86_64.tar.xz"
-          # The first release, published or draft, that carries a package of that name.
-          id=$(gh api "repos/$REPO/releases?per_page=100" --jq "[.[] | .assets[] | select(.name == \"$name\") | .id] | first // empty")
-          [ -n "$id" ] || { echo "::error::No release carries $name"; exit 1; }
+          # Each release, published or draft, that carries a package of that
+          # name, until one matches the sha256 in the merged commit.
           mkdir -p ff
-          gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "ff/$name"
-          echo "${{ steps.what.outputs.ffsha }}  ff/$name" | sha256sum -c -
-          echo "file=ff/$name" >> "$GITHUB_OUTPUT"
+          for id in $(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | .assets[] | select(.name == \"$name\") | .id"); do
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "ff/$name"
+            if echo "${{ steps.what.outputs.ffsha }}  ff/$name" | sha256sum -c --quiet - 2>/dev/null; then
+              echo "file=ff/$name" >> "$GITHUB_OUTPUT"; echo "$name matches"; exit 0
+            fi
+          done
+          echo "::error::No release carries $name with the sha256 in installer/firefox-release.txt"; exit 1
 
       - name: Tag, draft, check, publish
         if: steps.what.outputs.go == 'yes'
