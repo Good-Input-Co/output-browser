@@ -25,8 +25,8 @@ Output runs on its own copy of a Firefox and never changes the one you use.
   copies it again if the system has a newer one. You get a security fix with the
   first restart after your system does.
 - **The AppImage** brings a Firefox built under Output's name, so the computer
-  needs no Firefox. It stays on that version until a newer AppImage is
-  installed.
+  needs no Firefox. Output's releases bring newer ones. A small fix downloads
+  quietly, and Output restarts for it only when you ask.
 
 **Why:** Mozilla's trademark rules don't allow a changed Firefox to be handed out
 under its name. A copy made on your own computer hands nothing out, and a build

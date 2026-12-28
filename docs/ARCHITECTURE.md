@@ -19,7 +19,7 @@ The Firefox it copies depends on the install:
 | Install | Firefox | How that Firefox gets newer |
 | --- | --- | --- |
 | Terminal, `bash install.sh` | The system's | Output copies it again at the next start after the system updates it |
-| AppImage | Output's own build, from the file. It's kept in `firefox-own/` | A newer AppImage replaces it |
+| AppImage | Output's own build, from the file. It's kept in `firefox-own/` | A release of Output brings a newer one, or a newer AppImage replaces it |
 
 `FIREFOX_DIR` names a different Firefox folder for `install.sh` to use. The last
 install you run decides which Firefox that Output uses.
@@ -32,7 +32,7 @@ install you run decides which Firefox that Output uses.
 | `run.sh`, made by the install | Starts Output. `--group NAME URL...` opens sites together as one group |
 | `refresh-firefox.sh`, made by the install | Runs at every start. If the Firefox it copies from is newer and Output is closed, it makes the copy again. Then it puts Output's settings files, policy file and window icons on the copy, from the install's `kit/` folder |
 | `uninstall.sh` | Removes all of that. It keeps the profile unless you add `--all` |
-| `helper/workspace-helper.py` | Started by `run.sh`. It asks KDE's window manager for the workspaces and the current one, over D-Bus, and writes them to `workspace.json`. It ends with the browser |
+| `helper/workspace-helper.py` | Started by `run.sh`. It asks KDE's window manager for the workspaces and the current one, over D-Bus, and writes them to `workspace.json`. It follows the browser through a restart, and ends with it |
 | `installer/` | The AppImage: `build.sh` makes it, `AppRun` runs the install, and `window/` is what you see |
 | `build/` | Makes Output's own Firefox from Mozilla's source. See [build/README.md](../build/README.md) |
 | `icons/` | Output's icon in every size |
@@ -59,7 +59,7 @@ scripts into each window.
 | `dlpill.js` | Download progress at the end of the address. Shuffle shows downloads itself, so it's left out there |
 | `logins.js` | Separate sign-ins for each Space after the first, using Firefox's containers |
 | `boxes.sys.mjs`, `boxes.js`, `box.*` | Output's dialogs. See [Dialogs](#dialogs) |
-| `updates.js` | Checks for a new Output and installs it. It also offers a restart when a newer Firefox is waiting. See [RELEASES.md](RELEASES.md) |
+| `updates.js` | Checks for a new Output and installs it. On an AppImage install, it fetches newer Firefox builds too. It offers a restart when a newer Firefox is waiting. See [RELEASES.md](RELEASES.md) |
 | `rest.sys.mjs`, `obrest-*.sys.mjs` | Saves power: an idle page's animations stop after 20 seconds, and an unused tab sleeps after 60 minutes |
 | `obscroll-*.sys.mjs` | Tells the tab row when you scroll or tap the page |
 | `obmedia-*.sys.mjs` | Names what's playing for the desktop's media controls, when the site doesn't |
@@ -142,6 +142,8 @@ the desktop. If you remove it, Output doesn't add it again.
 | Path | What it does |
 | --- | --- |
 | `tests/install.sh` | Installs over a made-up Firefox, including one that changes while it's copied and a disk that fills up |
+| `tests/firefox-fetch.sh` | Checks that an update brings the release's Firefox, over a made-up one |
+| `tests/workspace-helper.sh` | Checks that the workspace helper follows a restart, and that only one runs |
 | `tests/startup.sh` | Starts Output on a real Firefox with no screen |
 | `tests/modules.py` | Checks that a Firefox has every module Output asks for. Without one, a button does nothing |
 | `tests/reach.py` | Asks a running Firefox whether every part Output calls by name is there |

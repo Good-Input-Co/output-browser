@@ -65,7 +65,7 @@ There are two ways to install Output. They differ in which Firefox it runs on.
 | --- | --- | --- |
 | **You need** | Nothing else | Firefox from your distribution's own package |
 | **It runs on** | Output's own build of Firefox, which comes in the file | A private copy of your system's Firefox |
-| **A newer Firefox arrives** | When you install a newer AppImage | When your system updates Firefox and you restart Output |
+| **A newer Firefox arrives** | Output downloads it and offers a restart | When your system updates Firefox and you restart Output |
 | **A newer Output arrives** | Output offers it in the ⋯ menu | Output offers it in the ⋯ menu |
 
 Neither needs an administrator password for Output, and neither changes the
@@ -184,13 +184,14 @@ If you installed into another folder, add it at the end:
 
 There are two parts to keep up to date:
 
-- **Output.** It offers new versions in the ⋯ menu and in Settings > Help. This
-  updates Output and leaves its Firefox as it is.
-- **Firefox.** It stays on the version that came in the AppImage. Firefox's
-  security fixes arrive when you install a newer AppImage, so it's worth doing
-  that when a new release comes out. We aim to publish one within 48 hours of a
-  Firefox security fix. Download it, open it and choose **Update**.
-  Your tabs, sign-ins, history and settings stay.
+- **Output.** It offers new versions in the ⋯ menu and in Settings > Help.
+- **Firefox.** Small fixes download in the background, but never on a metered
+  connection. Output then offers **Restart for Firefox**. It never restarts by
+  itself, and if you don't restart, the fix goes in the next time you open Output.
+  A new major version can come with Output's own update. We aim to publish a release
+  within 48 hours of a Firefox security fix.
+
+Your tabs, sign-ins, history and settings stay.
 
 Settings > Help shows the Firefox version you have.
 

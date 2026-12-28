@@ -48,7 +48,7 @@ grep -q '^desk-2=work$' "$RC" || { echo "startup: opening a second profile dropp
 [ -s "$KIT/profiles/second/outputbrowserrc" ] || { echo "startup: a second profile keeps no Spaces file of its own"; fail=1; }
 # The tab button in that second window: in its corner, counting, sliding the
 # row in and out, and never leaving the tabs out of reach.
-grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs self-test" "$LOG"; echo "startup: the tab button, its count or the tab row's slide is broken"; fail=1; }
+grep -aq "\[output-browser\] tabs self-test: passed" "$LOG" || { grep -a "tabs self-test" "$LOG"; echo "startup: the tab button, its count, the tab row's slide or a held tab's menu is broken"; fail=1; }
 # With Output's window script missing altogether, the tabs are still there:
 # the styles put them away only once the script has started.
 grep -q '^:root\[ob-live\] #navigator-toolbox:not(\[ob-folded\])' "$KIT/profile/chrome/userChrome.css" || { echo "startup: the tab row can be put away without Output's script"; fail=1; }

@@ -66,6 +66,16 @@
     }
     return false;
   };
+  // The desktop's Workspaces, as the workspace helper writes them beside the
+  // first profile (organiser.js reads the same file).
+  const workspacesKnown = () => {
+    try {
+      const p = Services.dirsvc.get("ProfD", Ci.nsIFile).path, up = PathUtils.parent(p);
+      const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      f.initWithPath(PathUtils.join(PathUtils.filename(up) === "profiles" ? PathUtils.parent(up) : up, "workspace.json"));
+      return f.exists();
+    } catch (e) { return false; }
+  };
   const has = name => prefs.getPrefType(name) !== prefs.PREF_INVALID;
   const locked = name => { try { return prefs.prefIsLocked(name); } catch (e) { return false; } };
   // A string setting's own value, or "" while it keeps Firefox's default.
@@ -241,10 +251,14 @@
         info("Window buttons", "Follow the desktop's side", buttonsSide)]],
       ["Spaces and logins", [
         sw("Each Space keeps its own logins", "Sign in to a site in one Space and the others stay signed out. Your first Space uses the logins you already have.", "outputbrowser.spaces.ownLogins", true, { tag: "New" })]],
+      // Space follows Workspace works wherever the desktop's Workspaces are
+      // known (workspace.json, kept by the workspace helper on Plasma), with
+      // Shuffle or without, so its switch shows there.
+      ...(withShuffle() || workspacesKnown() ? [
+      ["Spaces", [
+        sw("Space follows Workspace", "Each desktop Workspace opens its own Space", "outputbrowser.spaces.followWorkspace", true)]]] : []),
       // Only with Shuffle: without it these do nothing, so they aren't shown.
       ...(withShuffle() ? [
-      ["Spaces", [
-        sw("Space follows Workspace", "Each desktop Workspace opens its own Space", "outputbrowser.spaces.followWorkspace", true, { tag: "With Shuffle" })]],
       ["With Shuffle", [
         sw("Saved sites in Search", "Favorites and shelves appear in Shuffle Search", "outputbrowser.search.savedSites", true),
         sw("Pop out a tab as a card", "Pane button and dragging a tab out", "outputbrowser.tabs.popOut", true, {
@@ -279,7 +293,8 @@
         sw("When you open a link, image or media in a new tab, switch to it", "", "browser.tabs.loadInBackground", true, { inv: true }),
         sw("Ask before closing multiple tabs", "", "browser.tabs.warnOnClose", false),
         sw("Ask before quitting with Ctrl+Q", "", "browser.warnOnQuitShortcut", true),
-        sw("Show an image preview when you hover on a tab", "", "browser.tabs.hoverPreview.showThumbnails", true)]],
+        sw("Show an image preview when you hover on a tab", "", "browser.tabs.hoverPreview.showThumbnails", false,
+          { set: v => { set("browser.tabs.hoverPreview.enabled", v); set("browser.tabs.hoverPreview.showThumbnails", v); } })]],
       ["Browsing", [
         sw("Use smooth scrolling", "", "general.smoothScroll", true),
         sw("Use autoscrolling", "", "general.autoScroll", false),
@@ -305,7 +320,8 @@
         text("Skip the proxy for", "Sites that connect directly, separated by commas", "network.proxy.no_proxies_on", "", { show: () => [1, 2, 4].includes(PROXY()), placeholder: "localhost, .example.com" }),
         sw("Don't ask to sign in when a password is saved", "", "signon.autologin.proxy", false, { show: () => PROXY() !== 0 && PROXY() !== 5 })]],
       ["Updates", [
-        info("Firefox version", "Output follows your system's Firefox and updates with it", () => Services.appinfo.version)]],
+        info("Firefox version", win()?.obUpdates?.ownFirefox
+          ? "Output's own Firefox, updated with Output's updates (Help)" : "Output follows your system's Firefox and updates with it", () => Services.appinfo.version)]],
     ]] },
 
     { id: "look", t: "Appearance", s: "How Output, Firefox's own pages and websites look.", cols: [[
@@ -516,7 +532,8 @@
         seg("Reduce motion", "Fewer animations in Output and on pages that honor it", "ui.prefersReducedMotion", -1, [["System", -1], ["On", 1], ["Off", 0]], {
           get: () => prefs.prefHasUserValue("ui.prefersReducedMotion") ? get("ui.prefersReducedMotion", -1) : -1,
           set: v => set("ui.prefersReducedMotion", v === -1 ? null : v) }),
-        sw("Scrollbars hide until you scroll", "", "widget.gtk.overlay-scrollbars.enabled", true, { show: () => has("widget.gtk.overlay-scrollbars.enabled") })]],
+        sw("Scrollbars hide until you scroll", "", "widget.gtk.overlay-scrollbars.enabled", false, { show: () => has("widget.gtk.overlay-scrollbars.enabled"),
+          set: v => { set("widget.gtk.overlay-scrollbars.enabled", v); set("ui.useOverlayScrollbars", v ? 1 : 0); } })]],
     ]] },
 
     { id: "perf", t: "Performance", s: "How Firefox uses this computer.", cols: [[

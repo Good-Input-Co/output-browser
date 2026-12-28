@@ -1,0 +1,133 @@
+name: Release
+
+# Tags and publishes a release by itself, so a release needs no hands once the
+# product owner has said yes. The yes is the merge: a pull request that raises
+# VERSION, merged into main. Then this workflow
+#   1. stops if the tag v<VERSION> already exists, or VERSION isn't newer than
+#      every release before it;
+#   2. checks the commit is the merge of a pull request into main;
+#   3. waits for every other check on that commit and stops unless all pass;
+#   4. finds the Firefox package named in installer/firefox-release.txt on an
+#      earlier release (published, or the draft the build computer put it on),
+#      and stops unless its sha256 matches that line;
+#   5. tags the commit, makes a draft release with the notes from
+#      docs/release-notes/<VERSION>.md and the package, checks the package on
+#      the draft against the sha256 again, and publishes it;
+#   6. starts the Installer workflow for the new tag (a release this workflow
+#      publishes doesn't start other workflows by itself).
+# Any failure leaves no published release; a draft may be left to look at.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write      # the tag and the release
+      checks: read         # the other checks on this commit
+      pull-requests: read  # that this commit merged a pull request
+      actions: write       # start the Installer workflow
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: What to release
+        id: what
+        run: |
+          set -euo pipefail
+          v=$(tr -d '[:space:]' < VERSION)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION isn't a version: $v"; exit 1; }
+          if gh api "repos/$REPO/git/ref/tags/v$v" >/dev/null 2>&1; then
+            echo "::notice::v$v is already tagged: nothing to do"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          last=$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.draft | not) | .tag_name | ltrimstr("v")] | .[]' | sort -V | tail -1)
+          if [ -n "$last" ] && { [ "$last" = "$v" ] || [ "$(printf '%s\n%s\n' "$last" "$v" | sort -V | tail -1)" != "$v" ]; }; then
+            echo "::error::VERSION $v isn't newer than the last release, $last"; exit 1
+          fi
+          notes="docs/release-notes/$v.md"
+          [ -s "$notes" ] || { echo "::error::No release notes: $notes"; exit 1; }
+          line=$(grep -v '^[[:space:]]*#' installer/firefox-release.txt | grep -v '^[[:space:]]*$' | tail -1 || true)
+          read -r ffv ffsha _ <<< "$line" || true
+          [[ "${ffv:-}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ && "${ffsha:-}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::installer/firefox-release.txt names no Firefox package"; exit 1; }
+          { echo "version=$v"; echo "notes=$notes"; echo "ffv=$ffv"; echo "ffsha=$ffsha"; echo "go=yes"; } >> "$GITHUB_OUTPUT"
+          echo "Output $v with Firefox $ffv"
+
+      - name: A merged pull request
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq "[.[] | select(.merged_at != null and .base.ref == \"main\" and .merge_commit_sha == \"$SHA\")] | length")
+          [ "$n" -ge 1 ] || { echo "::error::$SHA isn't the merge of a pull request into main"; exit 1; }
+
+      - name: Every other check passes
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          # The checks that run on every push to main; each must be there and pass.
+          need=("verify" "startup" "startup (Firefox beta)")
+          for _ in $(seq 120); do
+            runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[] | select(.name != "Tag and publish")]')
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")
+            have=1; for c in "${need[@]}"; do jq -e --arg c "$c" 'any(.[]; .name == $c)' <<< "$runs" >/dev/null || have=0; done
+            if [ "$pending" = 0 ] && [ "$have" = 1 ]; then
+              # The three every push runs must have passed; any other check may
+              # also have been skipped.
+              bad=$(jq -r --argjson need "$(printf '%s\n' "${need[@]}" | jq -R . | jq -s .)" '.[] | select(if (.name | IN($need[])) then .conclusion != "success" else (.conclusion | IN("success", "skipped", "neutral") | not) end) | "\(.name): \(.conclusion)"' <<< "$runs")
+              [ -z "$bad" ] || { echo "::error::Not every check passed:"; echo "$bad"; exit 1; }
+              jq -r '.[] | "\(.name): \(.conclusion)"' <<< "$runs"; exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::The checks didn't finish within an hour"; exit 1
+
+      - name: The Firefox package
+        id: pkg
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          name="output-browser-${{ steps.what.outputs.ffv }}.en-US.linux-x86_64.tar.xz"
+          # Each release, published or draft, that carries a package of that
+          # name, until one matches the sha256 in the merged commit.
+          mkdir -p ff
+          for id in $(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | .assets[] | select(.name == \"$name\") | .id"); do
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "ff/$name"
+            if echo "${{ steps.what.outputs.ffsha }}  ff/$name" | sha256sum -c --quiet - 2>/dev/null; then
+              echo "file=ff/$name" >> "$GITHUB_OUTPUT"; echo "$name matches"; exit 0
+            fi
+          done
+          echo "::error::No release carries $name with the sha256 in installer/firefox-release.txt"; exit 1
+
+      - name: Tag, draft, check, publish
+        if: steps.what.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          v=${{ steps.what.outputs.version }}
+          # Creating the tag fails if it exists: two runs can't both release.
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/v$v" -f sha="$SHA" >/dev/null
+          gh release create "v$v" --repo "$REPO" --verify-tag --draft --title "Output $v" \
+            --notes-file "${{ steps.what.outputs.notes }}" "${{ steps.pkg.outputs.file }}"
+          mkdir -p back
+          gh release download "v$v" --repo "$REPO" -p "$(basename "${{ steps.pkg.outputs.file }}")" -D back
+          echo "${{ steps.what.outputs.ffsha }}  back/$(basename "${{ steps.pkg.outputs.file }}")" | sha256sum -c -
+          gh release edit "v$v" --repo "$REPO" --draft=false --latest
+          echo "::notice::Published Output $v"
+
+      - name: The installer
+        if: steps.what.outputs.go == 'yes'
+        run: gh workflow run installer.yml --repo "$REPO" --ref main -f tag="v${{ steps.what.outputs.version }}"

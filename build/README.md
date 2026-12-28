@@ -58,8 +58,9 @@ To try the build apart from an installed Output, add a folder after `install.sh`
   lists of dangerous sites don't update. Put the key in
   `~/.config/output-browser/safebrowsing.key`, or name another file in
   `OUTPUT_SAFEBROWSING_KEYFILE`. The build says whether it found one.
-- **Updates.** Firefox's updater is off, and nothing takes its place. Each new
-  Firefox release needs a new build.
+- **Firefox's own updater.** Output's releases bring newer builds instead, so each
+  new Firefox needs a new build here. See
+  [RELEASES.md](../docs/RELEASES.md#when-firefox-has-a-security-fix).
 - **Crash reports.** None are collected.
 
 Widevine, for protected video, isn't in the package. Firefox downloads it when

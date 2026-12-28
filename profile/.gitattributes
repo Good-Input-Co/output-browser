@@ -1,0 +1,3 @@
+# A download of the source (GitHub's, or git archive for the installer)
+# writes its commit into commit.txt, so every install can name it.
+commit.txt export-subst
