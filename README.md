@@ -1,61 +1,91 @@
 <p align="center">
-  <img src="assets/readme/hero-1226.jpg" alt="Output Browser showing a photo-filled page under its one slim row" width="100%">
+  <img src="assets/readme/banner.webp" alt="Output Browser. One slim row of controls above a page." width="100%">
 </p>
 
-<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Output Browser" width="490"></picture></h1>
-
-A calm web browser for Linux, built on Firefox. Websites, extensions and Firefox
-sync work as they do there. Output puts everything in one slim row and folds the
-tabs away until you want them, so the page gets the screen. Made for touch, and
-it works with a mouse and keyboard too.
+Output is a calm web browser for Linux, built on Firefox. It puts everything in one slim
+row and folds the tabs away until you want them, so the page gets the screen. Websites,
+extensions and Firefox sync work as they do in Firefox.
 
 <p>
   <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-install-dark.png"><img src="assets/readme/pill-install-light.png" alt="Install" width="88"></picture></a>
-  <a href="#controls"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
+  <a href="#one-slim-row"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
   <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-docs-dark.png"><img src="assets/readme/pill-docs-light.png" alt="Docs" width="80"></picture></a>
   <a href="https://shuffleplasma.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-shuffle-dark.png"><img src="assets/readme/pill-shuffle-light.png" alt="Shuffle for Plasma" width="189"></picture></a>
 </p>
 
-Free and open source, for 64-bit PCs with KDE Plasma, GNOME or another Linux
-desktop. Works on its own; part of Shuffle for Plasma.
+Free and open source, for 64-bit PCs with KDE Plasma, GNOME or another Linux desktop. You
+don't need a touchscreen.
 
-## What you get
+## One slim row
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/groups-1225.jpg" alt="A blue tab group open and an orange one folded in Output Browser's tab strip"><br><b>Groups</b><br>Tabs that belong together fold into one: the page you were last on, with the group's color behind it and how many tabs it holds. Tap it to open the group, and tap anywhere else to fold it. You can save a group to a Shelf and open it again later.</td>
-    <td width="50%" valign="top"><b>One slim row</b><br>Back, forward, reload, the address, the star, the tab button with its count and the menu. The tab strip folds down from the tab button, which is Output's own icon.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/library-1225.jpg" alt="Saved sites: Favorites in a row and Shelves below"><br><b>Saved sites</b><br>Favorites in one row, then Shelves for what you're keeping: a trip, a recipe, a project. Search finds any of them.</td>
-    <td width="50%" valign="top"><img src="assets/readme/features/spaces-1225.jpg" alt="The Space menu over Saved sites, listing Everyday, Work and Family"><br><b>Spaces</b><br>One for work, one for home. Each Space keeps its own favorites, shelves and pinned tabs, and you can be signed in to a site differently in each.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/readme/features/start-page-1226.jpg" alt="A new tab with a greeting, a search field and five favorites"><br><b>Nothing pushed at you</b><br>A new tab shows search, your favorites and your shelves. No news feed, sponsored sites or AI chat panel. Usage reports to Mozilla are off unless you turn them on.</td>
-    <td width="50%" valign="top"><b>Everything Firefox has</b><br>Extensions, sync, saved passwords, tracking protection, the PDF viewer, translation and picture-in-picture.<br><br><b>Your Firefox stays as it is</b><br>Output keeps its own copy of Firefox and its own profile. The Firefox you already have, and its bookmarks and passwords, aren't touched.</td>
-  </tr>
-</table>
+Back, forward, reload, the address, the tabs button and the menu are all in one
+row. The tabs button is Output's own icon, and shows how many tabs are open. Tap it, and
+the tabs fold down.
 
-What it doesn't do yet is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+<img src="assets/readme/features/row.webp" alt="An online magazine in Output. One row has the tabs button, which says 9, the address and the menu." width="100%">
 
-## Controls
+| To | Touch or mouse | Keys |
+| --- | --- | --- |
+| Show or hide the tabs | Tap or click Output's icon, at the left of the row | `Ctrl+Shift+Space` |
+| Move a tab | Hold it for a moment, then drag. With a mouse, drag | |
+| Open a tab's menu | Hold the tab and lift, or right-click it | |
+| Find an open tab | Tap or click the ⌄ at the left of the tabs | |
 
-Firefox's keyboard shortcuts work too.
+Firefox's own keyboard shortcuts work too.
 
-| To | Do |
+## Groups
+
+Tabs that belong together fold into one, with the group's color and the number of tabs in
+it. You can save a group to a Shelf and open it again later.
+
+<img src="assets/readme/features/groups.webp" alt="The tabs folded down over a web page about a cabin. One group is open with four tabs, and another is folded with a 2 on it." width="100%">
+
+| To | Touch or mouse |
 | --- | --- |
-| Show or hide the tabs | Tap Output's icon at the left of the row, or press `Ctrl+Shift+Space`. While the tabs are hidden, the icon shows how many are open |
-| Move a tab | Hold it for a moment, then drag. With a mouse, drag |
-| A tab's menu | Hold a tab and lift, or right-click it |
-| Open or fold a group | Tap it to open it, or rest the mouse on it; tap anywhere else to fold it |
-| A group's menu (rename, color, smaller tabs, save) | Hold the folded group, or right-click it |
-| Put a tab in a group | The tab's menu > Add tab to group |
-| Find an open tab | The ⌄ at the left of the tabs |
-| Mute a tab | Tap its speaker. If the tab is pinned, open it first, then tap it |
-| Add the page to your favorites | The ⋯ menu > the star, or `Ctrl+D` |
-| See everything you've saved | The ⋯ menu > Saved sites |
-| Switch Space | The Space button at the top of a new tab or of Saved sites |
-| Add or rename a Space | The Space button in Saved sites |
+| Put a tab in a group | Open the tab's menu, then **Add Tab to Group** |
+| Open or fold a group | Tap it to open it, and tap anywhere else to fold it |
+| Rename or color a group | Hold the folded group, or right-click it |
+| Save a group to a Shelf | Open the menu of a tab in it, then **Save group to** |
+
+## Saved sites
+
+Your favorites are in one row. Below them, Shelves hold what you're keeping for a while: a
+trip, a recipe, a project.
+
+<img src="assets/readme/features/saved.webp" alt="Saved sites: six favorites in a row, and three shelves named Cabin trip, Soup season and Movie night." width="100%">
+
+| To | Touch or mouse | Keys |
+| --- | --- | --- |
+| Add the page to your favorites | Open the ⋯ menu, then the star | `Ctrl+D` |
+| See everything you've saved | Open the ⋯ menu, then **Saved sites** | |
+
+## Spaces
+
+Use one Space for work and one for home. Each keeps its own favorites, shelves and pinned
+tabs, and you can be signed in to a site differently in each.
+
+<img src="assets/readme/features/spaces.webp" alt="The Space menu on a new tab, with Travel, Studio and Home." width="100%">
+
+| To | Touch or mouse |
+| --- | --- |
+| Switch Space | Tap or click the Space button at the top of a new tab or of **Saved sites** |
+| Add a Space | Open that same menu, then **+ New space** |
+| Rename a Space | Open it from **Saved sites**, then **Rename this Space** |
+
+## A quiet new tab
+
+A new tab shows search, your favorites and your shelves. It has no news feed, sponsored
+sites or AI chat panel. Usage reports to Mozilla are off unless you turn them on.
+
+<img src="assets/readme/features/new-tab.webp" alt="A new tab: a greeting, a search field and six favorites, with the shelves below." width="100%">
+
+## Everything Firefox has
+
+Extensions, sync, saved passwords, tracking protection, the PDF viewer, translation and
+picture-in-picture all work.
+
+Output keeps its own copy of Firefox and its own profile. The Firefox you already have,
+with its bookmarks and passwords, isn't touched.
 
 ## Install
 
@@ -224,18 +254,14 @@ browser. Send changes as a pull request to `main`.
 
 ## Part of Shuffle
 
-Output is a complete browser on any desktop. On KDE Plasma, a Space can also
-belong to a workspace (one of Plasma's virtual desktops): move to that workspace
-and Output shows its Space. The setting is called **Space follows Workspace**,
-and you link the two from the Space button in Saved sites.
+Output is a complete browser on any desktop. On KDE Plasma, a Space can also belong to a
+workspace, which is one of Plasma's virtual desktops. Move to that workspace, and Output
+shows its Space. You link the two from the Space button in **Saved sites**.
 
-[Shuffle for Plasma](https://shuffleplasma.com) is a desktop for any PC, especially
-tablets. It offers Output as an optional app. There:
-
-- each browser window is a card you can flip through
-- the music or video it's playing has controls on the desktop
-- your saved sites and groups turn up in Search
-- Shuffle Settings > Workspace > Browser links Spaces and workspaces
+[Shuffle for Plasma](https://shuffleplasma.com), a desktop for any PC, especially tablets,
+offers Output as an optional app. There, each browser window is a card you can flip through,
+what it's playing has controls on the desktop, and your saved sites and groups turn up in
+Search. These are Shuffle's other parts:
 
 <p align="center">
 <a href="https://github.com/Good-Input-Co/kadunce"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-kadunce-dark.png"><img src="assets/readme/dock-kadunce-light.png" alt="Kadunce" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/tettegouche"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-tettegouche-dark.png"><img src="assets/readme/dock-tettegouche-light.png" alt="Tettegouche" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/temperance"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-temperance-dark.png"><img src="assets/readme/dock-temperance-light.png" alt="Temperance" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/gooseberry"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-gooseberry-dark.png"><img src="assets/readme/dock-gooseberry-light.png" alt="Gooseberry" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/split-rock"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-split-rock-dark.png"><img src="assets/readme/dock-split-rock-light.png" alt="Split Rock" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/shuffle-keyboard"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-shuffle-keyboard-dark.png"><img src="assets/readme/dock-shuffle-keyboard-light.png" alt="Shuffle Keyboard" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/output-browser"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-output-dark.png"><img src="assets/readme/dock-output-light.png" alt="Output Browser" width="112"></picture></a>
@@ -255,5 +281,12 @@ If Output won't open, report it in this repository's [Issues](../../issues).
 Output Browser is licensed under GPL-2.0-or-later. See [LICENSE](LICENSE).
 Firefox has its own license, the MPL-2.0. Output Browser is not made or endorsed
 by Mozilla.
+
+## Photo credits
+
+The websites in the pictures are made up. The cabin photo is by
+[Lisa Hupp, U.S. Fish and Wildlife Service](https://commons.wikimedia.org/wiki/File:Dolly_Varden_Public_Use_Cabin_in_the_snow_(51080238666).jpg),
+and the ship is on [a postcard from 1905](https://commons.wikimedia.org/wiki/File:Mataafa_postcard.jpg).
+Both are in the public domain.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/good-input-white.png"><img src="assets/readme/good-input-ink.png" alt="Good Input" width="140"></picture><br><i>Good software starts with good input.</i></p>
