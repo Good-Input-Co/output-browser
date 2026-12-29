@@ -1,14 +1,16 @@
 # Documents
 
-| Subject | Document |
-| --- | --- |
-| How the browser is put together, and where it keeps its data | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| The names the browser uses for things | [TERMINOLOGY.md](TERMINOLOGY.md) |
-| Output's own parts in the suite's visual language | [LOOK.md](LOOK.md) |
-| Why it is built the way it is | [DECISIONS.md](DECISIONS.md) |
-| What it doesn't do yet, or does imperfectly | [LIMITATIONS.md](LIMITATIONS.md) |
-| How a change is checked | [TESTING.md](TESTING.md) |
-| The Firefox it runs on, and what that asks of us | [UPSTREAM.md](UPSTREAM.md) |
+To install, update or use Output Browser, read the [main page](../README.md).
+These pages are for people who work on it.
 
-Installing, updating and using the browser are in the top-level
-[README](../README.md).
+| To find | Read |
+| --- | --- |
+| How Output is put together, what each file does and where data is kept | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Why it works the way it does | [DECISIONS.md](DECISIONS.md) |
+| What it doesn't do yet, or does imperfectly | [LIMITATIONS.md](LIMITATIONS.md) |
+| The names used for things in the browser | [TERMINOLOGY.md](TERMINOLOGY.md) |
+| How the tabs, toolbar and menus should look | [LOOK.md](LOOK.md) |
+| How to check a change | [TESTING.md](TESTING.md) |
+| Which parts of Firefox Output uses, and what breaks if they change | [UPSTREAM.md](UPSTREAM.md) |
+| How an installed copy updates, and how to make a release | [RELEASES.md](RELEASES.md) |
+| How to build Output's own Firefox | [build/README.md](../build/README.md) |
