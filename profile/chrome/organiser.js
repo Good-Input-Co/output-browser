@@ -64,7 +64,7 @@
   // This window's own record. (Nothing is shared between windows: what a
   // window made goes away with it.) The file's version is the time it was
   // written, so writes from any window order themselves.
-  const shared = { answers: [], icons: new Map(), seen: new Set(), writing: null, again: false, undo: new Map() };
+  const shared = { answers: [], icons: new Map(), noIcon: new Set(), seen: new Set(), writing: null, again: false, undo: new Map() };
 
   function colours() {
     try { return JSON.parse(Services.prefs.getStringPref(COLOURS_PREF, "{}")) || {}; } catch (e) { return {}; }
@@ -450,7 +450,9 @@
       }
     } catch (e) {}
     if (d && !/^data:image\//.test(d)) d = null;
-    shared.icons.set(url, d);
+    // A site with no icon yet is asked about again at every write: Firefox
+    // learns its icon the first time the site is opened.
+    if (d) { shared.icons.set(url, d); shared.noIcon.delete(url); } else shared.noIcon.add(url);
     return d;
   }
 
@@ -1039,10 +1041,14 @@
   const onChange = () => { clearTimeout(soon); soon = setTimeout(() => write("bookmarks changed"), 300); };
   const KINDS = ["bookmark-added", "bookmark-removed", "bookmark-moved", "bookmark-title-changed", "bookmark-url-changed"];
   PU.observers.addListener(KINDS, onChange);
+  // A saved site opened for the first time gets its icon.
+  const onIcon = evs => { if (evs.some(e => shared.noIcon.has(e.url))) onChange(); };
+  PU.observers.addListener(["favicon-changed"], onIcon);
   const prefWatch = { observe: () => onChange() };
   for (const k of [CURRENT_PREF, STACKS_PREF, LIST_PREF, OPEN_PREF, "outputbrowser.search.savedSites"]) Services.prefs.addObserver(k, prefWatch);
   window.addEventListener("unload", () => {
     PU.observers.removeListener(KINDS, onChange);
+    PU.observers.removeListener(["favicon-changed"], onIcon);
     for (const k of [CURRENT_PREF, STACKS_PREF, LIST_PREF, OPEN_PREF, "outputbrowser.search.savedSites"]) Services.prefs.removeObserver(k, prefWatch);
   }, { once: true });
   // The address bar's bookmarks surface (surface.js) reads the same places.

@@ -420,6 +420,18 @@
         if (tab === gBrowser.selectedTab) setTimeout(() => sample(tab, "address changed"), 350);
       },
     });
+    // A new look repaints Output's own pages, and many sites, without
+    // loading them again: the open tab follows once they have changed.
+    let relook = 0;
+    const looked = () => {
+      clearTimeout(relook);
+      sample(gBrowser.selectedTab, "look changed");
+      relook = setTimeout(() => sample(gBrowser.selectedTab, "look settled"), 500);
+    };
+    new MutationObserver(looked).observe(doc.documentElement, { attributes: true, attributeFilter: ["ob-look", "ob-glass"] });
+    const SITES = "layout.css.prefers-color-scheme.content-override";
+    Services.prefs.addObserver(SITES, looked);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(SITES, looked), { once: true });
     sample(gBrowser.selectedTab, "window opened"); edges();
     log("joined tab: on");
   }

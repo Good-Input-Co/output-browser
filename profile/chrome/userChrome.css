@@ -82,8 +82,11 @@
   padding: 0 8px !important;
   -moz-window-dragging: drag;
 }
+/* The window buttons move up into the address row (.ob-wins, output.uc.js).
+   Until they are there Firefox's own stay at the tab row's end, so a window
+   whose script failed can still be closed and minimised. */
+:root:has(#nav-bar > .ob-wins) #TabsToolbar .titlebar-buttonbox-container,
 #TabsToolbar .titlebar-spacer,
-#TabsToolbar .titlebar-buttonbox-container,
 #firefox-view-button, #alltabs-button, #tabs-newtab-button ~ toolbarbutton,
 .tab-secondary-label, .tab-icon-overlay { display: none !important; }
 /* The row is 44 px: a 32 px tab with 6 px above and below, room a group's
